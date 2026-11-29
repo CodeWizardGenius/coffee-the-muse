@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://codewizardgenius.github.io/coffee-the-muse/sitemap.xml

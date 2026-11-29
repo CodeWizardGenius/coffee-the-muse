@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" role="img" aria-labelledby="museMarkTitle">
+  <title id="museMarkTitle">Coffee The Muse logosu</title>
+  <circle cx="40" cy="40" r="38" stroke="#F3EBDD" stroke-opacity=".28"/>
+  <circle cx="40" cy="40" r="33.5" stroke="#C08552" stroke-opacity=".7" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 5.5"/>
+  <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="#F3EBDD" stroke-width="1.55" stroke-linejoin="round"/>
+  <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="#F3EBDD" stroke-width="1.55" stroke-linecap="round"/>
+  <path d="M24.5 65.5h31" stroke="#F3EBDD" stroke-width="1.55" stroke-linecap="round"/>
+  <path d="M31.5 32c-3.2-3.8 3.2-5.6 0-9.5M40 32c-3.2-3.8 3.2-5.6 0-9.5M48.5 32c-3.2-3.8 3.2-5.6 0-9.5" stroke="#C08552" stroke-width="1.35" stroke-linecap="round"/>
+</svg>
