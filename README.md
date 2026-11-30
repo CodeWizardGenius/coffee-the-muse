@@ -1,7 +1,7 @@
 # Coffee The Muse — Muratlı
 
-Modern, sinematik ve tamamen responsive kahve dükkânı web sitesi.
-HTML + CSS + vanilla JS (GSAP, ScrollTrigger ve Lenis yerel olarak dahil edilmiştir).
+Müşteri getiren, mobil öncelikli statik site: menü, QR masa menüsü, PWA, dijital sadakat kartı, yorum CTA'ları ve masa bazlı ölçüm.
+HTML + CSS + vanilla JS. Site tarafında build adımı yok; GitHub Pages'te doğrudan çalışır. Sadakat ve sayaç API'si Cloudflare Worker + SQLite Durable Objects üzerinde çalışır.
 
 ## Yayın adresi
 
@@ -19,21 +19,141 @@ python -m http.server 4173
 
 Ardından `http://localhost:4173` adresini açın.
 
+> `data/*.json` dosyaları `fetch` ile okunduğu için sayfaları doğrudan `file://` ile açmayın.
+
 ## Sayfalar
 
-- `index.html` — ana sayfa (hero, 5 sahnelik hikâye, menü seçkisi, hakkımızda, galeri, ziyaret)
-- `menu.html` — tam menü
+- `index.html` — ana sayfa (hero, 5 sahnelik hikâye, JSON'dan gelen menü seçkisi, hakkımızda, galeri, ziyaret, yorum CTA'ları)
+- `menu.html` — tam menü; kategoriler ve imzalar `data/menu.json`'dan render edilir
+- `masa.html?masa=N` — QR masa menüsü; Menü · Kartım · Yorum sekmeleri, arama, filtreler, alerjenler, sadakat kartı
+- `panel.html` — personel paneli; PIN girişi, 30 saniyede yenilenen damga QR'ı, ikram onayı, masa sayacı
+- `qr.html` — A6 masa QR kartı ve Google yorum QR'ı üretici
+- `offline.html` — service worker çevrimdışı yedeği
 - `404.html` — GitHub Pages özel hata sayfası
 
-## Değiştirilecek yer tutucular
+## Veri
 
-- Adres ve telefon: `index.html` ve `menu.html` içindeki `.visit__info`, `footer` ve `tel:` / `wa.me` alanları
-- Instagram: `https://www.instagram.com/coffeethemuse/`
-- Çalışma saatleri: ziyaret bölümü ve footer
-- Google Maps harita sorgusu: `index.html` içindeki `.visit__map iframe` (`41.1720,27.4960`)
-- `index.html` içindeki schema.org adres/telefon bilgileri
-- `index.html` ve `menu.html` içindeki canonical, Open Graph ve sitemap adresleri
-- `assets/img/` içindeki fotoğraflar ve `assets/coffee-hero.mp4`
+Tek menü kaynağı `data/menu.json`:
+
+- `categories`: kategori kimliği, adı, başlık/vurgu, açıklama
+- `items`: ad, hacim/porsiyon, açıklama, `price`, `temperature` (`sicak` / `soguk` / `tatli`), `signature`, `allergens` (`sut`, `gluten`, `yumurta`, `kuruyemis`), `available`, `featured`, görsel yolları
+
+`price: null` ise arayüzde fiyat gösterilmez. Fiyat değişince yalnızca JSON güncellenir.
+
+`data/daily.json`:
+
+- `suggestion.itemId` — günün önerisi
+- `suggestion.note` — kısa not
+- `announcement.active` / `announcement.text` — isteğe bağlı duyuru (ör. canlı müzik)
+
+## PWA
+
+- `manifest.webmanifest`: ad “The Muse”, `start_url` ve `scope` → `./` (GitHub Pages alt yolu için mutlak `/` yok)
+- İkonlar: `assets/icons/icon-192.png`, `icon-512.png` (any), `maskable-512.png` (maskable), `apple-touch-icon.png` (180), `favicon-32.png`; SVG kaynak dosyaları build dışı referans olarak kalır
+- `sw.js` kökte: HTML/CSS/görseller cache-first, `data/*.json` network-first; çevrimdışıyken son menü görünür
+- Chromium tabanlı tarayıcılarda `beforeinstallprompt` ile “Ana ekrana ekle”
+- iOS Safari'de buton gizlenir; bir kez “Paylaş → Ana Ekrana Ekle” ipucu gösterilir
+- `display-mode: standalone` ise kurulum UI'ı hiç gösterilmez
+
+## Cloudflare Worker + Durable Objects
+
+`worker/` klasöründe ayrıntılı kurulum ve test adımları var: [`worker/README.md`](worker/README.md).
+
+Özet:
+
+- Kart başına `CardDO` (SQLite): damga sayısı, geçmiş, son damga zamanı, kullanılmış token kaydı
+- `TokenDO`: aynı token'ın ikinci kez kullanılmasını engeller
+- `AuthDO`: PIN doğrulama, 5 hatalı denemede 15 dakika kilit
+- `StatsDO`: günlük/masa bazlı QR tarama sayaçları
+- `IndexDO`: kısa yedek kodu → kart kimliği
+- KV kullanılmaz. Worker Free planında SQLite Durable Objects ile çalışır.
+- Secret'lar `wrangler secret` ile tanımlanır; repoya girmez.
+
+Uçlar:
+
+| Metot | Yol | Açıklama |
+|---|---|---|
+| POST | `/panel/login` | PIN → kısa ömürlü personel oturumu |
+| GET | `/panel/token` | Oturumla 30 sn'lik HMAC imzalı QR token'ı |
+| POST | `/stamp` | `{ cardId, token }` — imza, süre, tek kullanım, 10 dk sınırı |
+| POST | `/redeem` | Personel oturumuyla ikram kullanımı |
+| GET | `/card/:id` | Damga/geçmiş durumu (kişisel veri yok) |
+| POST | `/card/register` | Yedek kodunu karta bağlar |
+| POST | `/card/recover` | Yedek koduyla kart kimliğini döndürür |
+| POST | `/scan` | `{ masa }` — günlük masa sayacı |
+| GET | `/panel/stats?days=7` | Bugün/bu hafta masa tablosu |
+
+## Ölçüm
+
+- Cloudflare Web Analytics beacon'ı `assets/js/config.js` içindeki `analyticsToken` doldurulunca tüm sayfalara eklenir (çerezsiz).
+- Cloudflare beacon query string kaydetmediği için masa ayrımı birinci taraf `POST /scan` ile `StatsDO`'ya yazılır. Panelde masa bazında bugün/bu hafta tablosu görünür.
+- Kişisel veri toplanmaz; yalnızca masa numarası ve gün anahtarı saklanır.
+
+## SEO ve yorumlar
+
+- `index.html` içinde `CafeOrCoffeeShop` JSON-LD; bilinmeyen alanlar TODO yorumuyla işaretli
+- `sitemap.xml`, `robots.txt`, sayfa başına canonical/title/description
+- `masa.html` sorgu parametreli kopya olduğu için `noindex, follow`; asıl indekslenen menü `menu.html`
+- `panel.html`, `qr.html`, `worker/` indeks dışı
+- Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.
+
+## Doldurulacak yer tutucular
+
+`assets/js/config.js`:
+
+- `workerUrl` — Worker deploy adresi; boşsa Kartım “Yakında” gösterir
+- `googleReviewUrl` — `https://g.page/r/.../review`; boşsa Google yorum butonu gizlenir
+- `whatsappNumber` — ülke kodlu numara (ör. `905321234567`); boşsa WhatsApp butonları gizlenir
+- `analyticsToken` — Cloudflare Web Analytics token'ı; boşsa beacon yüklenmez
+- `address`, `phone`, `hours`, `geo` — yalnızca doğrulanmış bilgiler
+
+`index.html` JSON-LD:
+
+- `streetAddress`, `telephone`, doğrulanmış açılış saatleri (`openingHoursSpecification`), kesin `geo` (TODO yorumu)
+
+`data/menu.json`:
+
+- `price` alanları
+
+`worker/.dev.vars` / `wrangler secret`:
+
+- `STAMP_SECRET`, `SESSION_SECRET`, `STAFF_PIN_HASH`
+
+## Test
+
+### Menü
+
+1. `python -m http.server 4173`
+2. `/` ve `/menu.html` açılır; `data/menu.json` içindeki bir fiyatı/adı değiştirip sert yenileyin.
+3. `node -e "JSON.parse(require('fs').readFileSync('data/menu.json','utf8'))"` ile JSON geçerliliğini kontrol edin.
+4. JavaScript kapalıyken menü yerine `noscript` mesajı görünür.
+
+### Masa + PWA
+
+1. `masa.html?masa=7` → üstte “Masa 7”.
+2. Arama (ör. “latte”), “İmzalar” filtresi, alerjen anahtarı ve “Bugün yok” durumu.
+3. Sekmeler: Menü · Kartım · Yorum; klavye ok tuşları.
+4. DevTools → Application → Manifest + Service Worker; Network → Offline → son menü açılır.
+5. Chrome/Edge/Samsung Internet'te kurulum butonu; iOS'ta ipucu; standalone modda hiçbiri.
+6. Lighthouse mobil: Performance ≥ 90, Accessibility ≥ 95.
+
+### Worker
+
+`worker/README.md` içindeki curl/PowerShell adımları; ayrıca:
+
+1. Aynı token iki kez → ikinci istek `token_used`.
+2. Süresi geçmiş token (`TOKEN_TTL_SECONDS` küçültülerek) → `token_expired`.
+3. Aynı kart 10 dakika içinde ikinci damga → `cooldown`.
+4. 5 hatalı PIN → 15 dakika `locked`.
+5. Yabancı `Origin` → CORS başlığı yok / 403.
+6. 9 damga → panelde “İkramı kullan” aktif; onay sonrası kart 0/9.
+
+### QR sayfası
+
+1. `qr.html` → masa sayısı 8, başlangıç 1 → 8 kart + yorum kartı.
+2. Yazdırma önizlemesi A6, sayfa başına bir kart, taşma yok.
+3. Telefonla okut → `masa.html?masa=N`.
+4. İnternet kapalıyken de QR üretilir (yerel kütüphane).
 
 ## Notlar
 
