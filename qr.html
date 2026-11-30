@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1E1410">
+  <title>QR Kart Üretici | The Muse</title>
+  <meta name="description" content="Coffee The Muse A6 masa QR kartı üretici.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://codewizardgenius.github.io/coffee-the-muse/qr.html">
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/qr.css">
+</head>
+<body class="qr-page">
+  <header class="qr-header no-print">
+    <a class="qr-brand" href="index.html">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".3" fill="none"/>
+        <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.8"/>
+      </svg>
+      <span><small>COFFEE</small><strong>The Muse</strong></span>
+    </a>
+    <button class="qr-print-button" id="print-button" type="button" disabled>Yazdır</button>
+  </header>
+
+  <main class="qr-main">
+    <section class="qr-controls no-print" aria-labelledby="qr-title">
+      <div>
+        <p class="qr-eyebrow">BASILI MATERYAL</p>
+        <h1 id="qr-title">Masa QR kartları</h1>
+        <p>A6 ölçüsünde, her masa için ayrı kart üretin. Kartlar yazdırma önizlemesinde sayfa başına bir A6 olarak yer alır.</p>
+      </div>
+
+      <form class="qr-form" id="qr-form">
+        <div class="qr-form__grid">
+          <label>Masa sayısı
+            <input id="table-count" name="count" type="number" min="1" max="40" value="10" inputmode="numeric">
+          </label>
+          <label>Başlangıç masası
+            <input id="table-start" name="start" type="number" min="1" max="99" value="1" inputmode="numeric">
+          </label>
+        </div>
+
+        <label>Masa menüsü adresi
+          <input id="base-url" name="baseUrl" type="url" spellcheck="false" required>
+        </label>
+
+        <label>Google yorum bağlantısı
+          <input id="review-url" name="reviewUrl" type="url" spellcheck="false" placeholder="https://g.page/r/.../review">
+        </label>
+
+        <label class="qr-check">
+          <input id="include-review" name="includeReview" type="checkbox" checked>
+          <span>Google yorum QR kartını da ekle</span>
+        </label>
+
+        <div class="qr-form__actions">
+          <button type="submit">Kartları oluştur</button>
+          <button type="button" class="qr-secondary" id="print-button-2" disabled>Yazdır</button>
+        </div>
+        <p class="qr-message" id="qr-message" role="alert" aria-live="polite"></p>
+      </form>
+
+      <p class="qr-note">Yazdırırken ölçek %100, kenar boşlukları “yok” ve arka plan grafikleri açık olmalı. Kartlar A6 (105 × 148 mm) olarak tasarlandı.</p>
+    </section>
+
+    <section class="qr-sheet" id="qr-sheet" aria-label="Oluşturulan masa QR kartları"></section>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/vendor/qrcode.min.js"></script>
+  <script src="assets/js/qr.js"></script>
+</body>
+</html>

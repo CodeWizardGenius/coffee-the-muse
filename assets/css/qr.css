@@ -1,0 +1,381 @@
+/* =========================================================
+   Coffee The Muse — A6 QR kart üretici
+   ========================================================= */
+@page {
+  size: A6 portrait;
+  margin: 0;
+}
+
+.qr-page {
+  min-height: 100svh;
+  background: #ece4d7;
+}
+
+.qr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 72px;
+  padding: 0.7rem clamp(1rem, 4vw, 2.5rem);
+  color: var(--cream);
+  background: var(--espresso);
+}
+
+.qr-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.qr-brand svg {
+  width: 38px;
+  height: 38px;
+  color: var(--cream);
+}
+
+.qr-brand span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.qr-brand small {
+  color: rgba(243, 235, 221, 0.5);
+  font-size: 0.44rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.qr-brand strong {
+  margin-top: 0.2rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+.qr-print-button,
+.qr-form button {
+  min-height: 42px;
+  padding: 0.5rem 0.95rem;
+  color: var(--espresso);
+  background: var(--copper-light);
+  border: 1px solid var(--copper-light);
+  border-radius: 7px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.qr-print-button:disabled,
+.qr-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qr-main {
+  width: min(100% - 2rem, 1200px);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
+}
+
+.qr-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(1.2rem, 4vw, 3rem);
+  padding: clamp(1.2rem, 3vw, 2rem);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.qr-eyebrow {
+  color: var(--copper-text);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.qr-controls h1 {
+  margin-top: 0.4rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 350;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.qr-controls > div > p:last-child {
+  max-width: 30rem;
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.7;
+}
+
+.qr-form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.qr-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.qr-form label:not(.qr-check) {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qr-form input[type="number"],
+.qr-form input[type="url"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.qr-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+}
+
+.qr-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--copper-deep);
+}
+
+.qr-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.qr-secondary {
+  color: var(--ink) !important;
+  background: transparent !important;
+  border-color: var(--line-strong) !important;
+}
+
+.qr-message {
+  min-height: 1.2rem;
+  color: #8a2c1c;
+  font-size: 0.68rem;
+}
+
+.qr-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 0.8rem;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  font-size: 0.62rem;
+  line-height: 1.6;
+}
+
+/* Kartlar */
+.qr-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1.4rem;
+}
+
+.qr-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 105 / 148;
+  margin-inline: auto;
+  padding: 9% 9% 8%;
+  overflow: hidden;
+  color: var(--espresso);
+  background: #fffdf8;
+  border: 1px solid rgba(30, 20, 16, 0.16);
+  border-radius: 4px;
+  box-shadow: 0 12px 30px rgba(20, 13, 10, 0.1);
+  text-align: center;
+  page-break-after: always;
+  break-after: page;
+}
+
+.qr-card::before {
+  content: "";
+  position: absolute;
+  inset: 5mm;
+  border: 0.5pt solid rgba(30, 20, 16, 0.22);
+  pointer-events: none;
+}
+
+.qr-card__brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.qr-card__brand small {
+  color: var(--copper-text);
+  font-size: 0.42rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+
+.qr-card__brand strong {
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 3.4vw, 1.45rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.qr-card__table {
+  position: relative;
+  z-index: 1;
+  margin-top: 2%;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 8vw, 3rem);
+  font-weight: 350;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.qr-card__table span {
+  color: var(--copper-deep);
+}
+
+.qr-card__code {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 58%;
+  aspect-ratio: 1;
+  padding: 6%;
+  background: #fff;
+  border: 0.5pt solid rgba(30, 20, 16, 0.14);
+}
+
+.qr-card__code canvas,
+.qr-card__code img,
+.qr-card__code svg {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.qr-card__hint {
+  position: relative;
+  z-index: 1;
+  color: var(--ink-soft);
+  font-size: clamp(0.46rem, 2.1vw, 0.6rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.qr-card__hint strong {
+  display: block;
+  color: var(--espresso);
+  font-size: 1.12em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qr-card__foot {
+  position: relative;
+  z-index: 1;
+  color: var(--copper-text);
+  font-size: clamp(0.38rem, 1.7vw, 0.5rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.qr-card--review .qr-card__table {
+  font-size: clamp(1.2rem, 5vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.qr-card--review .qr-card__code {
+  width: 54%;
+}
+
+@media (max-width: 820px) {
+  .qr-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  html,
+  body {
+    width: 105mm;
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+  }
+
+  .no-print,
+  .qr-sheet > .qr-card:empty {
+    display: none !important;
+  }
+
+  .qr-main {
+    width: 105mm;
+    margin: 0;
+    padding: 0;
+  }
+
+  .qr-sheet {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+
+  .qr-card {
+    width: 105mm;
+    height: 148mm;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .qr-card:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

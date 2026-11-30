@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1E1410">
+  <title>Personel Paneli | The Muse</title>
+  <meta name="description" content="Coffee The Muse personel paneli.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://codewizardgenius.github.io/coffee-the-muse/panel.html">
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/masa.css">
+  <link rel="stylesheet" href="assets/css/panel.css">
+</head>
+<body class="panel-page">
+  <header class="panel-header">
+    <a class="panel-brand" href="index.html">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".3" fill="none"/>
+        <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.8"/>
+      </svg>
+      <span><small>COFFEE</small><strong>The Muse</strong></span>
+    </a>
+    <div class="panel-header__right">
+      <span class="panel-header__label">Personel</span>
+      <button class="panel-logout" id="logout-button" type="button" hidden>Çıkış</button>
+    </div>
+  </header>
+
+  <main class="panel-main">
+    <section class="panel-login" id="login-view" aria-labelledby="login-title">
+      <p class="panel-eyebrow">KASA TABLETİ</p>
+      <h1 id="login-title">Personel girişi</h1>
+      <p class="panel-login__lead">Damga QR kodunu ve ikram onaylarını yönetmek için personel PIN'inizi girin.</p>
+
+      <form class="panel-form" id="login-form">
+        <label for="staff-pin">PIN</label>
+        <div class="panel-form__row">
+          <input id="staff-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="64" required autofocus>
+          <button type="submit">Giriş yap</button>
+        </div>
+      </form>
+
+      <p class="panel-message" id="login-message" role="alert" aria-live="polite"></p>
+      <p class="panel-fineprint">Beş hatalı denemeden sonra giriş 15 dakika kilitlenir. PIN yalnızca sunucuda hash'li olarak saklanır.</p>
+    </section>
+
+    <section class="panel-dashboard" id="dashboard-view" hidden>
+      <div class="panel-topline">
+        <div>
+          <p class="panel-eyebrow">CANLI OTURUM</p>
+          <h1>Damga masası</h1>
+        </div>
+        <p class="panel-session" id="session-info">Oturum açık</p>
+      </div>
+
+      <div class="panel-grid">
+        <section class="panel-card panel-card--qr" aria-labelledby="qr-title">
+          <div class="panel-card__head">
+            <div>
+              <p class="panel-eyebrow">MÜŞTERİ OKUTUR</p>
+              <h2 id="qr-title">Damga QR</h2>
+            </div>
+            <span class="panel-timer" id="qr-timer">30 sn</span>
+          </div>
+
+          <div class="panel-qr" id="qr-target" role="img" aria-label="Müşterinin okutacağı damga QR kodu"></div>
+
+          <div class="panel-countdown" aria-hidden="true"><span id="qr-progress"></span></div>
+          <p class="panel-qr__note" id="qr-status" role="status" aria-live="polite">QR hazırlanıyor…</p>
+          <p class="panel-qr__hint">Müşteri bu kodu telefonuyla okutur. Kod 30 saniyede bir yenilenir ve yalnızca bir kez kullanılabilir.</p>
+          <button class="panel-secondary" id="qr-refresh" type="button">Şimdi yenile</button>
+        </section>
+
+        <section class="panel-card" aria-labelledby="redeem-title">
+          <div class="panel-card__head">
+            <div>
+              <p class="panel-eyebrow">İKRAM</p>
+              <h2 id="redeem-title">Kart kontrolü</h2>
+            </div>
+          </div>
+
+          <p class="panel-card__lead">Müşterinin kart QR'ını okutun veya kart kimliğini yapıştırın.</p>
+          <form class="panel-form" id="lookup-form">
+            <label for="card-id">Kart kimliği</label>
+            <div class="panel-form__row">
+              <input id="card-id" name="cardId" type="text" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+              <button type="submit">Getir</button>
+            </div>
+          </form>
+
+          <div class="panel-card-state" id="card-state" hidden>
+            <div class="panel-card-state__stamps">
+              <strong id="lookup-stamps">0 / 9</strong>
+              <span>damga</span>
+            </div>
+            <p class="panel-card-state__status" id="lookup-status"></p>
+            <button class="panel-redeem" id="redeem-button" type="button" disabled>İkramı kullan</button>
+          </div>
+
+          <p class="panel-message" id="lookup-message" role="alert" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="panel-card panel-card--stats" aria-labelledby="stats-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">QR TARAMALARI</p>
+            <h2 id="stats-title">Masa sayacı</h2>
+          </div>
+          <button class="panel-secondary" id="stats-refresh" type="button">Yenile</button>
+        </div>
+        <p class="panel-card__lead" id="stats-summary">Bugün ve bu hafta masa bazında açılışlar. Kişisel veri toplanmaz.</p>
+        <div class="panel-table-wrap">
+          <table class="panel-table">
+            <thead>
+              <tr><th scope="col">Masa</th><th scope="col">Bugün</th><th scope="col">Bu hafta</th></tr>
+            </thead>
+            <tbody id="stats-body">
+              <tr><td colspan="3">Yükleniyor…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="panel-fineprint">Bu panel kasadaki tablet içindir. Oturumu kapatmadan tableti müşterilerin erişebileceği şekilde bırakmayın.</p>
+    </section>
+  </main>
+
+  <div class="muse-toast" id="muse-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/vendor/qrcode.min.js"></script>
+  <script src="assets/js/panel.js"></script>
+</body>
+</html>
