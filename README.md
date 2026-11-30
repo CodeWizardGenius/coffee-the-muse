@@ -97,11 +97,11 @@ Uçlar:
 - `panel.html`, `qr.html`, `worker/` indeks dışı
 - Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.
 
-## Doldurulacak yer tutucular
+## Doldurulacak / g�ncellenecek bilgiler
 
 `assets/js/config.js`:
 
-- `workerUrl` — Worker deploy adresi; boşsa Kartım “Yakında” gösterir
+- `workerUrl` — dağıtıldı: `https://coffee-the-muse-loyalty.zorlu-athletic.workers.dev`; boşsa Kartım “Yakında” gösterir
 - `googleReviewUrl` — `https://g.page/r/.../review`; boşsa Google yorum butonu gizlenir
 - `whatsappNumber` — ülke kodlu numara (ör. `905321234567`); boşsa WhatsApp butonları gizlenir
 - `analyticsToken` — Cloudflare Web Analytics token'ı; boşsa beacon yüklenmez
