@@ -1,0 +1,8 @@
+# Gerçek değerleri bu dosyaya yazmayın; sadece örnek olarak kopyalayın.
+# Yerel geliştirme: cp .dev.vars.example .dev.vars
+# Üretim: npx wrangler secret put STAMP_SECRET (aynı şekilde diğerleri)
+STAMP_SECRET=ornek-uzun-rastgele-bir-anahtar
+SESSION_SECRET=ornek-baska-uzun-rastgele-anahtar
+STAFF_PIN_HASH=pbkdf2$120000$ornek-salt$ornek-hash
+# Yerel panel/site testleri için:
+ALLOWED_ORIGINS=http://localhost:4173,http://127.0.0.1:4173

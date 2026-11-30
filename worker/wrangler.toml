@@ -1,0 +1,40 @@
+name = "coffee-the-muse-loyalty"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+SITE_ORIGIN = "https://codewizardgenius.github.io"
+# Üretimde yalnızca site origin'i. Yerel geliştirmede .dev.vars ile override edin.
+ALLOWED_ORIGINS = "https://codewizardgenius.github.io"
+TOKEN_TTL_SECONDS = "45"
+STAMP_COOLDOWN_SECONDS = "600"
+SESSION_TTL_SECONDS = "28800"
+TIME_ZONE = "Europe/Istanbul"
+
+[[durable_objects.bindings]]
+name = "CARDS"
+class_name = "CardDO"
+
+[[durable_objects.bindings]]
+name = "TOKENS"
+class_name = "TokenDO"
+
+[[durable_objects.bindings]]
+name = "AUTH"
+class_name = "AuthDO"
+
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "StatsDO"
+
+[[durable_objects.bindings]]
+name = "INDEX"
+class_name = "IndexDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CardDO", "TokenDO", "AuthDO", "StatsDO", "IndexDO"]

@@ -1,0 +1,317 @@
+# Coffee The Muse — Sadakat Worker
+
+Cloudflare Worker + SQLite Durable Objects. KV kullanılmaz. Workers Free planında çalışacak şekilde tasarlandı.
+
+## Veri modeli
+
+| Durable Object | Kapsam | Sakladığı |
+|---|---|---|
+| `CardDO` | Her kart için bir tane | damga sayısı, toplam damga, ikram sayısı, son damga zamanı, geçmiş, kullanılmış token kaydı |
+| `TokenDO` | Her token nonce'u için bir tane | token'ın tek kullanımlık talebi |
+| `AuthDO` | Tekil (`staff`) | hatalı PIN sayısı, 15 dakika kilit zamanı |
+| `StatsDO` | Tekil (`masa`) | gün + masa bazlı QR tarama sayacı |
+| `IndexDO` | Tekil (`codes`) | kısa yedek kodu → kart UUID eşlemesi |
+
+Kart kimliği tarayıcıda `crypto.randomUUID()` ile üretilir. İsim, telefon veya e-posta istenmez. Yedek kodu 12 karakterdir ve `IndexDO` üzerinden karta geri döner.
+
+## Kullanılan secret ve değişkenler
+
+Kodda geçen tüm `env.*` adları:
+
+**Secret'lar (`wrangler secret put` ile):**
+
+| Ad | Kullanım | Örnek üretim |
+|---|---|---|
+| `STAFF_PIN_HASH` | Personel PIN'inin PBKDF2-SHA256 hash'i | `node scripts/hash-pin.mjs <PIN>` |
+| `STAMP_SECRET` | Damga QR token'ının HMAC-SHA256 imzası | `openssl rand -base64 32` |
+| `SESSION_SECRET` | Personel oturum token'ının HMAC imzası | `openssl rand -base64 32` |
+
+**Normal değişkenler (`wrangler.toml` → `[vars]`):**
+
+- `SITE_ORIGIN`
+- `ALLOWED_ORIGINS`
+- `TOKEN_TTL_SECONDS`
+- `STAMP_COOLDOWN_SECONDS`
+- `SESSION_TTL_SECONDS`
+- `TIME_ZONE`
+
+**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`.
+
+## Kurulum
+
+1. Wrangler'ı kurun ve giriş yapın:
+
+```powershell
+npm i -g wrangler
+wrangler login
+```
+
+2. Personel PIN hash'ini üretin:
+
+```powershell
+cd worker
+node scripts/hash-pin.mjs 482913
+```
+
+Çıktı şu biçimdedir:
+
+```text
+pbkdf2$120000$<salt>$<hash>
+```
+
+3. Secret'ları tanımlayın. Her komut değeri etkileşimli olarak sorar:
+
+```powershell
+wrangler secret put STAFF_PIN_HASH
+# yukarıdaki pbkdf2$... çıktısını yapıştırın
+
+wrangler secret put STAMP_SECRET
+wrangler secret put SESSION_SECRET
+```
+
+`STAMP_SECRET` ve `SESSION_SECRET` için rastgele değer üretin:
+
+```powershell
+openssl rand -base64 32
+openssl rand -base64 32
+```
+
+Windows'ta `openssl` yoksa PowerShell alternatifi:
+
+```powershell
+[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+```
+
+Her secret için farklı bir değer kullanın. Secret'ları `.dev.vars` dosyasına veya repoya yazmayın.
+
+4. Deploy edin:
+
+```powershell
+wrangler deploy
+```
+
+Çıktıda şuna benzer bir adres görünür:
+
+```text
+https://coffee-the-muse-loyalty.<account>.workers.dev
+```
+
+Bu adresi **sonda `/` olmadan** `assets/js/config.js` içindeki `workerUrl` alanına yazın:
+
+```js
+workerUrl: "https://coffee-the-muse-loyalty.<account>.workers.dev"
+```
+
+5. Deploy sonrası test:
+
+```powershell
+# Sağlık kontrolü
+curl.exe https://coffee-the-muse-loyalty.<account>.workers.dev/health
+```
+
+Panel girişi:
+
+```powershell
+$worker = "https://coffee-the-muse-loyalty.<account>.workers.dev"
+
+$login = curl.exe -s -X POST "$worker/panel/login" `
+  -H "Content-Type: application/json" `
+  -H "Origin: https://codewizardgenius.github.io" `
+  -d '{\"pin\":\"482913\"}' | ConvertFrom-Json
+
+$session = $login.token
+$session
+```
+
+QR token'ı alın:
+
+```powershell
+$qr = curl.exe -s "$worker/panel/token" `
+  -H "Authorization: Bearer $session" `
+  -H "Origin: https://codewizardgenius.github.io" | ConvertFrom-Json
+
+$qr.token
+```
+
+Damga akışı:
+
+```powershell
+$cardId = [guid]::NewGuid().ToString()
+
+# Kartı kaydet (yedek kodu opsiyonel ama önerilir)
+curl.exe -s -X POST "$worker/card/register" `
+  -H "Content-Type: application/json" `
+  -H "Origin: https://codewizardgenius.github.io" `
+  -d "{\"cardId\":\"$cardId\",\"backupCode\":\"TEST-CODE-1234\"}"
+
+# İlk damga
+curl.exe -s -X POST "$worker/stamp" `
+  -H "Content-Type: application/json" `
+  -H "Origin: https://codewizardgenius.github.io" `
+  -d "{\"cardId\":\"$cardId\",\"token\":\"$($qr.token)\"}"
+
+# Kart durumu
+curl.exe -s "$worker/card/$cardId" `
+  -H "Origin: https://codewizardgenius.github.io"
+```
+
+Aynı token'ı tekrar göndermek `token_used` döndürmelidir. Yeni token ile 10 dakika içinde ikinci damga `cooldown` döndürmelidir.
+
+Panelden ikram testi için kartın 9 damgaya ulaşması gerekir; panelde kart kimliğini getirip “İkramı kullan” ile `POST /redeem` çağrılır (`Authorization: Bearer <session>` gerekir).
+
+Masa sayacı:
+
+```powershell
+curl.exe -s -X POST "$worker/scan" `
+  -H "Content-Type: application/json" `
+  -H "Origin: https://codewizardgenius.github.io" `
+  -d '{\"masa\":7}'
+```
+
+## Yerel geliştirme
+
+```powershell
+cd worker
+Copy-Item .dev.vars.example .dev.vars
+# .dev.vars içine gerçek PIN hash'i ve iki rastgele secret yazın
+wrangler dev --port 8787
+```
+
+`.dev.vars.example` içindeki adlar üretim secret'larıyla birebir aynıdır:
+
+```text
+STAMP_SECRET
+SESSION_SECRET
+STAFF_PIN_HASH
+ALLOWED_ORIGINS
+```
+
+`ALLOWED_ORIGINS` yalnızca yerel geliştirme için `.dev.vars` içinde override edilir; üretimde `wrangler.toml` içindeki değer yalnızca site origin'idir:
+
+```text
+https://codewizardgenius.github.io
+```
+
+Panel ve site yerel sunucuda (`http://localhost:4173`) açılırken `config.js` içindeki `workerUrl` değerini geçici olarak `http://localhost:8787` yapın.
+
+## Ayarlar
+
+`wrangler.toml` içindeki `[vars]`:
+
+- `ALLOWED_ORIGINS`: virgülle ayrılmış origin listesi. Path yazılmaz.
+- `TOKEN_TTL_SECONDS`: QR token ömrü (varsayılan 45).
+- `STAMP_COOLDOWN_SECONDS`: kart başına damga aralığı (varsayılan 600).
+- `SESSION_TTL_SECONDS`: personel oturumu (varsayılan 28800).
+- `TIME_ZONE`: gün anahtarı için saat dilimi (varsayılan `Europe/Istanbul`).
+
+## Güvenlik
+
+- QR token'ı `STAMP_SECRET` ile HMAC-SHA256 imzalanır; anahtar tarayıcıya asla gönderilmez.
+- Token 45 saniye geçerlidir; panel 30 saniyede bir yenisini alır.
+- Token `TokenDO` içinde tek kullanımlıktır; aynı token başka kartta da kullanılamaz.
+- Aynı kart 10 dakikada en fazla bir damga alır (`STAMP_COOLDOWN_SECONDS`).
+- PIN `STAFF_PIN_HASH` secret'ında PBKDF2-SHA256 (120.000 iterasyon) olarak tutulur.
+- 5 hatalı PIN denemesinden sonra giriş 15 dakika kilitlenir.
+- Personel oturumu `SESSION_SECRET` ile imzalanır; varsayılan 8 saat.
+- CORS yalnızca `ALLOWED_ORIGINS` listesindeki origin'lere açıktır.
+- `POST /redeem` personel Bearer token'ı ister.
+- Secret'lar repoda yoktur; `.dev.vars` gitignore'dadır.
+
+## Uçlar
+
+### `POST /panel/login`
+
+```json
+{ "pin": "482913" }
+```
+
+Yanıt: `{ "ok": true, "token": "...", "expiresAt": 1760000000000 }`
+
+Hatalı PIN: `401 { "ok": false, "error": "invalid_pin", "remaining": 3 }`
+Kilit: `429 { "ok": false, "error": "locked", "retryAfter": 900 }`
+
+### `GET /panel/token`
+
+`Authorization: Bearer <session>` gerekir.
+
+Yanıt: `{ "ok": true, "token": "<qr-token>", "expiresAt": 1760000000000, "ttl": 45 }`
+
+Panel bu token'ı şu adrese gömer:
+
+```text
+https://codewizardgenius.github.io/coffee-the-muse/masa.html?damga=<qr-token>#kart
+```
+
+### `POST /stamp`
+
+```json
+{ "cardId": "8f14e45f-ea1c-4f3a-9f3c-2f2a7f0d9b11", "token": "<qr-token>" }
+```
+
+Başarılı: `{ "ok": true, "stamps": 3, "goal": 9, "rewardReady": false, "history": [...] }`
+
+Hatalar:
+
+- `401 invalid_token`
+- `401 token_expired`
+- `409 token_used`
+- `409 reward_ready`
+- `429 cooldown` + `retryAfter`
+
+### `POST /redeem`
+
+`Authorization: Bearer <session>` gerekir.
+
+```json
+{ "cardId": "8f14e45f-ea1c-4f3a-9f3c-2f2a7f0d9b11" }
+```
+
+`stamps >= 9` değilse `409 reward_not_ready`. Başarılıysa kart 0/9'a döner ve geçmişe `redeem` yazılır.
+
+### `GET /card/:id`
+
+```json
+{
+  "ok": true,
+  "cardId": "...",
+  "stamps": 3,
+  "goal": 9,
+  "rewardReady": false,
+  "totalStamps": 3,
+  "totalRedeemed": 0,
+  "lastStampAt": 1760000000000,
+  "history": [{ "ts": 1760000000000, "type": "stamp" }]
+}
+```
+
+### `POST /card/register`
+
+```json
+{ "cardId": "...", "backupCode": "ABCD-EFGH-JKLM" }
+```
+
+### `POST /card/recover`
+
+```json
+{ "backupCode": "ABCD-EFGH-JKLM" }
+```
+
+### `POST /scan`
+
+```json
+{ "masa": 7 }
+```
+
+Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih alınmaz.
+
+### `GET /panel/stats?days=7`
+
+`Authorization: Bearer <session>` gerekir. `rows` her masa/gün için `count` döner.
+
+## Notlar
+
+- Worker Free planında Durable Objects için SQLite sınıfları kullanılır (`new_sqlite_classes`).
+- `CardDO` içindeki 10 dakika kuralı, aynı karta paralel istek gelse bile DO içindeki sıra ile korunur.
+- Yedek kodu 12 karakter (yaklaşık 60 bit) rastgeledir; kodu paylaşan kişi karttaki damgaları görebilir, ikramı kullanamaz (panel oturumu gerekir).
+- Veri sıfırlama: yerelde `worker/.wrangler/state` silinir. Üretimde DO verisini silmek için Cloudflare dashboard'daki Durable Objects bölümünü kullanın.
+- `compatibility_date` güncel tutulmalıdır; bu repoda `2026-12-01`.

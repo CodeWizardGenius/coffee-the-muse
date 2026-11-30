@@ -5,3 +5,7 @@ desktop.ini
 .env
 .env.*
 node_modules/
+.dev.vars
+.wrangler/
+worker/.dev.vars
+worker/.wrangler/
