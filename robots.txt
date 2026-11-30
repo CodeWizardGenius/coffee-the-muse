@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
 
+# Personel ve basım araçları indekslenmemeli.
+Disallow: /panel.html
+Disallow: /qr.html
+Disallow: /offline.html
+Disallow: /worker/
+
 Sitemap: https://codewizardgenius.github.io/coffee-the-muse/sitemap.xml

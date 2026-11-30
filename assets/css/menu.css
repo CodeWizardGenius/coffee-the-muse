@@ -710,3 +710,79 @@ body.is-loaded .menu-page-hero__lead {
     width: 100%;
   }
 }
+
+/* Data-driven menu extras */
+.menu-item__side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.menu-item__badge {
+  color: var(--copper-text);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.menu-item__tag--cold {
+  color: var(--espresso);
+  background: rgba(30, 20, 16, 0.08);
+  border-color: transparent;
+}
+
+.menu-item__tag--sweet {
+  color: var(--espresso);
+  background: rgba(192, 133, 82, 0.18);
+  border-color: transparent;
+}
+
+.menu-item__price {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.menu-item__soldout {
+  color: var(--copper-text);
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.menu-item.is-soldout .menu-item__main {
+  opacity: 0.58;
+}
+
+.menu-item .allergen-chip {
+  margin-top: 0.5rem;
+  margin-bottom: 0.1rem;
+}
+
+.menu-error {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.menu-loading {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 560px) {
+  .menu-item {
+    gap: 0.75rem;
+  }
+
+  .menu-item__side {
+    max-width: 6.5rem;
+  }
+}

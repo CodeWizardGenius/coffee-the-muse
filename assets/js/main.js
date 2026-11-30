@@ -175,6 +175,7 @@
   const hero = $(".hero");
   const heroVideo = $("#hero-video");
   const videoRetry = $("#video-retry");
+  const videoSource = heroVideo ? $("source", heroVideo) : null;
   let videoObserver = null;
 
   const showVideoFallback = () => {
@@ -197,6 +198,35 @@
     }
   };
 
+  const loadHeroVideo = () => {
+    if (!heroVideo || prefersReducedMotion || navigator.onLine === false) return;
+
+    if (videoSource && !videoSource.src) {
+      const dataSrc = videoSource.dataset.src;
+      if (!dataSrc) return;
+      videoSource.src = dataSrc;
+    }
+
+    if (heroVideo.readyState === 0) heroVideo.load();
+    attemptVideoPlayback();
+  };
+
+  const scheduleHeroVideo = () => {
+    if (!heroVideo || prefersReducedMotion) return;
+    if (navigator.onLine === false) return;
+
+    const connection = navigator.connection;
+    if (connection?.saveData) return;
+    if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return;
+
+    const start = () => window.setTimeout(loadHeroVideo, 350);
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(start, { timeout: 2500 });
+    } else {
+      window.setTimeout(start, 1200);
+    }
+  };
+
   if (heroVideo) {
     heroVideo.addEventListener("canplay", () => {
       heroVideo.classList.add("is-ready");
@@ -210,8 +240,7 @@
 
     heroVideo.addEventListener("error", showVideoFallback);
 
-    const source = $("source", heroVideo);
-    source?.addEventListener("error", showVideoFallback);
+    videoSource?.addEventListener("error", showVideoFallback);
 
     if (prefersReducedMotion) {
       heroVideo.removeAttribute("autoplay");
@@ -219,15 +248,14 @@
       showVideoFallback();
       if (videoRetry) videoRetry.hidden = true;
     } else {
-      attemptVideoPlayback();
-      document.addEventListener("pointerdown", attemptVideoPlayback, { once: true });
+      scheduleHeroVideo();
+      document.addEventListener("pointerdown", loadHeroVideo, { once: true });
     }
 
     videoRetry?.addEventListener("click", () => {
       if (!heroVideo) return;
       hideVideoFallback();
-      heroVideo.load();
-      attemptVideoPlayback();
+      loadHeroVideo();
 
       window.setTimeout(() => {
         if (heroVideo.readyState < 2) showVideoFallback();

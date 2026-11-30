@@ -24,7 +24,9 @@
   <meta name="twitter:image" content="https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg">
 
   <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/logo-mark.svg">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
@@ -132,7 +134,7 @@
         </div>
         <div>
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p>Her gün<br>08:00 — 23:00</p>
+          <p>Saatler için<br>bizi arayın</p>
         </div>
         <div>
           <span class="mini-label">TAKİP EDİN</span>
@@ -169,12 +171,8 @@
     </section>
 
     <nav class="menu-categories" aria-label="Menü kategorileri">
-      <div class="container menu-categories__inner">
+      <div class="container menu-categories__inner" data-menu-categories aria-busy="true">
         <span class="menu-categories__label">MENÜ</span>
-        <a href="#espresso-bar" data-category-link>Espresso Bar</a>
-        <a href="#demleme" data-category-link>Demleme</a>
-        <a href="#soguk" data-category-link>Soğuk</a>
-        <a href="#tatli" data-category-link>Tatlı &amp; Fırın</a>
       </div>
     </nav>
 
@@ -183,149 +181,21 @@
         <p class="eyebrow" data-reveal><span aria-hidden="true">01</span> Seçkiler</p>
         <div data-reveal>
           <p class="menu-page-intro__lead">Bir kahve, bir tatlı, biraz da <em>ilham.</em></p>
-          <p class="menu-page-intro__note">Tüm kahvelerimiz günlük olarak öğütülür. Bitkisel süt alternatifleri mevcuttur. Güncel fiyatlar ve sezonluk lezzetler için baristalarımıza danışabilirsiniz.</p>
+          <p class="menu-page-intro__note">Tüm kahvelerimiz günlük olarak öğütülür. Bitkisel süt alternatifleri mevcuttur. Güncel fiyatlar ve sezonluk lezzetler için baristalarımıza danışabilirsiniz. Alerjen bilgileri bilgilendirme amaçlıdır; kesin bilgi için personelimize sorun.</p>
+          <div class="daily-note daily-note--menu" data-daily hidden></div>
         </div>
       </div>
     </section>
 
     <section class="menu-list-section">
-      <div class="container">
-        <div class="menu-category" id="espresso-bar">
-          <header class="menu-category__head" data-reveal>
-            <span class="menu-category__num">01</span>
-            <h2>Espresso <em>Bar</em></h2>
-            <p>Yoğun ve kısa bir başlangıç. Sütlü klasiklerle devam edin.</p>
-          </header>
-          <div class="menu-items">
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Espresso <span>30 ml</span></h3><p>Çikolata ve karamel notalarıyla yoğun, kısa bir fincan.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Doppio <span>60 ml</span></h3><p>Çift shot. Daha fazla gövde, daha uzun bir bitiş.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Americano <span>180 ml</span></h3><p>Espresso ve sıcak su; temiz, dengeli ve tanıdık.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Flat White <span>220 ml</span></h3><p>İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cappuccino <span>220 ml</span></h3><p>Yoğun espresso, sıcak süt ve kadife köpük dengesi.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Latte <span>300 ml</span></h3><p>Yumuşak içimli, bol sütlü ve her zaman zarif.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cortado <span>120 ml</span></h3><p>Eşit ölçüde espresso ve sıcak süt; küçük ama etkili.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Mocha <span>300 ml</span></h3><p>Espresso, çikolata ve sütün sıcak buluşması.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-          </div>
-        </div>
-
-        <div class="menu-category" id="demleme">
-          <header class="menu-category__head" data-reveal>
-            <span class="menu-category__num">02</span>
-            <h2>Demleme <em>Yöntemleri</em></h2>
-            <p>Günün çekirdeğini uzun bir sohbete eşlik edecek şekilde demliyoruz.</p>
-          </header>
-          <div class="menu-items">
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>V60 <span>250 ml</span></h3><p>Parıltılı asidite, temiz aromalar ve çiçeksi notalar.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Chemex <span>400 ml</span></h3><p>Daha yumuşak gövde, berrak bir fincan; paylaşmaya uygun.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>French Press <span>300 ml</span></h3><p>Dolgun gövde ve zengin yağlar; sade ve samimi.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Filtre Kahve <span>250 ml</span></h3><p>Günün çekirdeğiyle hazırlanan, dengeli ve kolay içimli.</p></div>
-              <span class="menu-item__tag">Sıcak</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cold Brew <span>300 ml</span></h3><p>18 saat soğuk demleme; yumuşak, tatlı ve ferah.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cold Brew Tonic <span>350 ml</span></h3><p>Cold brew, tonik ve portakal kabuğu; canlandırıcı bir seçim.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
-            </article>
-          </div>
-        </div>
-
-        <div class="menu-category" id="soguk">
-          <header class="menu-category__head" data-reveal>
-            <span class="menu-category__num">03</span>
-            <h2>Soğuk <em>Kahveler</em></h2>
-            <p>Buz gibi, yumuşak ve günün temposuna ayak uyduran seçenekler.</p>
-          </header>
-          <div class="menu-items">
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Iced Latte <span>300 ml</span></h3><p>Espresso, süt ve buz; sıcak günlerin klasiği.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Iced Americano <span>300 ml</span></h3><p>Çift shot, soğuk su ve buz; sade ve canlandırıcı.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Iced Flat White <span>250 ml</span></h3><p>Yoğun espresso ve soğuk sütün ipeksi birleşimi.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Affogato <span>150 ml</span></h3><p>Sıcak espresso ile buluşan vanilyalı dondurma.</p></div>
-              <span class="menu-item__tag menu-item__tag--cold">Tatlı</span>
-            </article>
-          </div>
-        </div>
-
-        <div class="menu-category" id="tatli">
-          <header class="menu-category__head" data-reveal>
-            <span class="menu-category__num">04</span>
-            <h2>Tatlı <em>&amp; Fırın</em></h2>
-            <p>Her sabah taze hazırlanan, kahvenin en iyi arkadaşları.</p>
-          </header>
-          <div class="menu-items">
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cheesecake <span>Dilim</span></h3><p>Frambuazlı, kremsi ve tam kıvamında.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Kruvasan <span>Adet</span></h3><p>Tereyağlı, katman katman ve dışı çıtır.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Brownie <span>Dilim</span></h3><p>Yoğun çikolata, nemli doku ve hafif tuzlu bitiş.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>San Sebastian <span>Dilim</span></h3><p>Karamelize üst katman, akışkan merkez.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Cookie <span>Adet</span></h3><p>Dışı çıtır, içi yumuşak; damla çikolatalı.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-            <article class="menu-item" data-reveal>
-              <div class="menu-item__main"><h3>Muzlu Ekmek <span>Dilim</span></h3><p>Cevizli, tarçınlı ve günlük fırından.</p></div>
-              <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
-            </article>
-          </div>
-        </div>
+      <div class="container" data-menu-full aria-busy="true">
+        <p class="menu-loading">Menü hazırlanıyor…</p>
       </div>
+      <noscript>
+        <div class="container">
+          <p class="menu-error">Menüyü görüntülemek için JavaScript'i açın veya personelimize danışın.</p>
+        </div>
+      </noscript>
     </section>
 
     <section class="menu-signatures" aria-labelledby="signature-title">
@@ -337,19 +207,8 @@
           </div>
           <p class="section-intro menu-signatures__intro">Menümüzün en sevilen üçlüsü. Her biri, Coffee The Muse’da en az bir kez denenmeyi hak ediyor.</p>
         </div>
-        <div class="signature-grid">
-          <article class="signature-card" data-reveal>
-            <div class="signature-card__media"><img src="assets/img/800/menu-flatwhite.webp" srcset="assets/img/800/menu-flatwhite.webp 800w, assets/img/1400/menu-flatwhite.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Flat white" loading="lazy" decoding="async"></div>
-            <div class="signature-card__body"><span>01</span><h3>Flat White</h3><p>İpeksi süt, çift shot.</p></div>
-          </article>
-          <article class="signature-card" data-reveal>
-            <div class="signature-card__media"><img src="assets/img/800/menu-iced.webp" srcset="assets/img/800/menu-iced.webp 800w, assets/img/1400/menu-iced.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Buzlu latte" loading="lazy" decoding="async"></div>
-            <div class="signature-card__body"><span>02</span><h3>Iced Latte</h3><p>Serin, yumuşak, ferah.</p></div>
-          </article>
-          <article class="signature-card" data-reveal>
-            <div class="signature-card__media"><img src="assets/img/800/menu-cheesecake.webp" srcset="assets/img/800/menu-cheesecake.webp 800w, assets/img/1400/menu-cheesecake.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Frambuazlı cheesecake" loading="lazy" decoding="async"></div>
-            <div class="signature-card__body"><span>03</span><h3>Cheesecake</h3><p>Frambuazlı, kremsi bir final.</p></div>
-          </article>
+        <div class="signature-grid" data-menu-signatures aria-busy="true">
+          <p class="menu-loading">İmzalar hazırlanıyor…</p>
         </div>
       </div>
     </section>
@@ -392,17 +251,17 @@
         <div class="footer__col">
           <span class="mini-label">TAKİP EDİN</span>
           <a href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
-          <a href="https://wa.me/905000000000" target="_blank" rel="noopener noreferrer">WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a href="#" data-whatsapp-link target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
         <div class="footer__col">
           <span class="mini-label">ZİYARET</span>
           <address>Muratlı Merkez<br>Tekirdağ, Türkiye</address>
-          <a href="tel:+905000000000">+90&nbsp;500&nbsp;000&nbsp;00&nbsp;00</a>
+          <a href="#" data-phone-link hidden>Telefon</a>
         </div>
         <div class="footer__col footer__col--hours">
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p class="footer__hours">08:00<br><span>—</span>23:00</p>
-          <span class="footer__days">Her gün</span>
+          <p class="footer__hours-note">Saatler için bizi arayın<br>veya Instagram'a bakın.</p>
+          <span class="footer__days">Güncel bilgi</span>
         </div>
       </div>
 
@@ -415,6 +274,10 @@
     <div class="footer__wordmark" aria-hidden="true">THE MUSE</div>
   </footer>
 
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/menu-data.js"></script>
+  <script src="assets/js/analytics.js"></script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/gsap.min.js"></script>
   <script src="assets/js/ScrollTrigger.min.js"></script>
   <script src="assets/js/lenis.min.js"></script>
