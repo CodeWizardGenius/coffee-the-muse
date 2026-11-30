@@ -2,7 +2,7 @@
 import { pbkdf2Sync, randomBytes } from "node:crypto";
 
 const pin = process.argv[2];
-const iterations = 120000;
+const iterations = 100000;
 
 if (!pin || pin.length < 4) {
   console.error("Kullanım: node scripts/hash-pin.mjs <en-az-4-karakterli-pin>");

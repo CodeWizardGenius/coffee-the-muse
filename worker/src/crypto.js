@@ -91,7 +91,7 @@ export async function verifyPin(pin, storedHash) {
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
 
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) return false;
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 100000) return false;
 
   try {
     const salt = fromBase64Url(parts[2]);

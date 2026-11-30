@@ -210,7 +210,7 @@ Panel ve site yerel sunucuda (`http://localhost:4173`) açılırken `config.js` 
 - Token 45 saniye geçerlidir; panel 30 saniyede bir yenisini alır.
 - Token `TokenDO` içinde tek kullanımlıktır; aynı token başka kartta da kullanılamaz.
 - Aynı kart 10 dakikada en fazla bir damga alır (`STAMP_COOLDOWN_SECONDS`).
-- PIN `STAFF_PIN_HASH` secret'ında PBKDF2-SHA256 (120.000 iterasyon) olarak tutulur.
+- PIN `STAFF_PIN_HASH` secret'ında PBKDF2-SHA256 (100.000 iterasyon) olarak tutulur.
 - 5 hatalı PIN denemesinden sonra giriş 15 dakika kilitlenir.
 - Personel oturumu `SESSION_SECRET` ile imzalanır; varsayılan 8 saat.
 - CORS yalnızca `ALLOWED_ORIGINS` listesindeki origin'lere açıktır.
@@ -314,4 +314,4 @@ Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih 
 - `CardDO` içindeki 10 dakika kuralı, aynı karta paralel istek gelse bile DO içindeki sıra ile korunur.
 - Yedek kodu 12 karakter (yaklaşık 60 bit) rastgeledir; kodu paylaşan kişi karttaki damgaları görebilir, ikramı kullanamaz (panel oturumu gerekir).
 - Veri sıfırlama: yerelde `worker/.wrangler/state` silinir. Üretimde DO verisini silmek için Cloudflare dashboard'daki Durable Objects bölümünü kullanın.
-- `compatibility_date` güncel tutulmalıdır; bu repoda `2026-12-01`.
+- `compatibility_date` güncel tutulmalıdır; bu repoda `2026-11-30`.
