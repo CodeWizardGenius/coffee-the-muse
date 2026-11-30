@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="iconTitle">
+  <title id="iconTitle">The Muse</title>
+  <rect width="512" height="512" fill="#1E1410"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#C08552" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#C08552" stroke-opacity=".8" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <g fill="none" stroke="#F3EBDD" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M176 236h160v50c0 45-36 81-80 81s-80-36-80-81v-50Z"/>
+    <path d="M336 252h15a35 35 0 0 1 0 70h-15"/>
+    <path d="M184 400h144"/>
+  </g>
+  <g fill="none" stroke="#C08552" stroke-width="9" stroke-linecap="round">
+    <path d="M224 205c-20-24 20-35 0-59"/>
+    <path d="M256 205c-20-24 20-35 0-59"/>
+    <path d="M288 205c-20-24 20-35 0-59"/>
+  </g>
+</svg>

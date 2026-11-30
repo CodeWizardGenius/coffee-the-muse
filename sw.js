@@ -1,0 +1,150 @@
+/* =========================================================
+   Coffee The Muse — service worker
+   HTML/CSS/görseller: cache-first (arka planda güncelleme)
+   data/*.json: network-first (çevrimdışıysa son menü)
+   ========================================================= */
+"use strict";
+
+const VERSION = "muse-v7";
+const CORE_CACHE = `${VERSION}-core`;
+const DATA_CACHE = `${VERSION}-data`;
+const IMAGE_CACHE = `${VERSION}-img`;
+
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./menu.html",
+  "./masa.html",
+  "./offline.html",
+  "./manifest.webmanifest",
+  "./assets/css/style.css",
+  "./assets/css/menu.css",
+  "./assets/css/masa.css",
+  "./assets/js/config.js",
+  "./assets/js/menu-data.js",
+  "./assets/js/masa.js",
+  "./assets/js/analytics.js",
+  "./assets/js/pwa.js",
+  "./assets/js/main.js",
+  "./assets/js/gsap.min.js",
+  "./assets/js/ScrollTrigger.min.js",
+  "./assets/js/lenis.min.js",
+  "./assets/js/vendor/qrcode.min.js",
+  "./assets/logo-mark.svg",
+  "./assets/icons/icon-source.svg",
+  "./assets/icons/maskable-source.svg",
+  "./assets/icons/apple-touch-icon.png",
+  "./assets/icons/favicon-32.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/icons/maskable-512.png",
+  "./assets/img/hero-poster.webp",
+  "./assets/img/800/menu-espresso.webp",
+  "./assets/img/800/menu-flatwhite.webp",
+  "./assets/img/800/menu-iced.webp",
+  "./assets/img/800/menu-filter.webp",
+  "./assets/img/800/menu-cheesecake.webp",
+  "./assets/img/800/menu-croissant.webp"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CORE_CACHE).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("muse-") && !key.startsWith(VERSION))
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") self.skipWaiting();
+});
+
+const cacheFirst = async (request, cacheName) => {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  if (cached) {
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) cache.put(request, response.clone());
+      })
+      .catch(() => {});
+    return cached;
+  }
+
+  const response = await fetch(request);
+  if (response && response.ok) cache.put(request, response.clone());
+  return response;
+};
+
+const networkFirstData = async (request) => {
+  const cache = await caches.open(DATA_CACHE);
+  try {
+    const response = await fetch(request, { cache: "no-store" });
+    if (response && response.ok) cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw error;
+  }
+};
+
+const navigationFallback = async (request) => {
+  const cache = await caches.open(CORE_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) {
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) cache.put(request, response.clone());
+      })
+      .catch(() => {});
+    return cached;
+  }
+
+  try {
+    const response = await fetch(request);
+    if (response && response.ok && request.url.startsWith(self.location.origin)) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (error) {
+    return (await cache.match("./offline.html")) || Response.error();
+  }
+};
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/worker/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(navigationFallback(request));
+    return;
+  }
+
+  if (url.pathname.endsWith(".json") && url.pathname.includes("/data/")) {
+    event.respondWith(networkFirstData(request));
+    return;
+  }
+
+  if (/\.(?:css|js|webp|png|jpe?g|svg|woff2?|mp4)$/i.test(url.pathname)) {
+    const cacheName = /\.(?:webp|png|jpe?g|svg)$/i.test(url.pathname) ? IMAGE_CACHE : CORE_CACHE;
+    event.respondWith(cacheFirst(request, cacheName));
+  }
+});

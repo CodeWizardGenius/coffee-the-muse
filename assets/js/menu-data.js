@@ -1,0 +1,310 @@
+/* =========================================================
+   Coffee The Muse — menü verisi ve ortak render yardımcıları
+   data/menu.json + data/daily.json tek kaynak.
+   ========================================================= */
+(() => {
+  "use strict";
+
+  const ALLERGENS = {
+    sut: { label: "Süt", icon: "M12 3c3.2 3.6 5.5 6.4 5.5 9.2A5.5 5.5 0 0 1 12 17.7a5.5 5.5 0 0 1-5.5-5.5C6.5 9.4 8.8 6.6 12 3Z" },
+    gluten: { label: "Gluten", icon: "M12 21V4M12 8c-3.4 0-5-1.7-5-4M12 8c3.4 0 5-1.7 5-4M12 13c-3.4 0-5-1.7-5-4M12 13c3.4 0 5-1.7 5-4M12 18c-3.4 0-5-1.7-5-4M12 18c3.4 0 5-1.7 5-4" },
+    yumurta: { label: "Yumurta", icon: "M12 3.5c4.2 0 6.5 5 6.5 9.2A6.5 6.5 0 0 1 12 19.2a6.5 6.5 0 0 1-6.5-6.5C5.5 8.5 7.8 3.5 12 3.5Z" },
+    kuruyemis: { label: "Kuruyemiş", icon: "M12 3.5c4.7 0 8.5 3.8 8.5 8.5s-3.8 8.5-8.5 8.5S3.5 16.7 3.5 12 7.3 3.5 12 3.5Zm0 3.2c-1.6 2.1-1.6 8.5 0 10.6 1.6-2.1 1.6-8.5 0-10.6Z" }
+  };
+
+  const TEMPERATURES = {
+    sicak: { label: "Sıcak", className: "" },
+    soguk: { label: "Soğuk", className: "menu-card__tag--cold" },
+    tatli: { label: "Tatlı", className: "menu-card__tag--sweet" }
+  };
+
+  const state = { menu: null, daily: null, promise: null };
+
+  const escapeHtml = (value = "") =>
+    String(value).replace(/[&<>"']/g, (character) => {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+    });
+
+  const formatPrice = (price, currency = "TRY") => {
+    if (price === null || price === undefined || price === "") return "";
+    const number = Number(price);
+    if (!Number.isFinite(number) || number <= 0) return "";
+    try {
+      return new Intl.NumberFormat("tr-TR", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(number);
+    } catch {
+      return `${number} ₺`;
+    }
+  };
+
+  const allergenChips = (allergens = [], variant = "") =>
+    allergens
+      .filter((key) => ALLERGENS[key])
+      .map((key) => {
+        const allergen = ALLERGENS[key];
+        return `<span class="allergen-chip${variant}" title="${escapeHtml(allergen.label)} içerir">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${allergen.icon}"/></svg>
+          <span>${escapeHtml(allergen.label)}</span>
+        </span>`;
+      })
+      .join("");
+
+  const imageSet = (item, sizes) => {
+    if (!item.image) return "";
+    const large = item.imageLarge || item.image;
+    return `src="${escapeHtml(item.image)}" srcset="${escapeHtml(item.image)} 800w, ${escapeHtml(large)} 1400w" sizes="${sizes}"`;
+  };
+
+  const load = () => {
+    if (state.promise) return state.promise;
+
+    state.promise = Promise.all([
+      fetch("data/menu.json", { cache: "no-cache" }).then((response) => {
+        if (!response.ok) throw new Error("Menü verisi yüklenemedi");
+        return response.json();
+      }),
+      fetch("data/daily.json", { cache: "no-cache" })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+    ])
+      .then(([menu, daily]) => {
+        state.menu = menu;
+        state.daily = daily;
+        return { menu, daily };
+      })
+      .catch((error) => {
+        state.promise = null;
+        throw error;
+      });
+
+    return state.promise;
+  };
+
+  const getItem = (id, menu = state.menu) =>
+    menu?.items?.find((item) => item.id === id) || null;
+
+  const getCategories = (menu = state.menu) =>
+    (menu?.categories || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const getCategoryItems = (categoryId, menu = state.menu) =>
+    (menu?.items || []).filter((item) => item.category === categoryId);
+
+  const getFeatured = (menu = state.menu) =>
+    (menu?.items || [])
+      .filter((item) => item.featured)
+      .sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0));
+
+  const getSignatures = (menu = state.menu) =>
+    (menu?.items || []).filter((item) => item.signature);
+
+  const renderFeaturedCards = (container, menu) => {
+    const items = getFeatured(menu);
+    if (!items.length) {
+      container.innerHTML = '<p class="menu-error">Menü yakında burada olacak.</p>';
+      return;
+    }
+
+    container.innerHTML = items
+      .map((item, index) => {
+        const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
+        const price = formatPrice(item.price, menu.currency);
+        const badges = [
+          item.signature
+            ? '<span class="menu-card__signature">Muse imzası</span>'
+            : "",
+          item.available === false
+            ? '<span class="menu-card__soldout">Bugün yok</span>'
+            : ""
+        ].join("");
+
+        return `<article class="menu-card${item.available === false ? " is-soldout" : ""}">
+          <div class="menu-card__media">
+            <img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
+            <span class="menu-card__tag ${temperature.className}">${temperature.label}</span>
+            <span class="menu-card__index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
+            ${badges}
+          </div>
+          <div class="menu-card__body">
+            <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
+            <p>${escapeHtml(item.description)}</p>
+            <p class="menu-card__meta">${escapeHtml(item.portion || "")}${price ? ` · ${escapeHtml(price)}` : ""}</p>
+            ${allergenChips(item.allergens)}
+          </div>
+        </article>`;
+      })
+      .join("");
+  };
+
+  const renderFullMenu = (container, menu) => {
+    const categories = getCategories(menu);
+    container.innerHTML = categories
+      .map((category, index) => {
+        const items = getCategoryItems(category.id, menu);
+        return `<div class="menu-category" id="${escapeHtml(category.id)}">
+          <header class="menu-category__head">
+            <span class="menu-category__num">${String(index + 1).padStart(2, "0")}</span>
+            <h2>${escapeHtml(category.title)} <em>${escapeHtml(category.accent)}</em></h2>
+            <p>${escapeHtml(category.description)}</p>
+          </header>
+          <div class="menu-items">
+            ${items
+              .map((item) => {
+                const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
+                const price = formatPrice(item.price, menu.currency);
+                const soldOut = item.available === false;
+                return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}">
+                  <div class="menu-item__main">
+                    <h3>${escapeHtml(item.name)} <span>${escapeHtml(item.portion || "")}</span></h3>
+                    <p>${escapeHtml(item.description)}</p>
+                    ${allergenChips(item.allergens)}
+                  </div>
+                  <div class="menu-item__side">
+                    ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
+                    <span class="menu-item__tag${temperature.className ? ` ${temperature.className.replace("menu-card__tag", "menu-item__tag")}` : ""}">${temperature.label}</span>
+                    ${price ? `<span class="menu-item__price">${escapeHtml(price)}</span>` : ""}
+                    ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
+                  </div>
+                </article>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+      })
+      .join("");
+  };
+
+  const renderCategoryNav = (container, menu) => {
+    const categories = getCategories(menu);
+    container.innerHTML = [
+      '<span class="menu-categories__label">MENÜ</span>',
+      ...categories.map(
+        (category) =>
+          `<a href="#${escapeHtml(category.id)}" data-category-link>${escapeHtml(category.short || category.name)}</a>`
+      )
+    ].join("");
+  };
+
+  const renderSignatures = (container, menu) => {
+    const items = getSignatures(menu);
+    container.innerHTML = items
+      .map((item, index) => {
+        const hasImage = Boolean(item.image);
+        return `<article class="signature-card">
+          <div class="signature-card__media">${
+            hasImage
+              ? `<img ${imageSet(item, "(min-width: 900px) 33vw, 100vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">`
+              : ""
+          }</div>
+          <div class="signature-card__body">
+            <span>${String(index + 1).padStart(2, "0")}</span>
+            <h3>${escapeHtml(item.name)}</h3>
+            <p>${escapeHtml(item.description)}</p>
+          </div>
+        </article>`;
+      })
+      .join("");
+  };
+
+  const renderDaily = (daily) => {
+    if (!daily) return;
+    const suggestion = daily.suggestion;
+    const item = suggestion ? getItem(suggestion.itemId) : null;
+    const announcement = daily.announcement?.active ? daily.announcement.text : "";
+
+    document.querySelectorAll("[data-daily]").forEach((block) => {
+      if (!item && !announcement) {
+        block.hidden = true;
+        return;
+      }
+
+      const parts = [];
+      if (announcement) {
+        parts.push(`<p class="daily-note__announcement"><span aria-hidden="true">✦</span> ${escapeHtml(announcement)}</p>`);
+      }
+      if (item) {
+        parts.push(`<p class="daily-note__suggestion">
+          <span class="daily-note__label">${escapeHtml(suggestion.eyebrow || "Günün önerisi")}</span>
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>${escapeHtml(suggestion.note || item.description)}</span>
+          <a href="menu.html#item-${escapeHtml(item.id)}">Menüde gör <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+        </p>`);
+      }
+
+      block.innerHTML = parts.join("");
+      block.hidden = false;
+    });
+
+    document.querySelectorAll("[data-daily-text]").forEach((node) => {
+      node.textContent = announcement || "";
+      node.closest("[data-daily-simple]")?.toggleAttribute("hidden", !announcement);
+    });
+  };
+
+  const showErrors = (error) => {
+    document.querySelectorAll("[data-menu-featured], [data-menu-full], [data-menu-signatures]").forEach((container) => {
+      container.innerHTML =
+        '<p class="menu-error">Menü yüklenemedi. <a href="menu.html">Menü sayfasını açın</a> veya personelimize sorun.</p>';
+      container.setAttribute("aria-busy", "false");
+    });
+    if (window.console) console.warn("[Muse] Menü verisi yüklenemedi:", error);
+  };
+
+  const render = async () => {
+    const { menu, daily } = await load();
+
+    document.querySelectorAll("[data-menu-featured]").forEach((container) => {
+      renderFeaturedCards(container, menu);
+    });
+    document.querySelectorAll("[data-menu-full]").forEach((container) => {
+      renderFullMenu(container, menu);
+    });
+    document.querySelectorAll("[data-menu-categories]").forEach((container) => {
+      renderCategoryNav(container, menu);
+    });
+    document.querySelectorAll("[data-menu-signatures]").forEach((container) => {
+      renderSignatures(container, menu);
+    });
+
+    renderDaily(daily);
+
+    document.querySelectorAll("[aria-busy='true'][data-menu-featured], [aria-busy='true'][data-menu-full], [aria-busy='true'][data-menu-categories], [aria-busy='true'][data-menu-signatures]").forEach((container) => {
+      container.setAttribute("aria-busy", "false");
+    });
+
+    document.dispatchEvent(new CustomEvent("muse:menu-ready", { detail: { menu, daily } }));
+  };
+
+  const init = () => {
+    const hasMenuTarget = document.querySelector(
+      "[data-menu-featured], [data-menu-full], [data-menu-signatures], [data-menu-categories], [data-daily]"
+    );
+    if (!hasMenuTarget) return;
+
+    render().catch(showErrors);
+  };
+
+  window.MuseMenu = {
+    ALLERGENS,
+    TEMPERATURES,
+    load,
+    render,
+    getItem,
+    getCategories,
+    getCategoryItems,
+    getFeatured,
+    getSignatures,
+    formatPrice,
+    escapeHtml,
+    allergenChips
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

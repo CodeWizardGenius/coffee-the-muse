@@ -1,0 +1,55 @@
+{
+  "name": "The Muse",
+  "short_name": "The Muse",
+  "description": "Coffee The Muse Muratlı masa menüsü ve dijital sadakat kartı.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./masa.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E1410",
+  "theme_color": "#1E1410",
+  "categories": ["food", "drink", "lifestyle"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/icon-source.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Menü",
+      "short_name": "Menü",
+      "url": "./masa.html#menu",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Kartım",
+      "short_name": "Kartım",
+      "url": "./masa.html#kart",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

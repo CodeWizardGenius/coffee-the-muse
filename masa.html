@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E1410">
+  <title>Masa Menüsü | The Muse — Coffee The Muse Muratlı</title>
+  <meta name="description" content="Coffee The Muse Muratlı masa menüsü. Günün önerisi, kahveler, tatlılar, alerjen bilgileri ve dijital sadakat kartı.">
+  <link rel="canonical" href="https://codewizardgenius.github.io/coffee-the-muse/masa.html">
+  <meta name="robots" content="noindex, follow">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Coffee The Muse">
+  <meta property="og:title" content="Masa Menüsü | The Muse">
+  <meta property="og:description" content="Günün önerisi, kahveler, tatlılar ve dijital sadakat kartı. Muratlı / Tekirdağ.">
+  <meta property="og:url" content="https://codewizardgenius.github.io/coffee-the-muse/masa.html">
+  <meta property="og:image" content="https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="The Muse">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/masa.css">
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body class="masa-page">
+  <a class="skip-link" href="#icerik">İçeriğe geç <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true" focusable="false">
+    <symbol id="muse-mark" viewBox="0 0 80 80" fill="none">
+      <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".28"/>
+      <circle cx="40" cy="40" r="33.5" stroke="#C08552" stroke-opacity=".7" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 5.5"/>
+      <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
+      <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+      <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+      <path d="M31.5 32c-3.2-3.8 3.2-5.6 0-9.5M40 32c-3.2-3.8 3.2-5.6 0-9.5M48.5 32c-3.2-3.8 3.2-5.6 0-9.5" stroke="#C08552" stroke-width="1.35" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <header class="masa-header">
+    <a class="masa-brand" href="index.html">
+      <svg class="masa-brand__mark" aria-hidden="true"><use href="#muse-mark"></use></svg>
+      <span class="masa-brand__text"><small>COFFEE</small><strong>The Muse</strong></span>
+    </a>
+    <div class="masa-header__actions">
+      <span class="masa-table" id="masa-table">Masa</span>
+      <button class="masa-install" id="install-button" type="button" hidden>Ana ekrana ekle</button>
+    </div>
+  </header>
+
+  <div class="ios-hint" id="ios-hint" hidden>
+    <p><strong>Ana ekrana ekle:</strong> Safari'de <span aria-hidden="true">Paylaş</span> simgesine dokunun, ardından “Ana Ekrana Ekle”yi seçin.</p>
+    <button type="button" id="ios-hint-close" aria-label="İpucunu kapat">Kapat</button>
+  </div>
+
+  <main id="icerik" class="masa-main">
+    <section class="masa-panel" id="panel-menu" data-panel="menu" role="tabpanel" aria-labelledby="tab-menu">
+      <div class="masa-panel__inner">
+        <div class="masa-intro">
+          <p class="masa-eyebrow" id="masa-eyebrow">MURATLI · TEKİRDAĞ</p>
+          <h1 class="masa-title">Menü<span class="masa-title__dot">.</span></h1>
+          <p class="masa-lead">Kahvenizi seçin; gerisini bize bırakın. Sipariş masada sözlü verilir.</p>
+        </div>
+
+        <article class="masa-daily" id="masa-daily" aria-live="polite" hidden>
+          <div class="masa-daily__media">
+            <img id="masa-daily-image" src="assets/img/800/menu-flatwhite.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="masa-daily__body">
+            <p class="masa-daily__label" id="masa-daily-label">Günün önerisi</p>
+            <h2 id="masa-daily-title">Flat White</h2>
+            <p id="masa-daily-note"></p>
+            <button class="masa-link-button" id="masa-daily-jump" type="button">Menüde gör <span aria-hidden="true">↓</span></button>
+          </div>
+          <p class="masa-announcement" id="masa-announcement" hidden></p>
+        </article>
+
+        <div class="masa-search">
+          <label class="visually-hidden" for="menu-search">Menüde ara</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="menu-search" type="search" inputmode="search" autocomplete="off" placeholder="Menüde ara: latte, tatlı…">
+          <button id="menu-search-clear" type="button" aria-label="Aramayı temizle" hidden>×</button>
+        </div>
+
+        <div class="masa-filters" id="masa-filters" role="group" aria-label="Kategori filtresi"></div>
+
+        <details class="allergen-legend">
+          <summary>Alerjen işaretleri <span aria-hidden="true">+</span></summary>
+          <div class="allergen-legend__items" id="allergen-legend"></div>
+          <p>Alerjen bilgileri bilgilendirme amaçlıdır. Kesin bilgi için personelimize danışın.</p>
+        </details>
+
+        <div class="masa-items" id="masa-items" aria-live="polite" aria-busy="true">
+          <p class="masa-loading">Menü hazırlanıyor…</p>
+        </div>
+        <p class="masa-empty" id="masa-empty" hidden>Bu filtrede ürün bulunamadı. Aramayı temizleyip tekrar deneyin.</p>
+
+        <p class="masa-order-note"><span aria-hidden="true">✦</span> Siparişinizi masada sözlü olarak verebilirsiniz. Güncel fiyatlar için personelimize danışın. Garson çağırma veya masadan ödeme yoktur.</p>
+      </div>
+    </section>
+
+    <section class="masa-panel" id="panel-kart" data-panel="kart" role="tabpanel" aria-labelledby="tab-kart" hidden>
+      <div class="masa-panel__inner">
+        <div class="masa-intro masa-intro--compact">
+          <p class="masa-eyebrow">DİJİTAL SADAKAT</p>
+          <h2 class="masa-title">Muse<span class="masa-title__dot">.</span> Kart</h2>
+          <p class="masa-lead">Dokuz kahve, onuncu ikram. İsim veya telefon gerekmez; kartınız bu cihazda saklanır.</p>
+        </div>
+
+        <div class="loyalty-soon" id="loyalty-soon" hidden>
+          <p class="masa-eyebrow">YAKINDA</p>
+          <h2>Dijital kart yolda.</h2>
+          <p>Sadakat kartı kısa süre içinde burada olacak. O zamana kadar damgalarınızı kasadaki personelimizden takip edebilirsiniz.</p>
+        </div>
+
+        <div class="loyalty-card" id="loyalty-card" aria-busy="true">
+          <div class="loyalty-card__head">
+            <span class="loyalty-card__brand">THE MUSE</span>
+            <span class="loyalty-card__number">NO <span id="card-number">····</span></span>
+          </div>
+          <div class="stamp-grid" id="stamp-grid" aria-hidden="true"></div>
+          <div class="loyalty-card__foot">
+            <span id="stamp-count">0 / 9 damga</span>
+            <span id="stamp-goal">10. kahve bizden</span>
+          </div>
+        </div>
+
+        <div class="reward-banner" id="reward-banner" hidden>
+          <p><strong>İkramınız hazır!</strong> Kasada personelimize kartınızı gösterin.</p>
+        </div>
+
+        <p class="loyalty-status" id="loyalty-status" role="status" aria-live="polite">Kart yükleniyor…</p>
+
+        <div class="card-qr" id="card-qr" hidden>
+          <div class="card-qr__code" id="card-qr-target" role="img" aria-label="Kart kimliği QR kodu"></div>
+          <div>
+            <h3>Kasada göster</h3>
+            <p>Personel ikramı onaylarken bu kodu okutur. Kart numaranızı söylemeniz de yeterli.</p>
+          </div>
+        </div>
+
+        <details class="card-backup">
+          <summary>Yedek kodu ve cihaz değişikliği <span aria-hidden="true">+</span></summary>
+          <div class="card-backup__body">
+            <p>Telefon değiştirirseniz bu kodu yeni cihazda “Kartı geri yükle” alanına girin. Kod, kartınıza erişim sağlar; kimseyle paylaşmayın.</p>
+            <div class="backup-row">
+              <code id="backup-code">········</code>
+              <button type="button" id="copy-backup">Kopyala</button>
+            </div>
+            <form class="restore-form" id="restore-form">
+              <label for="restore-code">Kartı geri yükle</label>
+              <div class="restore-form__row">
+                <input id="restore-code" name="code" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="20">
+                <button type="submit">Geri yükle</button>
+              </div>
+            </form>
+            <p class="card-backup__note">Kart kimliği rastgele üretilir; ad, telefon veya e-posta istenmez. Kart bilgisi yalnızca bu cihazda ve ödül sunucusunda tutulur.</p>
+          </div>
+        </details>
+
+        <section class="card-history" aria-labelledby="history-title">
+          <div class="card-history__head">
+            <h2 id="history-title">Kart geçmişi</h2>
+            <button type="button" id="refresh-card">Yenile</button>
+          </div>
+          <ol id="history-list"><li class="card-history__empty">Henüz damga yok.</li></ol>
+        </section>
+
+        <p class="masa-fineprint" id="loyalty-note">Damga eklemek için kasadaki dönen QR kodu telefonunuzla okutun. Aynı kart 10 dakikada en fazla bir damga alır.</p>
+      </div>
+    </section>
+
+    <section class="masa-panel" id="panel-yorum" data-panel="yorum" role="tabpanel" aria-labelledby="tab-yorum" hidden>
+      <div class="masa-panel__inner">
+        <div class="masa-intro masa-intro--compact">
+          <p class="masa-eyebrow">GERİ BİLDİRİM</p>
+          <h2 class="masa-title">Deneyiminizi<br>paylaşın<span class="masa-title__dot">.</span></h2>
+          <p class="masa-lead">İster Google'da, ister doğrudan bizimle. Her iki yol da bize ulaşır; hangisini seçerseniz seçin aynı şekilde değerlendirilir.</p>
+        </div>
+
+        <div class="review-actions" hidden>
+          <a class="review-action" data-google-review href="#" target="_blank" rel="noopener noreferrer" hidden>
+            <span class="review-action__icon" aria-hidden="true">G</span>
+            <span><strong>Google'da değerlendir</strong><small>Herkese açık bir yorum bırakın</small></span>
+            <span class="arrow arrow--ne" aria-hidden="true">↗</span>
+          </a>
+          <a class="review-action" data-whatsapp-feedback href="#" target="_blank" rel="noopener noreferrer" hidden>
+            <span class="review-action__icon" aria-hidden="true">W</span>
+            <span><strong>WhatsApp'tan yaz</strong><small>Doğrudan bize iletin</small></span>
+            <span class="arrow arrow--ne" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="review-note">
+          <h3>Özel geri bildirim</h3>
+          <p>Servis, lezzet veya mekânla ilgili aklınıza takılan bir şey mi var? WhatsApp mesajı sizin adınıza hazır gelir; dilediğiniz gibi düzenleyip gönderebilirsiniz.</p>
+          <p>Yorumunuz için herhangi bir damga, ikram veya indirim verilmez.</p>
+        </div>
+
+        <p class="masa-fineprint">Google yorumları Google'ın kendi politikalarına tabidir. Bağlantılar yalnızca yorum sayfasını açar.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="masa-tabs" role="tablist" aria-label="Masa menüsü sekmeleri">
+    <button class="masa-tab is-active" id="tab-menu" type="button" role="tab" aria-selected="true" aria-controls="panel-menu" data-tab="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14M5 9h14M5 14h9M5 19h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Menü</span>
+    </button>
+    <button class="masa-tab" id="tab-kart" type="button" role="tab" aria-selected="false" aria-controls="panel-kart" data-tab="kart" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M7 15h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Kartım</span>
+    </button>
+    <button class="masa-tab" id="tab-yorum" type="button" role="tab" aria-selected="false" aria-controls="panel-yorum" data-tab="yorum" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 3v-5.2A7.5 7.5 0 0 1 12.5 4 7.5 7.5 0 0 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Yorum</span>
+    </button>
+  </nav>
+
+  <div class="muse-toast" id="muse-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/menu-data.js"></script>
+  <script src="assets/js/analytics.js"></script>
+  <script src="assets/js/pwa.js"></script>
+  <script src="assets/js/masa.js"></script>
+</body>
+</html>
