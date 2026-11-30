@@ -12,7 +12,7 @@ window.MUSE_CONFIG = {
   // Örnek: "https://coffee-the-muse-loyalty.<account>.workers.dev"
   // Boşsa: Kartım sekmesi "Yakında" gösterir, masa sayacı çalışmaz,
   // panel girişi yapılandırma uyarısı verir.
-  workerUrl: "",
+  workerUrl: "https://coffee-the-muse-loyalty.zorlu-athletic.workers.dev",
 
   // Google İşletme Profili yorum bağlantısı.
   // Örnek: "https://g.page/r/AbCdEfGhIjKlMn/review"
