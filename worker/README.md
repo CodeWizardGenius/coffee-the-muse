@@ -50,7 +50,7 @@ wrangler login
 
 ```powershell
 cd worker
-node scripts/hash-pin.mjs 482913
+node scripts/hash-pin.mjs PIN_ORNEK
 ```
 
 Çıktı şu biçimdedir:
@@ -117,7 +117,7 @@ $worker = "https://coffee-the-muse-loyalty.<account>.workers.dev"
 $login = curl.exe -s -X POST "$worker/panel/login" `
   -H "Content-Type: application/json" `
   -H "Origin: https://codewizardgenius.github.io" `
-  -d '{\"pin\":\"482913\"}' | ConvertFrom-Json
+  -d '{\"pin\":\"PIN_ORNEK\"}' | ConvertFrom-Json
 
 $session = $login.token
 $session
@@ -219,10 +219,18 @@ Panel ve site yerel sunucuda (`http://localhost:4173`) açılırken `config.js` 
 
 ## Uçlar
 
+### `GET /health`
+
+Kimlik doğrulaması gerektirmez. Servis adını ve tüm uçların listesini döner.
+
+```powershell
+curl.exe https://coffee-the-muse-loyalty.<account>.workers.dev/health
+```
+
 ### `POST /panel/login`
 
 ```json
-{ "pin": "482913" }
+{ "pin": "PIN_ORNEK" }
 ```
 
 Yanıt: `{ "ok": true, "token": "...", "expiresAt": 1760000000000 }`

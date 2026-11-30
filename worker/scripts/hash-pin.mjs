@@ -1,4 +1,4 @@
-/* PIN hash'i üretir: node scripts/hash-pin.mjs 482913 */
+/* PIN hash'i üretir: node scripts/hash-pin.mjs PIN_ORNEK */
 import { pbkdf2Sync, randomBytes } from "node:crypto";
 
 const pin = process.argv[2];

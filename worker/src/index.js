@@ -97,7 +97,18 @@ export default {
         {
           ok: true,
           service: "coffee-the-muse-loyalty",
-          endpoints: ["/stamp", "/redeem", "/card/:id", "/scan", "/panel/login", "/panel/token", "/panel/stats"]
+          endpoints: [
+            "/health",
+            "/panel/login",
+            "/panel/token",
+            "/panel/stats",
+            "/stamp",
+            "/redeem",
+            "/card/:id",
+            "/card/register",
+            "/card/recover",
+            "/scan"
+          ]
         },
         200,
         headers

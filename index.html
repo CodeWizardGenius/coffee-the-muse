@@ -38,10 +38,11 @@
 
   <!--
     TODO(SEO): İşletme bilgileri netleşince aşağıdaki JSON-LD'ye ekleyin:
-    - "address" içine gerçek "streetAddress"
+    - "address" içine gerçek "streetAddress" ve doğrulanmış "postalCode"
     - "telephone"
     - TODO(SEO): Doğrulanmış açılış saatleri eklenecek (openingHoursSpecification)
-    - kesin "geo" koordinatı (şu anki değer yaklaşık)
+    - doğrulanmış Instagram adresi ("sameAs")
+    - kesin "geo" koordinatı
     Bilinmeyen alanlar uydurma veri yazmamak için bilinçli olarak eklenmedi.
   -->
   <script type="application/ld+json">
@@ -61,15 +62,8 @@
       "@type": "PostalAddress",
       "addressLocality": "Muratlı",
       "addressRegion": "Tekirdağ",
-      "postalCode": "59700",
       "addressCountry": "TR"
     },
-    "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": "41.1720",
-      "longitude": "27.4960"
-    },
-    "sameAs": ["https://www.instagram.com/coffeethemuse/"],
     "hasMenu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
     "menu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
     "areaServed": {
