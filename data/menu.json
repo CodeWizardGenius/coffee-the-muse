@@ -1,11 +1,11 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-03",
   "currency": "TRY",
-  "note": "Fiyat null olduğunda arayüzde fiyat satırı gösterilmez; güncel fiyat için personelimize danışılır. Alerjen bilgileri bilgilendirme amaçlıdır; kesin bilgi için personele danışılmalıdır.",
+  "note": "Fiyat null olduğunda menüde \"Fiyat için sorunuz\" gösterilir. Alerjen bilgileri bilgilendirme amaçlıdır; kesin bilgi için personele danışılmalıdır.",
   "_todo": [
-    "Gerçek fiyatları items[].price alanlarına girin.",
+    "Gerçek fiyatları data/prices.csv üzerinden `node scripts/apply-prices.mjs` ile uygulayın.",
     "Sezonluk ürün eklerken alerjen ve stok alanlarını güncelleyin.",
-    "Fiyatlar değiştiğinde yalnızca bu dosyayı güncelleyin."
+    "Fiyatlar değiştiğinde yalnızca prices.csv ve apply-prices scriptini kullanın."
   ],
   "categories": [
     {
@@ -95,12 +95,15 @@
       "price": null,
       "temperature": "sicak",
       "signature": true,
-      "allergens": ["sut"],
+      "allergens": [
+        "sut"
+      ],
       "available": true,
       "featured": true,
       "featuredOrder": 2,
       "image": "assets/img/800/menu-flatwhite.webp",
-      "imageLarge": "assets/img/1400/menu-flatwhite.webp"
+      "imageLarge": "assets/img/1400/menu-flatwhite.webp",
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "cappuccino",
@@ -111,8 +114,11 @@
       "price": null,
       "temperature": "sicak",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "latte",
@@ -123,8 +129,11 @@
       "price": null,
       "temperature": "sicak",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "cortado",
@@ -135,8 +144,11 @@
       "price": null,
       "temperature": "sicak",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "mocha",
@@ -147,8 +159,11 @@
       "price": null,
       "temperature": "sicak",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "v60",
@@ -224,7 +239,8 @@
       "temperature": "soguk",
       "signature": false,
       "allergens": [],
-      "available": true
+      "available": true,
+      "allergenNote": "Tonik ve aroma içerir; alerjenler için personele danışın."
     },
     {
       "id": "iced-latte",
@@ -235,12 +251,15 @@
       "price": null,
       "temperature": "soguk",
       "signature": true,
-      "allergens": ["sut"],
+      "allergens": [
+        "sut"
+      ],
       "available": true,
       "featured": true,
       "featuredOrder": 3,
       "image": "assets/img/800/menu-iced.webp",
-      "imageLarge": "assets/img/1400/menu-iced.webp"
+      "imageLarge": "assets/img/1400/menu-iced.webp",
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "iced-americano",
@@ -263,8 +282,11 @@
       "price": null,
       "temperature": "soguk",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın."
     },
     {
       "id": "affogato",
@@ -273,10 +295,13 @@
       "portion": "150 ml",
       "description": "Sıcak espresso ile buluşan vanilyalı dondurma.",
       "price": null,
-      "temperature": "tatli",
+      "temperature": "karisik",
       "signature": false,
-      "allergens": ["sut"],
-      "available": true
+      "allergens": [
+        "sut"
+      ],
+      "available": true,
+      "allergenNote": "Dondurma ve süt içerir; alerjenler için personele danışın."
     },
     {
       "id": "cheesecake",
@@ -287,7 +312,11 @@
       "price": null,
       "temperature": "tatli",
       "signature": true,
-      "allergens": ["sut", "gluten", "yumurta"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta"
+      ],
       "available": true,
       "featured": true,
       "featuredOrder": 5,
@@ -303,7 +332,11 @@
       "price": null,
       "temperature": "tatli",
       "signature": false,
-      "allergens": ["sut", "gluten", "yumurta"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta"
+      ],
       "available": true,
       "featured": true,
       "featuredOrder": 6,
@@ -319,7 +352,11 @@
       "price": null,
       "temperature": "tatli",
       "signature": false,
-      "allergens": ["sut", "gluten", "yumurta"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta"
+      ],
       "available": true
     },
     {
@@ -331,7 +368,11 @@
       "price": null,
       "temperature": "tatli",
       "signature": false,
-      "allergens": ["sut", "gluten", "yumurta"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta"
+      ],
       "available": true
     },
     {
@@ -343,7 +384,11 @@
       "price": null,
       "temperature": "tatli",
       "signature": false,
-      "allergens": ["sut", "gluten", "yumurta"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta"
+      ],
       "available": true
     },
     {
@@ -355,8 +400,14 @@
       "price": null,
       "temperature": "tatli",
       "signature": false,
-      "allergens": ["sut", "gluten", "yumurta", "kuruyemis"],
+      "allergens": [
+        "sut",
+        "gluten",
+        "yumurta",
+        "kuruyemis"
+      ],
       "available": true
     }
-  ]
+  ],
+  "allergenNotice": "Alerjen bilgisi bilgilendirme amaçlıdır; şuruplu içeceklerde ve bitkisel süt alternatiflerinde lütfen personele danışın."
 }

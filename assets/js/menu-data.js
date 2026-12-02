@@ -15,7 +15,8 @@
   const TEMPERATURES = {
     sicak: { label: "Sıcak", className: "" },
     soguk: { label: "Soğuk", className: "menu-card__tag--cold" },
-    tatli: { label: "Tatlı", className: "menu-card__tag--sweet" }
+    tatli: { label: "Tatlı", className: "menu-card__tag--sweet" },
+    karisik: { label: "Karışık", className: "menu-card__tag--mixed" }
   };
 
   const state = { menu: null, daily: null, promise: null };
@@ -40,6 +41,8 @@
       return `${number} ₺`;
     }
   };
+
+  const priceLabel = (price, currency = "TRY") => formatPrice(price, currency) || "Fiyat için sorunuz";
 
   const allergenChips = (allergens = [], variant = "") =>
     allergens
@@ -131,7 +134,7 @@
           <div class="menu-card__body">
             <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
             <p>${escapeHtml(item.description)}</p>
-            <p class="menu-card__meta">${escapeHtml(item.portion || "")}${price ? ` · ${escapeHtml(price)}` : ""}</p>
+            <p class="menu-card__meta">${escapeHtml(item.portion || "")} · ${escapeHtml(price || "Fiyat için sorunuz")}</p>
             ${allergenChips(item.allergens)}
           </div>
         </article>`;
@@ -161,11 +164,12 @@
                     <h3>${escapeHtml(item.name)} <span>${escapeHtml(item.portion || "")}</span></h3>
                     <p>${escapeHtml(item.description)}</p>
                     ${allergenChips(item.allergens)}
+                    ${item.allergenNote ? `<p class="menu-item__note">${escapeHtml(item.allergenNote)}</p>` : ""}
                   </div>
                   <div class="menu-item__side">
                     ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
                     <span class="menu-item__tag${temperature.className ? ` ${temperature.className.replace("menu-card__tag", "menu-item__tag")}` : ""}">${temperature.label}</span>
-                    ${price ? `<span class="menu-item__price">${escapeHtml(price)}</span>` : ""}
+                    <span class="menu-item__price${price ? "" : " menu-item__price--ask"}">${escapeHtml(price || "Fiyat için sorunuz")}</span>
                     ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
                   </div>
                 </article>`;
@@ -298,6 +302,7 @@
     getFeatured,
     getSignatures,
     formatPrice,
+    priceLabel,
     escapeHtml,
     allergenChips
   };

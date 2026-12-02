@@ -1,0 +1,334 @@
+/* =========================================================
+   Coffee The Muse — işletme verisi (data/site.json)
+   Tüm iletişim, adres, saat ve durum bilgisini tek yerden besler.
+   ========================================================= */
+(() => {
+  "use strict";
+
+  const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const DAY_SHORT = {
+    monday: "Pzt",
+    tuesday: "Sal",
+    wednesday: "Çar",
+    thursday: "Per",
+    friday: "Cum",
+    saturday: "Cmt",
+    sunday: "Paz"
+  };
+  const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+  const state = { site: null, promise: null };
+
+  const $ = (selector, scope = document) => scope.querySelector(selector);
+  const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+
+  const escapeHtml = (value = "") =>
+    String(value).replace(/[&<>"']/g, (character) => {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+    });
+
+  const minutes = (value) => {
+    if (!value || !/^\d{1,2}:\d{2}$/.test(value)) return null;
+    const [hour, minute] = value.split(":").map(Number);
+    if (hour === 24 && minute === 0) return 1440;
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  };
+
+  const clock = (value) => (value === "24:00" ? "00:00" : value);
+
+  const timeParts = (site) => {
+    const timeZone = site.timezone || "Europe/Istanbul";
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date());
+
+    const get = (type) => parts.find((part) => part.type === type)?.value;
+    const weekday = String(get("weekday") || "").toLowerCase();
+    const dayIndex = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].indexOf(weekday);
+    const date = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    return {
+      day: DAY_KEYS[dayIndex] || "monday",
+      minute: Number(get("hour")) * 60 + Number(get("minute")),
+      date
+    };
+  };
+
+  const formatHours = (site) => {
+    const hours = site.hours || {};
+    const entries = DAY_ORDER.map((day) => {
+      const value = hours[day];
+      return value && minutes(value.open) !== null && minutes(value.close) !== null
+        ? { day, label: `${clock(value.open)}–${clock(value.close)}` }
+        : { day, label: "Kapalı" };
+    });
+
+    const groups = [];
+    entries.forEach((entry) => {
+      const last = groups[groups.length - 1];
+      if (last && last.label === entry.label) last.days.push(entry.day);
+      else groups.push({ label: entry.label, days: [entry.day] });
+    });
+
+    if (groups.length === 1 && groups[0].days.length === 7) {
+      return `Her gün ${groups[0].label}`;
+    }
+
+    return groups
+      .map((group) => {
+        if (group.days.length === 1) return `${DAY_SHORT[group.days[0]]} ${group.label}`;
+        return `${DAY_SHORT[group.days[0]]}–${DAY_SHORT[group.days[group.days.length - 1]]} ${group.label}`;
+      })
+      .join(" · ");
+  };
+
+  const statusFor = (site) => {
+    const hours = site.hours || {};
+    const now = timeParts(site);
+    const closedToday = Boolean(site.closedToday) && site.closedDate === now.date;
+
+    if (closedToday) {
+      return {
+        closed: true,
+        closedToday: true,
+        text: site.closedMessage || "Bugün kapalıyız"
+      };
+    }
+
+    const today = hours[now.day];
+    const open = minutes(today?.open);
+    const close = minutes(today?.close);
+    if (open === null || close === null) return null;
+
+    const isOpen = open <= close ? now.minute >= open && now.minute < close : now.minute >= open || now.minute < close;
+
+    if (isOpen) {
+      return {
+        closed: false,
+        closedToday: false,
+        text: `Şu an açık · ${clock(today.close)}'da kapanıyor`
+      };
+    }
+
+    // Bugün açılış henüz gelmediyse bugünü, geçtiyse sonraki açık günü bul.
+    for (let offset = 0; offset < 8; offset += 1) {
+      const dayIndex = (DAY_KEYS.indexOf(now.day) + offset) % 7;
+      const day = DAY_KEYS[dayIndex];
+      const value = hours[day];
+      const nextOpen = minutes(value?.open);
+      if (nextOpen === null) continue;
+      if (offset === 0 && now.minute >= nextOpen) continue;
+
+      const dayLabel = offset === 0 ? "Bugün" : offset === 1 ? "Yarın" : DAY_SHORT[day];
+      return {
+        closed: true,
+        closedToday: false,
+        text: `Şu an kapalı · ${dayLabel} ${clock(value.open)}'da açılıyor`
+      };
+    }
+
+    return { closed: true, closedToday: false, text: "Şu an kapalı" };
+  };
+
+  const addressHtml = (address = {}) => {
+    const city = [address.postalCode, address.locality].filter(Boolean).join(" ");
+    const line = address.region ? `${city}/${address.region}` : city;
+    if (!address.street && !line) return "";
+    return `${address.street ? `${escapeHtml(address.street)}<br>` : ""}${escapeHtml(line)}`;
+  };
+
+  const load = () => {
+    if (state.promise) return state.promise;
+
+    state.promise = fetch("data/site.json", { cache: "no-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error("site.json yüklenemedi");
+        return response.json();
+      })
+      .then((site) => {
+        state.site = site;
+        return site;
+      })
+      .catch((error) => {
+        state.promise = null;
+        throw error;
+      });
+
+    return state.promise;
+  };
+
+  const render = (site) => {
+    const hoursText = formatHours(site);
+    const status = statusFor(site);
+    const phone = String(site.phone || "").trim();
+    const whatsapp = String(site.whatsapp || "").replace(/\D/g, "");
+    const digits = phone.replace(/[^\d+]/g, "");
+    const feedbackText = "Merhaba, Coffee The Muse ziyaretimle ilgili geri bildirimim: ";
+
+    $$("[data-site-name]").forEach((node) => {
+      node.textContent = site.name || "";
+    });
+
+    $$("[data-site-address]").forEach((node) => {
+      const html = addressHtml(site.address);
+      if (!html) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.innerHTML = html;
+    });
+
+    $$("[data-site-hours]").forEach((node) => {
+      if (!hoursText) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.textContent = hoursText;
+    });
+
+    $$("[data-site-status]").forEach((node) => {
+      if (!status) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.classList.toggle("is-closed", status.closed);
+      node.innerHTML = `<i aria-hidden="true"></i> ${escapeHtml(status.text)}`;
+    });
+
+    $$("[data-site-closed]").forEach((node) => {
+      node.hidden = !(status && status.closedToday);
+    });
+    $$("[data-site-closed-message]").forEach((node) => {
+      node.textContent = site.closedMessage || "";
+      node.hidden = !(status && status.closedToday && site.closedMessage);
+    });
+
+    $$("[data-site-phone]").forEach((node) => {
+      if (!phone) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = `tel:${digits}`;
+      if (!node.hasAttribute("data-site-keep-label")) node.textContent = phone;
+    });
+
+    $$("[data-site-contact-detail]").forEach((node) => {
+      node.hidden = !phone && !whatsapp;
+    });
+
+    $$("[data-site-whatsapp]").forEach((node) => {
+      if (!whatsapp) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = `https://wa.me/${whatsapp}`;
+    });
+
+    $$("[data-site-whatsapp-feedback]").forEach((node) => {
+      if (!whatsapp) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(feedbackText)}`;
+    });
+
+    $$("[data-site-review]").forEach((node) => {
+      if (!site.googleReviewUrl) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = site.googleReviewUrl;
+    });
+
+    const hasReview = Boolean(site.googleReviewUrl) || Boolean(whatsapp);
+    $$("[data-site-review-block], .review-actions").forEach((node) => {
+      node.hidden = !hasReview;
+    });
+
+    $$("[data-site-instagram]").forEach((node) => {
+      if (!site.instagram) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = site.instagram;
+    });
+
+    $$("[data-site-maps]").forEach((node) => {
+      if (!site.googleMapsUrl) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.href = site.googleMapsUrl;
+    });
+
+    $$("[data-site-map]").forEach((node) => {
+      const latitude = Number(site.coordinates?.latitude);
+      const longitude = Number(site.coordinates?.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.src = `https://maps.google.com/maps?q=${latitude},${longitude}&hl=tr&z=16&ie=UTF8&iwloc=&output=embed`;
+    });
+
+    $$("[data-site-coordinates]").forEach((node) => {
+      const latitude = Number(site.coordinates?.latitude);
+      const longitude = Number(site.coordinates?.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      node.textContent = `${latitude.toFixed(5)}° K enlem · ${longitude.toFixed(5)}° D boylam`;
+    });
+
+    document.dispatchEvent(new CustomEvent("muse:site-ready", { detail: { site, status, hoursText } }));
+  };
+
+  const init = () => {
+    const hasTarget = document.querySelector("[data-site-address], [data-site-hours], [data-site-status], [data-site-phone], [data-site-review], [data-site-maps]");
+    if (!hasTarget) return;
+
+    load()
+      .then(render)
+      .catch((error) => {
+        console.warn("[Muse] site.json yüklenemedi:", error);
+        $$("[data-site-address], [data-site-hours], [data-site-status], [data-site-phone], [data-site-whatsapp], [data-site-review], [data-site-instagram], [data-site-maps]").forEach((node) => {
+          node.hidden = true;
+        });
+      });
+  };
+
+  window.MuseSite = {
+    load,
+    get: () => state.site,
+    formatHours,
+    statusFor
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

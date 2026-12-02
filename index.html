@@ -135,7 +135,7 @@
       </nav>
 
       <div class="header__actions">
-        <a class="btn btn--header" href="https://www.google.com/maps/dir/?api=1&amp;destination=Muratl%C4%B1%2C%20Tekirda%C4%9F" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn--header" data-site-maps href="#" target="_blank" rel="noopener noreferrer">
           Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-overlay" aria-label="Menüyü aç">
@@ -145,6 +145,11 @@
       </div>
     </div>
   </header>
+
+  <div class="site-closed" data-site-closed hidden>
+    <strong>Bugün kapalıyız</strong>
+    <span data-site-closed-message hidden></span>
+  </div>
 
   <div class="nav-overlay" id="nav-overlay" aria-hidden="true" inert>
     <div class="nav-overlay__noise" aria-hidden="true"></div>
@@ -165,15 +170,15 @@
       <div class="nav-overlay__foot">
         <div>
           <span class="mini-label">ZİYARET</span>
-          <p>Muratlı Merkez<br>Tekirdağ, Türkiye</p>
+          <p data-site-address></p>
         </div>
         <div>
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p>Saatler için<br>bizi arayın</p>
+          <p data-site-hours></p>
         </div>
         <div>
           <span class="mini-label">TAKİP EDİN</span>
-          <a class="nav-inline-link" href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="nav-inline-link" data-site-instagram href="#" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
       </div>
     </div>
@@ -278,7 +283,7 @@
               <p class="story__desc">Sıcak bir köşe, iyi bir kahve ve aklınızda yeni bir fikir. Muratlı’da sizi bekliyoruz.</p>
               <div class="story__actions">
                 <a class="btn btn--light" href="#menu">Menüyü keşfedin <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
-                <a class="btn btn--outline-light" href="https://www.google.com/maps/dir/?api=1&amp;destination=Muratl%C4%B1%2C%20Tekirda%C4%9F" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+                <a class="btn btn--outline-light" data-site-maps href="#" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
               </div>
             </div>
           </article>
@@ -376,7 +381,7 @@
             <div class="about__image-wrap">
               <img src="assets/img/800/about.webp" srcset="assets/img/800/about.webp 800w, assets/img/1400/about.webp 1400w" sizes="(min-width: 900px) 45vw, 90vw" alt="Coffee The Muse’un sıcak ve ferah iç mekânı" loading="lazy" decoding="async">
             </div>
-            <figcaption><span>Muratlı, Tekirdağ</span><span aria-hidden="true">41.17°K · 27.49°D</span></figcaption>
+            <figcaption><span>Muratlı, Tekirdağ</span><span data-site-coordinates></span></figcaption>
           </figure>
         </div>
         <div class="about__stats" data-reveal>
@@ -401,7 +406,7 @@
             <p class="eyebrow"><span aria-hidden="true">03</span> Galeri</p>
             <h2 class="section-title" id="gallery-title">Karelerin<br><em>ardında.</em></h2>
           </div>
-          <a class="btn btn--outline-dark" href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Bizi Instagram’da takip edin <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="btn btn--outline-dark" data-site-instagram href="#" target="_blank" rel="noopener noreferrer">Bizi Instagram'da takip edin <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
 
         <div class="gallery__grid" data-reveal>
@@ -440,46 +445,45 @@
             <p class="eyebrow"><span aria-hidden="true">04</span> Ziyaret edin</p>
             <h2 class="section-title" id="visit-title">Bir kahve,<br><em>bir mola.</em></h2>
           </div>
-          <p class="section-intro">Muratlı’nın merkezinde; güncel saatler için bizi arayın veya Instagram’a bakın. Kendi köşenizi seçin; gerisini bize bırakın.</p>
+          <p class="section-intro">Muratlı’nın merkezinde; kendi köşenizi seçin, gerisini bize bırakın.</p>
         </div>
 
         <div class="visit__grid">
           <div class="visit__info" data-reveal>
             <div class="visit__info-head">
               <span class="mini-label">COFFEE THE MUSE</span>
-              <span class="visit__status"><i aria-hidden="true"></i> Güncel saatler için arayın</span>
+              <span class="visit__status" data-site-status hidden><i aria-hidden="true"></i></span>
             </div>
 
             <div class="visit__details">
               <div class="visit__detail">
                 <span class="visit__label">Adres</span>
-                <p>Muratlı Merkez<br>Tekirdağ, Türkiye</p>
-                <span class="visit__note">Açık adres yakında eklenecek.</span>
+                <p data-site-address></p>
               </div>
-              <div class="visit__detail">
+              <div class="visit__detail" data-site-contact-detail>
                 <span class="visit__label">Telefon &amp; WhatsApp</span>
-                <a href="#" data-phone-link hidden>Telefon</a>
+                <a href="#" data-site-phone hidden>Telefon</a>
                 <span class="visit__note">Rezervasyon ve sipariş için arayın.</span>
               </div>
               <div class="visit__detail">
                 <span class="visit__label">Çalışma saatleri</span>
-                <div class="visit__hours-row"><span>Güncel saatler</span><span>Telefon veya Instagram</span></div>
+                <p class="visit__hours-row" data-site-hours></p>
                 <span class="visit__note">Tatlılar günlük olarak hazırlanır.</span>
               </div>
             </div>
 
             <div class="visit__actions">
-              <a class="btn btn--copper" href="https://www.google.com/maps/dir/?api=1&amp;destination=Muratl%C4%B1%2C%20Tekirda%C4%9F" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
-              <a class="btn btn--ghost-light" data-phone-link data-phone-text="keep" href="#" hidden>Hemen ara</a>
-              <a class="btn btn--ghost-light" data-whatsapp-link href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+              <a class="btn btn--copper" data-site-maps href="#" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+              <a class="btn btn--ghost-light" data-site-phone data-site-keep-label href="#" hidden>Hemen ara</a>
+              <a class="btn btn--ghost-light" data-site-whatsapp href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
             </div>
 
-            <div class="visit__reviews" data-review-block hidden>
+            <div class="visit__reviews" data-site-review-block hidden>
               <span class="visit__label">Deneyiminiz</span>
               <p>Ziyaretinizle ilgili düşüncelerinizi paylaşın. Her yorum bizim için değerli.</p>
               <div class="visit__review-actions">
-                <a class="btn btn--ghost-light" data-google-review href="#" target="_blank" rel="noopener noreferrer" hidden>Google'da değerlendir <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
-                <a class="btn btn--ghost-light" data-whatsapp-feedback href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp'tan yaz <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+                <a class="btn btn--ghost-light" data-site-review href="#" target="_blank" rel="noopener noreferrer" hidden>Google'da değerlendir <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+                <a class="btn btn--ghost-light" data-site-whatsapp-feedback href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp'tan yaz <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
               </div>
             </div>
           </div>
@@ -487,7 +491,7 @@
           <div class="visit__map" data-reveal>
             <iframe
               title="Coffee The Muse Muratlı konumu — Google Maps"
-              src="https://maps.google.com/maps?q=41.1720%2C27.4960&amp;hl=tr&amp;z=15&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+              data-site-map
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen
@@ -524,17 +528,17 @@
         </div>
         <div class="footer__col">
           <span class="mini-label">TAKİP EDİN</span>
-          <a href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
-          <a href="#" data-whatsapp-link target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a data-site-instagram href="#" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a href="#" data-site-whatsapp target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
         <div class="footer__col">
           <span class="mini-label">ZİYARET</span>
-          <address>Muratlı Merkez<br>Tekirdağ, Türkiye</address>
-          <a href="#" data-phone-link hidden>Telefon</a>
+          <address data-site-address></address>
+          <a href="#" data-site-phone hidden>Telefon</a>
         </div>
         <div class="footer__col footer__col--hours">
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p class="footer__hours-note">Saatler için bizi arayın<br>veya Instagram'a bakın.</p>
+          <p class="footer__hours-note" data-site-hours></p>
           <span class="footer__days">Güncel bilgi</span>
         </div>
       </div>
@@ -557,6 +561,7 @@
   </dialog>
 
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/site-data.js"></script>
   <script src="assets/js/menu-data.js"></script>
   <script src="assets/js/analytics.js"></script>
   <script src="assets/js/pwa.js"></script>

@@ -57,6 +57,11 @@
     </div>
   </header>
 
+  <div class="site-closed" data-site-closed hidden>
+    <strong>Bugün kapalıyız</strong>
+    <span data-site-closed-message hidden></span>
+  </div>
+
   <div class="ios-hint" id="ios-hint" hidden>
     <p><strong>Ana ekrana ekle:</strong> Safari'de <span aria-hidden="true">Paylaş</span> simgesine dokunun, ardından “Ana Ekrana Ekle”yi seçin.</p>
     <button type="button" id="ios-hint-close" aria-label="İpucunu kapat">Kapat</button>
@@ -188,12 +193,12 @@
         </div>
 
         <div class="review-actions" hidden>
-          <a class="review-action" data-google-review href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <a class="review-action" data-site-review href="#" target="_blank" rel="noopener noreferrer" hidden>
             <span class="review-action__icon" aria-hidden="true">G</span>
             <span><strong>Google'da değerlendir</strong><small>Herkese açık bir yorum bırakın</small></span>
             <span class="arrow arrow--ne" aria-hidden="true">↗</span>
           </a>
-          <a class="review-action" data-whatsapp-feedback href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <a class="review-action" data-site-whatsapp-feedback href="#" target="_blank" rel="noopener noreferrer" hidden>
             <span class="review-action__icon" aria-hidden="true">W</span>
             <span><strong>WhatsApp'tan yaz</strong><small>Doğrudan bize iletin</small></span>
             <span class="arrow arrow--ne" aria-hidden="true">↗</span>
@@ -229,6 +234,7 @@
   <div class="muse-toast" id="muse-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/site-data.js"></script>
   <script src="assets/js/menu-data.js"></script>
   <script src="assets/js/analytics.js"></script>
   <script src="assets/js/pwa.js"></script>

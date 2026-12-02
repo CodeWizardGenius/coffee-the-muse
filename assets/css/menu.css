@@ -786,3 +786,23 @@ body.is-loaded .menu-page-hero__lead {
     max-width: 6.5rem;
   }
 }
+
+.menu-item__tag--mixed {
+  color: var(--cream);
+  background: var(--espresso);
+  border-color: var(--espresso);
+}
+
+.menu-item__price--ask {
+  color: var(--ink-soft);
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.menu-item__note {
+  max-width: 30rem;
+  margin-top: 0.45rem;
+  color: var(--copper-text);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}

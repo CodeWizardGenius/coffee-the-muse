@@ -1245,3 +1245,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.masa-badge--mixed {
+  color: var(--cream);
+  background: var(--espresso-soft);
+}
+
+.masa-item__price.is-ask {
+  color: var(--ink-soft);
+  font-size: 0.62rem;
+  font-weight: 600;
+  white-space: normal;
+  text-align: right;
+}
+
+.masa-item__note {
+  margin-top: 0.5rem;
+  color: var(--copper-text);
+  font-size: 0.62rem;
+  line-height: 1.55;
+}

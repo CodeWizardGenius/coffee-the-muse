@@ -1,0 +1,42 @@
+{
+  "updated": "2026-12-02",
+  "name": "Coffee The Muse",
+  "shortName": "The Muse",
+  "description": "Muratlı'da özenle demlenmiş kahve, el yapımı tatlılar ve ilham veren bir mola.",
+  "address": {
+    "street": "Muradiye Mah., Erol Okyay Cd. No:50",
+    "locality": "Muratlı",
+    "region": "Tekirdağ",
+    "postalCode": "59700",
+    "country": "TR",
+    "full": "Muradiye Mah., Erol Okyay Cd. No:50, 59700 Muratlı/Tekirdağ"
+  },
+  "phone": "",
+  "whatsapp": "",
+  "hours": {
+    "monday": { "open": "10:00", "close": "24:00" },
+    "tuesday": { "open": "10:00", "close": "24:00" },
+    "wednesday": { "open": "10:00", "close": "24:00" },
+    "thursday": { "open": "10:00", "close": "24:00" },
+    "friday": { "open": "10:00", "close": "24:00" },
+    "saturday": { "open": "10:00", "close": "24:00" },
+    "sunday": { "open": "10:00", "close": "24:00" }
+  },
+  "hoursSource": "Google Maps kaydı (2026-11-04). Değişiklik için site.json güncellenmeli.",
+  "instagram": "https://www.instagram.com/coffeethemuse/",
+  "googleMapsUrl": "https://www.google.com/maps/place/?q=place_id:ChIJ4xhhRgCTtBQRJ2JnFwWS3HM",
+  "googleReviewUrl": "https://search.google.com/local/writereview?placeid=ChIJ4xhhRgCTtBQRJ2JnFwWS3HM",
+  "coordinates": {
+    "latitude": 41.171321,
+    "longitude": 27.4963077
+  },
+  "timezone": "Europe/Istanbul",
+  "closedToday": false,
+  "closedDate": "",
+  "closedMessage": "",
+  "_todo": [
+    "Telefon numarası öğrenilince phone alanına yazılmalı.",
+    "WhatsApp numarası öğrenilince whatsapp alanına ülke kodlu rakam olarak yazılmalı.",
+    "Saatler Google Maps kaydından alındı; işletme teyit etmeli."
+  ]
+}

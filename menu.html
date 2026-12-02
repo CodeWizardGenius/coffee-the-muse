@@ -100,7 +100,7 @@
       </nav>
 
       <div class="header__actions">
-        <a class="btn btn--header" href="https://www.google.com/maps/dir/?api=1&amp;destination=Muratl%C4%B1%2C%20Tekirda%C4%9F" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn--header" data-site-maps href="#" target="_blank" rel="noopener noreferrer">
           Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-overlay" aria-label="Menüyü aç">
@@ -110,6 +110,11 @@
       </div>
     </div>
   </header>
+
+  <div class="site-closed" data-site-closed hidden>
+    <strong>Bugün kapalıyız</strong>
+    <span data-site-closed-message hidden></span>
+  </div>
 
   <div class="nav-overlay" id="nav-overlay" aria-hidden="true" inert>
     <div class="nav-overlay__noise" aria-hidden="true"></div>
@@ -130,15 +135,15 @@
       <div class="nav-overlay__foot">
         <div>
           <span class="mini-label">ZİYARET</span>
-          <p>Muratlı Merkez<br>Tekirdağ, Türkiye</p>
+          <p data-site-address></p>
         </div>
         <div>
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p>Saatler için<br>bizi arayın</p>
+          <p data-site-hours></p>
         </div>
         <div>
           <span class="mini-label">TAKİP EDİN</span>
-          <a class="nav-inline-link" href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="nav-inline-link" data-site-instagram href="#" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
       </div>
     </div>
@@ -219,7 +224,7 @@
         <p class="eyebrow eyebrow--light"><span aria-hidden="true">03</span> Bir mola zamanı</p>
         <h2>Kahveniz hazır.<br><em>Sizi bekliyoruz.</em></h2>
         <div class="menu-cta__actions">
-          <a class="btn btn--light" href="https://www.google.com/maps/dir/?api=1&amp;destination=Muratl%C4%B1%2C%20Tekirda%C4%9F" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="btn btn--light" data-site-maps href="#" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
           <a class="btn btn--outline-light" href="index.html#ziyaret">Bize ulaşın <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -250,17 +255,17 @@
         </div>
         <div class="footer__col">
           <span class="mini-label">TAKİP EDİN</span>
-          <a href="https://www.instagram.com/coffeethemuse/" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
-          <a href="#" data-whatsapp-link target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a data-site-instagram href="#" target="_blank" rel="noopener noreferrer">Instagram <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a href="#" data-site-whatsapp target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
         <div class="footer__col">
           <span class="mini-label">ZİYARET</span>
-          <address>Muratlı Merkez<br>Tekirdağ, Türkiye</address>
-          <a href="#" data-phone-link hidden>Telefon</a>
+          <address data-site-address></address>
+          <a href="#" data-site-phone hidden>Telefon</a>
         </div>
         <div class="footer__col footer__col--hours">
           <span class="mini-label">ÇALIŞMA SAATLERİ</span>
-          <p class="footer__hours-note">Saatler için bizi arayın<br>veya Instagram'a bakın.</p>
+          <p class="footer__hours-note" data-site-hours></p>
           <span class="footer__days">Güncel bilgi</span>
         </div>
       </div>
@@ -275,6 +280,7 @@
   </footer>
 
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/site-data.js"></script>
   <script src="assets/js/menu-data.js"></script>
   <script src="assets/js/analytics.js"></script>
   <script src="assets/js/pwa.js"></script>

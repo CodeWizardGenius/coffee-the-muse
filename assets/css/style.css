@@ -3491,3 +3491,42 @@ body.is-loaded .hero__line-inner {
     justify-content: center;
   }
 }
+
+.menu-card__tag--mixed {
+  color: var(--cream);
+  background: rgba(30, 20, 16, 0.68);
+}
+
+/* Site geneli açık/kapalı durumu */
+.site-closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.7rem 1rem;
+  color: #fff;
+  background: #7d2418;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.site-closed[hidden] {
+  display: none !important;
+}
+
+.site-closed strong {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.visit__status.is-closed {
+  color: #f0c6bb;
+}
+
+.visit__status.is-closed i {
+  background: #c4533d;
+  box-shadow: 0 0 0 4px rgba(196, 83, 61, 0.16);
+}

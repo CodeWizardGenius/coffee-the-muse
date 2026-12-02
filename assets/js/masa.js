@@ -225,8 +225,14 @@
       .map((item) => {
         const temperature = MuseMenu.TEMPERATURES[item.temperature] || MuseMenu.TEMPERATURES.sicak;
         const tempClass =
-          item.temperature === "soguk" ? " masa-badge--cold" : item.temperature === "tatli" ? " masa-badge--sweet" : "";
-        const price = MuseMenu.formatPrice(item.price, state.menu.currency);
+          item.temperature === "soguk"
+            ? " masa-badge--cold"
+            : item.temperature === "tatli"
+              ? " masa-badge--sweet"
+              : item.temperature === "karisik"
+                ? " masa-badge--mixed"
+                : "";
+        const price = MuseMenu.priceLabel(item.price, state.menu.currency);
         const soldOut = item.available === false;
         const badges = [
           item.signature ? '<span class="masa-badge masa-badge--signature">Muse imzası</span>' : "",
@@ -242,13 +248,14 @@
                 <span class="masa-item__portion">${MuseMenu.escapeHtml(item.portion || "")}</span>
               </div>
             </div>
-            ${price ? `<span class="masa-item__price">${MuseMenu.escapeHtml(price)}</span>` : ""}
+            <span class="masa-item__price${MuseMenu.formatPrice(item.price, state.menu.currency) ? "" : " is-ask"}">${MuseMenu.escapeHtml(price)}</span>
           </div>
           <p class="masa-item__desc">${MuseMenu.escapeHtml(item.description)}</p>
           <div class="masa-item__meta">
             ${badges}
             ${MuseMenu.allergenChips(item.allergens)}
           </div>
+          ${item.allergenNote ? `<p class="masa-item__note">${MuseMenu.escapeHtml(item.allergenNote)}</p>` : ""}
         </article>`;
       })
       .join("");

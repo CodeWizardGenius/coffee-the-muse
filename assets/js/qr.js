@@ -179,18 +179,24 @@
     if (baseInput) baseInput.value = base.href;
 
     const reviewInput = $("#review-url");
-    if (reviewInput && config.googleReviewUrl) reviewInput.value = config.googleReviewUrl;
+    const withSite = window.MuseSite
+      ? window.MuseSite.load().catch(() => null)
+      : Promise.resolve(null);
 
-    form?.addEventListener("submit", (event) => {
-      event.preventDefault();
+    withSite.then((site) => {
+      if (reviewInput && site?.googleReviewUrl) reviewInput.value = site.googleReviewUrl;
+
+      form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        generate();
+      });
+
+      printButtons.forEach((button) => {
+        button.addEventListener("click", () => window.print());
+      });
+
       generate();
     });
-
-    printButtons.forEach((button) => {
-      button.addEventListener("click", () => window.print());
-    });
-
-    generate();
   };
 
   if (document.readyState === "loading") {
