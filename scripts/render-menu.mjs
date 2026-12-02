@@ -36,6 +36,19 @@ const temperature = (item) =>
     karisik: { label: "Karışık", className: "menu-card__tag--mixed" }
   })[item.temperature] || { label: "Sıcak", className: "" };
 
+const temperatureIcon = (value) => {
+  if (value === "soguk") {
+    return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M8.5 4.5 12 8l3.5-3.5M8.5 19.5 12 16l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  }
+  if (value === "karisik") {
+    return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5c-2.2 2.5 2.2 3.3 0 5.8M12 4c-2.2 2.5 2.2 3.3 0 5.8M16 5c-2.2 2.5 2.2 3.3 0 5.8M4 15h16M6 12h12v5a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  if (value === "tatli") {
+    return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19h14M6 9h12v7H6zM8 9V6h8v3M9 12.5h.01M12 12.5h.01M15 12.5h.01" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3c-2 2.4 2 3.2 0 5.6M12 2c-2 2.4 2 3.2 0 5.6M16 3c-2 2.4 2 3.2 0 5.6M5 11h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+};
+
 const allergenChips = (allergens = []) =>
   allergens
     .map((key) => {
@@ -61,7 +74,7 @@ const list = categories
         const price = formatPrice(item.price);
         const soldOut = item.available === false;
         const tempClass = temp.className ? ` ${temp.className.replace("menu-card__tag", "menu-item__tag")}` : "";
-        return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}">
+        return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" data-allergens="${escapeHtml((item.allergens || []).join(" "))}" data-category="${escapeHtml(item.category)}">
           <div class="menu-item__main">
             <h3>${escapeHtml(item.name)} <span>${escapeHtml(item.portion || "")}</span></h3>
             <p>${escapeHtml(item.description)}</p>
@@ -70,7 +83,7 @@ const list = categories
           </div>
           <div class="menu-item__side">
             ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
-            <span class="menu-item__tag${tempClass}">${temp.label}</span>
+            <span class="menu-item__tag${tempClass}">${temperatureIcon(item.temperature)}${temp.label}</span>
             <span class="menu-item__price${price ? "" : " menu-item__price--ask"}">${escapeHtml(price || "Fiyat için sorunuz")}</span>
             ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
           </div>

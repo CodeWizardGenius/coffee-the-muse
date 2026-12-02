@@ -1265,3 +1265,73 @@
   font-size: 0.62rem;
   line-height: 1.55;
 }
+
+/* Ziyaret sonrası CTA */
+.masa-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.6rem;
+  padding: 1.1rem;
+  color: var(--cream);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.2), transparent 45%),
+    var(--espresso);
+  border-radius: 14px;
+}
+
+.masa-after > div:first-child {
+  flex: 1 1 17rem;
+}
+
+.masa-after h2 {
+  margin-top: 0.3rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 5vw, 1.9rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.masa-after p:not(.masa-eyebrow) {
+  max-width: 28rem;
+  margin-top: 0.35rem;
+  color: rgba(243, 235, 221, 0.62);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+.masa-after__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.masa-after__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 42px;
+  padding: 0.5rem 0.8rem;
+  color: var(--cream);
+  border: 1px solid var(--line-light-strong);
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.masa-after__link[hidden] {
+  display: none !important;
+}
+
+.masa-after__link--copper {
+  color: var(--espresso);
+  background: var(--copper-light);
+  border-color: var(--copper-light);
+}

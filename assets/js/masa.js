@@ -150,6 +150,10 @@
     });
   });
 
+  $$("[data-open-tab]").forEach((button) => {
+    button.addEventListener("click", () => setTab(button.dataset.openTab, { focus: false }));
+  });
+
   /* -------------------------------------------------------
      Masa numarası
      ------------------------------------------------------- */
@@ -236,7 +240,7 @@
         const soldOut = item.available === false;
         const badges = [
           item.signature ? '<span class="masa-badge masa-badge--signature">Muse imzası</span>' : "",
-          `<span class="masa-badge${tempClass}">${temperature.label}</span>`,
+          `<span class="masa-badge${tempClass}">${MuseMenu.temperatureIcon(item.temperature)}${temperature.label}</span>`,
           soldOut ? '<span class="masa-badge masa-badge--soldout">Bugün yok</span>' : ""
         ].join("");
 

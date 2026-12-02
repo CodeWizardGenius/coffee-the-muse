@@ -5,7 +5,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v12";
+const VERSION = "muse-v14";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -23,6 +23,7 @@ const CORE_ASSETS = [
   "./assets/js/config.js",
   "./assets/js/site-data.js",
   "./assets/js/menu-data.js",
+  "./assets/js/menu-page.js",
   "./assets/js/masa.js",
   "./assets/js/analytics.js",
   "./assets/js/pwa.js",

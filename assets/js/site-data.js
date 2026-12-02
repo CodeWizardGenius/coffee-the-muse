@@ -150,7 +150,7 @@
   const load = () => {
     if (state.promise) return state.promise;
 
-    state.promise = fetch("data/site.json", { cache: "no-cache" })
+    state.promise = fetch("data/site.json", { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("site.json yüklenemedi");
         return response.json();
@@ -207,6 +207,11 @@
       node.classList.toggle("is-closed", status.closed);
       node.innerHTML = `<i aria-hidden="true"></i> ${escapeHtml(status.text)}`;
     });
+    if (status?.closedToday) {
+      $$(".status-strip").forEach((node) => {
+        node.hidden = true;
+      });
+    }
 
     $$("[data-site-closed]").forEach((node) => {
       node.hidden = !(status && status.closedToday);
@@ -236,7 +241,8 @@
         return;
       }
       node.hidden = false;
-      node.href = `https://wa.me/${whatsapp}`;
+      const message = node.dataset.siteWaMessage;
+      node.href = `https://wa.me/${whatsapp}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
     });
 
     $$("[data-site-whatsapp-feedback]").forEach((node) => {
