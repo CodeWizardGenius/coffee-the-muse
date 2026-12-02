@@ -97,7 +97,7 @@ Uçlar:
 - `panel.html`, `qr.html`, `worker/` indeks dışı
 - Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.
 
-## Doldurulacak / g�ncellenecek bilgiler
+## Doldurulacak / güncellenecek bilgiler
 
 `assets/js/config.js`:
 
