@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/* =========================================================
+   data/site.json → index.html JSON-LD + geo meta + sitemap
+   Kullanım: node scripts/render-seo.mjs
+   ========================================================= */
+import fs from "node:fs";
+
+const site = JSON.parse(fs.readFileSync("data/site.json", "utf8"));
+const file = "index.html";
+const siteUrl = "https://codewizardgenius.github.io/coffee-the-muse/";
+const menuUrl = `${siteUrl}menu.html`;
+
+const dayNames = {
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday"
+};
+
+const hoursGroups = new Map();
+for (const [day, value] of Object.entries(site.hours || {})) {
+  if (!value?.open || !value?.close) continue;
+  const key = `${value.open}|${value.close}`;
+  if (!hoursGroups.has(key)) hoursGroups.set(key, []);
+  hoursGroups.get(key).push(dayNames[day]);
+}
+
+const openingHoursSpecification = Array.from(hoursGroups.entries()).map(([key, days]) => {
+  const [opens, closes] = key.split("|");
+  return {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: days,
+    opens,
+    closes: closes === "24:00" ? "00:00" : closes
+  };
+});
+
+const latitude = Number(site.coordinates?.latitude);
+const longitude = Number(site.coordinates?.longitude);
+const phone = String(site.phone || "").trim();
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "CafeOrCoffeeShop",
+  "@id": `${siteUrl}#cafe`,
+  name: site.name,
+  alternateName: `${site.name} Muratlı`,
+  description: site.description,
+  url: siteUrl,
+  image: `${siteUrl}assets/img/og-image.jpg`,
+  logo: `${siteUrl}assets/logo-mark.svg`,
+  priceRange: "₺₺",
+  servesCuisine: ["Kahve", "Tatlı", "Fırın"],
+  address: {
+    "@type": "PostalAddress",
+    ...(site.address?.street ? { streetAddress: site.address.street } : {}),
+    addressLocality: site.address?.locality || "Muratlı",
+    addressRegion: site.address?.region || "Tekirdağ",
+    ...(site.address?.postalCode ? { postalCode: site.address.postalCode } : {}),
+    addressCountry: site.address?.country || "TR"
+  },
+  ...(phone ? { telephone: phone } : {}),
+  ...(Number.isFinite(latitude) && Number.isFinite(longitude)
+    ? { geo: { "@type": "GeoCoordinates", latitude, longitude } }
+    : {}),
+  ...(openingHoursSpecification.length ? { openingHoursSpecification } : {}),
+  ...(site.instagram ? { sameAs: [site.instagram] } : {}),
+  ...(site.googleMapsUrl ? { hasMap: site.googleMapsUrl } : {}),
+  hasMenu: menuUrl,
+  menu: menuUrl,
+  areaServed: { "@type": "City", name: "Muratlı" }
+};
+
+const geoMeta = [
+  '<meta name="geo.region" content="TR-59">',
+  `<meta name="geo.placename" content="${site.address?.locality || "Muratlı"}">`,
+  Number.isFinite(latitude) && Number.isFinite(longitude)
+    ? `<meta name="geo.position" content="${latitude};${longitude}">`
+    : "",
+  Number.isFinite(latitude) && Number.isFinite(longitude)
+    ? `<meta name="ICBM" content="${latitude}, ${longitude}">`
+    : "",
+  Number.isFinite(latitude) && Number.isFinite(longitude)
+    ? `<meta property="place:location:latitude" content="${String(latitude)}">`
+    : "",
+  Number.isFinite(latitude) && Number.isFinite(longitude)
+    ? `<meta property="place:location:longitude" content="${String(longitude)}">`
+    : ""
+]
+  .filter(Boolean)
+  .join("\n  ");
+
+let html = fs.readFileSync(file, "utf8");
+const replace = (start, end, content) => {
+  const pattern = new RegExp(`${start}[\\s\\S]*?${end}`);
+  if (!pattern.test(html)) throw new Error(`${start} ... ${end} işaretleri bulunamadı`);
+  html = html.replace(pattern, `${start}\n${content}\n${end}`);
+};
+
+replace("<!-- GEO-META:START -->", "<!-- GEO-META:END -->", `  ${geoMeta}`);
+replace(
+  "<!-- SEO-SCHEMA:START -->",
+  "<!-- SEO-SCHEMA:END -->",
+  `  <script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n  </script>`
+);
+
+fs.writeFileSync(file, html);
+
+const today = new Intl.DateTimeFormat("en-CA", {
+  timeZone: site.timezone || "Europe/Istanbul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+}).format(new Date());
+const sitemap = fs
+  .readFileSync("sitemap.xml", "utf8")
+  .replace(/<lastmod>[^<]+<\/lastmod>/g, `<lastmod>${today}</lastmod>`);
+fs.writeFileSync("sitemap.xml", sitemap);
+
+console.log("index.html JSON-LD, geo meta ve sitemap.xml güncellendi.");

@@ -2,11 +2,15 @@
    Coffee The Muse — çerezsiz ölçüm
    - Cloudflare Web Analytics: genel trafik (token girilince)
    - Worker /scan: masa bazlı QR sayaçları
+   - Worker /event: arama, WhatsApp, yol tarifi, yorum, sadakat
    ========================================================= */
 (() => {
   "use strict";
 
   const config = window.MUSE_CONFIG || {};
+  const worker = String(config.workerUrl || "").replace(/\/$/, "");
+  const masa = Number(new URLSearchParams(window.location.search).get("masa"));
+  const validMasa = Number.isInteger(masa) && masa >= 1 && masa <= 99 ? masa : null;
 
   if (config.analyticsToken) {
     const beacon = document.createElement("script");
@@ -16,19 +20,12 @@
     document.head.appendChild(beacon);
   }
 
-  if (!config.workerUrl) return;
-
-  const masa = Number(new URLSearchParams(window.location.search).get("masa"));
-  if (!Number.isInteger(masa) || masa < 1 || masa > 99) return;
-
-  const url = `${config.workerUrl.replace(/\/$/, "")}/scan`;
-  const payload = JSON.stringify({ masa });
-
-  const send = () => {
-    fetch(url, {
+  const post = (path, payload) => {
+    if (!worker) return Promise.resolve();
+    return fetch(`${worker}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: payload,
+      body: JSON.stringify(payload),
       keepalive: true,
       mode: "cors",
       credentials: "omit"
@@ -37,6 +34,32 @@
     });
   };
 
-  if (document.readyState === "complete") send();
-  else window.addEventListener("load", send, { once: true });
+  const ALLOWED_EVENTS = new Set(["search", "whatsapp", "call", "directions", "review", "loyalty_register", "masa"]);
+
+  const track = (event, details = {}) => {
+    if (!ALLOWED_EVENTS.has(event)) return;
+    const payload = { event, ...details };
+    if (validMasa) payload.masa = validMasa;
+    post("/event", payload);
+  };
+
+  window.MuseTrack = track;
+
+  if (validMasa) {
+    const sendScan = () => post("/scan", { masa: validMasa });
+    if (document.readyState === "complete") sendScan();
+    else window.addEventListener("load", sendScan, { once: true });
+  }
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(
+      "[data-site-whatsapp], [data-site-whatsapp-feedback], [data-site-phone], [data-site-maps], [data-site-review]"
+    );
+    if (!link) return;
+
+    if (link.matches("[data-site-whatsapp], [data-site-whatsapp-feedback]")) track("whatsapp");
+    else if (link.matches("[data-site-phone]")) track("call");
+    else if (link.matches("[data-site-maps]")) track("directions");
+    else if (link.matches("[data-site-review]")) track("review");
+  });
 })();

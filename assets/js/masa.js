@@ -352,11 +352,17 @@
 
   const searchInput = $("#menu-search");
   const searchClear = $("#menu-search-clear");
+  let searchTrackTimer = null;
 
   searchInput?.addEventListener("input", () => {
     state.search = searchInput.value.trim().toLocaleLowerCase("tr");
     if (searchClear) searchClear.hidden = !state.search;
     renderItems();
+
+    window.clearTimeout(searchTrackTimer);
+    if (state.search.length >= 2) {
+      searchTrackTimer = window.setTimeout(() => window.MuseTrack?.("search"), 800);
+    }
   });
 
   searchClear?.addEventListener("click", () => {
@@ -541,21 +547,23 @@
   };
 
   const registerCard = async () => {
-    if (!worker || !state.cardId || !state.backupCode) return;
+    if (!worker || !state.cardId || !state.backupCode) return false;
 
     const result = await api("/card/register", {
       method: "POST",
       body: JSON.stringify({ cardId: state.cardId, backupCode: state.backupCode })
     });
 
-    if (result.ok) return;
+    if (result.ok) return true;
 
     if (result.status === 409) {
       state.backupCode = makeBackupCode();
       safeStorage.set(CODE_KEY, state.backupCode);
       updateBackupCode();
-      await registerCard();
+      return registerCard();
     }
+
+    return false;
   };
 
   const loadCard = async () => {
@@ -654,6 +662,7 @@
 
     state.cardId = safeStorage.get(CARD_KEY) || "";
     state.backupCode = safeStorage.get(CODE_KEY) || "";
+    const isNewCard = !state.cardId;
 
     if (state.cardId) state.cardId = state.cardId.toLowerCase();
 
@@ -676,7 +685,11 @@
     }
 
     try {
-      await registerCard();
+      const registered = await registerCard();
+      if (registered && isNewCard && !safeStorage.get("muse.loyaltyTracked")) {
+        window.MuseTrack?.("loyalty_register");
+        safeStorage.set("muse.loyaltyTracked", "1");
+      }
     } catch {
       /* Kayıt, damga sırasında da tekrar denenebilir. */
     }

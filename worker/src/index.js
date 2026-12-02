@@ -107,7 +107,8 @@ export default {
             "/card/:id",
             "/card/register",
             "/card/recover",
-            "/scan"
+            "/scan",
+            "/event"
           ]
         },
         200,
@@ -313,6 +314,33 @@ export default {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ masa, day, cleanupBefore: addDays(day, -120) })
+        });
+        const { status } = await parseDoResponse(statsResponse);
+        return respond({ ok: status === 200 }, status, headers);
+      }
+
+      /* ---------------- Çerezsiz olay sayaçları ---------------- */
+      if (request.method === "POST" && url.pathname === "/event") {
+        const allowlist = new Set(["search", "whatsapp", "call", "directions", "review", "loyalty_register"]);
+        let body;
+        try {
+          body = await readJson(request);
+        } catch {
+          return fail("invalid_body", 400, headers);
+        }
+
+        const event = String(body.event || "");
+        const masa = body.masa === undefined ? 0 : Number(body.masa);
+        if (!allowlist.has(event) || !Number.isInteger(masa) || masa < 0 || masa > 99) {
+          return fail("invalid_event", 400, headers);
+        }
+
+        const day = dayKey(new Date(), env.TIME_ZONE || "Europe/Istanbul");
+        const stats = env.STATS.get(env.STATS.idFromName("masa"));
+        const statsResponse = await stats.fetch("https://stats/event", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ event, masa, day, cleanupBefore: addDays(day, -120) })
         });
         const { status } = await parseDoResponse(statsResponse);
         return respond({ ok: status === 200 }, status, headers);

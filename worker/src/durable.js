@@ -344,6 +344,15 @@ export class StatsDO {
         PRIMARY KEY (day, masa)
       )
     `);
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS events (
+        day TEXT NOT NULL,
+        event TEXT NOT NULL,
+        masa INTEGER NOT NULL DEFAULT 0,
+        count INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, event, masa)
+      )
+    `);
   }
 
   async fetch(request) {
@@ -372,6 +381,59 @@ export class StatsDO {
       this.sql.exec("DELETE FROM scans WHERE day < ?", body.cleanupBefore || "0000-00-00");
 
       return json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/event") {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch {
+        return fail("invalid_body", 400);
+      }
+
+      const day = String(body.day || "");
+      const event = String(body.event || "");
+      const masa = Number(body.masa) || 0;
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        !/^[a-z_]{3,40}$/.test(event) ||
+        !Number.isInteger(masa) ||
+        masa < 0 ||
+        masa > 99
+      ) {
+        return fail("invalid_event", 400);
+      }
+
+      this.sql.exec(
+        `INSERT INTO events (day, event, masa, count) VALUES (?, ?, ?, 1)
+         ON CONFLICT(day, event, masa) DO UPDATE SET count = count + 1`,
+        day,
+        event,
+        masa
+      );
+      this.sql.exec("DELETE FROM events WHERE day < ?", body.cleanupBefore || "0000-00-00");
+
+      return json({ ok: true });
+    }
+
+    if (request.method === "GET" && url.pathname === "/events") {
+      const since = String(url.searchParams.get("since") || "0000-00-00");
+      const rows = this.sql
+        .exec(
+          "SELECT day, event, masa, count FROM events WHERE day >= ? ORDER BY day DESC, event ASC, masa ASC LIMIT 2000",
+          since
+        )
+        .toArray();
+
+      return json({
+        ok: true,
+        rows: rows.map((row) => ({
+          day: row.day,
+          event: row.event,
+          masa: Number(row.masa),
+          count: Number(row.count)
+        }))
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/stats") {

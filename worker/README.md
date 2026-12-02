@@ -312,6 +312,16 @@ Hatalar:
 
 Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih alınmaz.
 
+### `POST /event`
+
+Çerezsiz olay sayacı. İzinli olaylar: `search`, `whatsapp`, `call`, `directions`, `review`, `loyalty_register`.
+
+```json
+{ "event": "whatsapp", "masa": 7 }
+```
+
+`masa` opsiyoneldir (0–99). Gün anahtarı Worker tarafından hesaplanır. Sayılar `StatsDO` içindeki `events` tablosunda gün + olay + masa bazında tutulur.
+
 ### `GET /panel/stats?days=7`
 
 `Authorization: Bearer <session>` gerekir. `rows` her masa/gün için `count` döner.

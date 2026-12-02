@@ -34,16 +34,185 @@
   <link rel="stylesheet" href="assets/css/menu.css">
 
   <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <!-- MENU-SCHEMA:START -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Ana Sayfa", "item": "https://codewizardgenius.github.io/coffee-the-muse/" },
-      { "@type": "ListItem", "position": 2, "name": "Menü", "item": "https://codewizardgenius.github.io/coffee-the-muse/menu.html" }
-    ]
-  }
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Ana Sayfa",
+          "item": "https://codewizardgenius.github.io/coffee-the-muse/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Menü",
+          "item": "https://codewizardgenius.github.io/coffee-the-muse/menu.html"
+        }
+      ]
+    },
+    {
+      "@type": "Menu",
+      "@id": "https://codewizardgenius.github.io/coffee-the-muse/menu.html#menu",
+      "name": "Coffee The Muse Menü",
+      "inLanguage": "tr",
+      "url": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
+      "hasMenuSection": [
+        {
+          "@type": "MenuSection",
+          "name": "Espresso Bar",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "name": "Espresso",
+              "description": "Çikolata ve karamel notalarıyla yoğun, kısa bir fincan."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Doppio",
+              "description": "Çift shot. Daha fazla gövde, daha uzun bir bitiş."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Americano",
+              "description": "Espresso ve sıcak su; temiz, dengeli ve tanıdık."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Flat White",
+              "description": "İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Cappuccino",
+              "description": "Yoğun espresso, sıcak süt ve kadife köpük dengesi."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Latte",
+              "description": "Yumuşak içimli, bol sütlü ve her zaman zarif."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Cortado",
+              "description": "Eşit ölçüde espresso ve sıcak süt; küçük ama etkili."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Mocha",
+              "description": "Espresso, çikolata ve sütün sıcak buluşması."
+            }
+          ]
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Demleme Yöntemleri",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "name": "V60",
+              "description": "Parıltılı asidite, temiz aromalar ve çiçeksi notalar."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Chemex",
+              "description": "Daha yumuşak gövde, berrak bir fincan; paylaşmaya uygun."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "French Press",
+              "description": "Dolgun gövde ve zengin yağlar; sade ve samimi."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Filtre Kahve",
+              "description": "Günün çekirdeğiyle hazırlanan, dengeli ve kolay içimli."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Cold Brew",
+              "description": "18 saat soğuk demleme; yumuşak, tatlı ve ferah."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Cold Brew Tonic",
+              "description": "Cold brew, tonik ve portakal kabuğu; canlandırıcı bir seçim."
+            }
+          ]
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Soğuk Kahveler",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "name": "Iced Latte",
+              "description": "Espresso, süt ve buz; sıcak günlerin klasiği."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Iced Americano",
+              "description": "Çift shot, soğuk su ve buz; sade ve canlandırıcı."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Iced Flat White",
+              "description": "Yoğun espresso ve soğuk sütün ipeksi birleşimi."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Affogato",
+              "description": "Sıcak espresso ile buluşan vanilyalı dondurma."
+            }
+          ]
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Tatlı & Fırın",
+          "hasMenuItem": [
+            {
+              "@type": "MenuItem",
+              "name": "Cheesecake",
+              "description": "Frambuazlı, kremsi ve tam kıvamında."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Kruvasan",
+              "description": "Tereyağlı, katman katman ve dışı çıtır."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Brownie",
+              "description": "Yoğun çikolata, nemli doku ve hafif tuzlu bitiş."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "San Sebastian",
+              "description": "Karamelize üst katman, akışkan merkez."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Cookie",
+              "description": "Dışı çıtır, içi yumuşak; damla çikolatalı."
+            },
+            {
+              "@type": "MenuItem",
+              "name": "Muzlu Ekmek",
+              "description": "Cevizli, tarçınlı ve günlük fırından."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
   </script>
+<!-- MENU-SCHEMA:END -->
   <noscript>
     <style>
       .preloader{display:none!important}
@@ -176,8 +345,14 @@
     </section>
 
     <nav class="menu-categories" aria-label="Menü kategorileri">
-      <div class="container menu-categories__inner" data-menu-categories aria-busy="true">
+      <div class="container menu-categories__inner" data-menu-categories aria-busy="false">
         <span class="menu-categories__label">MENÜ</span>
+        <!-- MENU-NAV:START -->
+        <a href="#espresso-bar" data-category-link>Espresso</a>
+        <a href="#demleme" data-category-link>Demleme</a>
+        <a href="#soguk" data-category-link>Soğuk</a>
+        <a href="#tatli" data-category-link>Tatlı &amp; Fırın</a>
+<!-- MENU-NAV:END -->
       </div>
     </nav>
 
@@ -193,14 +368,382 @@
     </section>
 
     <section class="menu-list-section">
-      <div class="container" data-menu-full aria-busy="true">
-        <p class="menu-loading">Menü hazırlanıyor…</p>
-      </div>
-      <noscript>
-        <div class="container">
-          <p class="menu-error">Menüyü görüntülemek için JavaScript'i açın veya personelimize danışın.</p>
+      <div class="container" data-menu-full aria-busy="false">
+        <!-- MENU-LIST:START -->
+        <div class="menu-category" id="espresso-bar">
+          <header class="menu-category__head">
+            <span class="menu-category__num">01</span>
+            <h2>Espresso <em>Bar</em></h2>
+            <p>Yoğun ve kısa bir başlangıç. Sütlü klasiklerle devam edin.</p>
+          </header>
+          <div class="menu-items">
+            <article class="menu-item" id="item-espresso">
+          <div class="menu-item__main">
+            <h3>Espresso <span>30 ml</span></h3>
+            <p>Çikolata ve karamel notalarıyla yoğun, kısa bir fincan.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-doppio">
+          <div class="menu-item__main">
+            <h3>Doppio <span>60 ml</span></h3>
+            <p>Çift shot. Daha fazla gövde, daha uzun bir bitiş.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-americano">
+          <div class="menu-item__main">
+            <h3>Americano <span>180 ml</span></h3>
+            <p>Espresso ve sıcak su; temiz, dengeli ve tanıdık.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-flat-white">
+          <div class="menu-item__main">
+            <h3>Flat White <span>220 ml</span></h3>
+            <p>İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+            <span class="menu-item__badge">Muse imzası</span>
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-cappuccino">
+          <div class="menu-item__main">
+            <h3>Cappuccino <span>220 ml</span></h3>
+            <p>Yoğun espresso, sıcak süt ve kadife köpük dengesi.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-latte">
+          <div class="menu-item__main">
+            <h3>Latte <span>300 ml</span></h3>
+            <p>Yumuşak içimli, bol sütlü ve her zaman zarif.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-cortado">
+          <div class="menu-item__main">
+            <h3>Cortado <span>120 ml</span></h3>
+            <p>Eşit ölçüde espresso ve sıcak süt; küçük ama etkili.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-mocha">
+          <div class="menu-item__main">
+            <h3>Mocha <span>300 ml</span></h3>
+            <p>Espresso, çikolata ve sütün sıcak buluşması.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+          </div>
         </div>
-      </noscript>
+        <div class="menu-category" id="demleme">
+          <header class="menu-category__head">
+            <span class="menu-category__num">02</span>
+            <h2>Demleme <em>Yöntemleri</em></h2>
+            <p>Günün çekirdeğini uzun bir sohbete eşlik edecek şekilde demliyoruz.</p>
+          </header>
+          <div class="menu-items">
+            <article class="menu-item" id="item-v60">
+          <div class="menu-item__main">
+            <h3>V60 <span>250 ml</span></h3>
+            <p>Parıltılı asidite, temiz aromalar ve çiçeksi notalar.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-chemex">
+          <div class="menu-item__main">
+            <h3>Chemex <span>400 ml</span></h3>
+            <p>Daha yumuşak gövde, berrak bir fincan; paylaşmaya uygun.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-french-press">
+          <div class="menu-item__main">
+            <h3>French Press <span>300 ml</span></h3>
+            <p>Dolgun gövde ve zengin yağlar; sade ve samimi.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-filtre">
+          <div class="menu-item__main">
+            <h3>Filtre Kahve <span>250 ml</span></h3>
+            <p>Günün çekirdeğiyle hazırlanan, dengeli ve kolay içimli.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag">Sıcak</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-cold-brew">
+          <div class="menu-item__main">
+            <h3>Cold Brew <span>300 ml</span></h3>
+            <p>18 saat soğuk demleme; yumuşak, tatlı ve ferah.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-cold-brew-tonic">
+          <div class="menu-item__main">
+            <h3>Cold Brew Tonic <span>350 ml</span></h3>
+            <p>Cold brew, tonik ve portakal kabuğu; canlandırıcı bir seçim.</p>
+
+            <p class="menu-item__note">Tonik ve aroma içerir; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+          </div>
+        </div>
+        <div class="menu-category" id="soguk">
+          <header class="menu-category__head">
+            <span class="menu-category__num">03</span>
+            <h2>Soğuk <em>Kahveler</em></h2>
+            <p>Buz gibi, yumuşak ve günün temposuna ayak uyduran seçenekler.</p>
+          </header>
+          <div class="menu-items">
+            <article class="menu-item" id="item-iced-latte">
+          <div class="menu-item__main">
+            <h3>Iced Latte <span>300 ml</span></h3>
+            <p>Espresso, süt ve buz; sıcak günlerin klasiği.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+            <span class="menu-item__badge">Muse imzası</span>
+            <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-iced-americano">
+          <div class="menu-item__main">
+            <h3>Iced Americano <span>300 ml</span></h3>
+            <p>Çift shot, soğuk su ve buz; sade ve canlandırıcı.</p>
+
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-iced-flat-white">
+          <div class="menu-item__main">
+            <h3>Iced Flat White <span>250 ml</span></h3>
+            <p>Yoğun espresso ve soğuk sütün ipeksi birleşimi.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Bitkisel süt alternatifi mevcuttur; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--cold">Soğuk</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-affogato">
+          <div class="menu-item__main">
+            <h3>Affogato <span>150 ml</span></h3>
+            <p>Sıcak espresso ile buluşan vanilyalı dondurma.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span>
+            <p class="menu-item__note">Dondurma ve süt içerir; alerjenler için personele danışın.</p>
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--mixed">Karışık</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+          </div>
+        </div>
+        <div class="menu-category" id="tatli">
+          <header class="menu-category__head">
+            <span class="menu-category__num">04</span>
+            <h2>Tatlı <em>&amp; Fırın</em></h2>
+            <p>Her sabah taze hazırlanan, kahvenin en iyi arkadaşları.</p>
+          </header>
+          <div class="menu-items">
+            <article class="menu-item" id="item-cheesecake">
+          <div class="menu-item__main">
+            <h3>Cheesecake <span>Dilim</span></h3>
+            <p>Frambuazlı, kremsi ve tam kıvamında.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span>
+
+          </div>
+          <div class="menu-item__side">
+            <span class="menu-item__badge">Muse imzası</span>
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-kruvasan">
+          <div class="menu-item__main">
+            <h3>Kruvasan <span>Adet</span></h3>
+            <p>Tereyağlı, katman katman ve dışı çıtır.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span>
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-brownie">
+          <div class="menu-item__main">
+            <h3>Brownie <span>Dilim</span></h3>
+            <p>Yoğun çikolata, nemli doku ve hafif tuzlu bitiş.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span>
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-san-sebastian">
+          <div class="menu-item__main">
+            <h3>San Sebastian <span>Dilim</span></h3>
+            <p>Karamelize üst katman, akışkan merkez.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span>
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-cookie">
+          <div class="menu-item__main">
+            <h3>Cookie <span>Adet</span></h3>
+            <p>Dışı çıtır, içi yumuşak; damla çikolatalı.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span>
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+            <article class="menu-item" id="item-muzlu-ekmek">
+          <div class="menu-item__main">
+            <h3>Muzlu Ekmek <span>Dilim</span></h3>
+            <p>Cevizli, tarçınlı ve günlük fırından.</p>
+            <span class="allergen-chip" title="Süt içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Süt</span></span><span class="allergen-chip" title="Gluten içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Gluten</span></span><span class="allergen-chip" title="Yumurta içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Yumurta</span></span><span class="allergen-chip" title="Kuruyemiş içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>Kuruyemiş</span></span>
+
+          </div>
+          <div class="menu-item__side">
+
+            <span class="menu-item__tag menu-item__tag--sweet">Tatlı</span>
+            <span class="menu-item__price menu-item__price--ask">Fiyat için sorunuz</span>
+
+          </div>
+        </article>
+          </div>
+        </div>
+<!-- MENU-LIST:END -->
+      </div>
     </section>
 
     <section class="menu-signatures" aria-labelledby="signature-title">
@@ -212,8 +755,21 @@
           </div>
           <p class="section-intro menu-signatures__intro">Menümüzün en sevilen üçlüsü. Her biri, Coffee The Muse’da en az bir kez denenmeyi hak ediyor.</p>
         </div>
-        <div class="signature-grid" data-menu-signatures aria-busy="true">
-          <p class="menu-loading">İmzalar hazırlanıyor…</p>
+        <div class="signature-grid" data-menu-signatures aria-busy="false">
+          <!-- MENU-SIGNATURES:START -->
+          <article class="signature-card">
+            <div class="signature-card__media"><img src="assets/img/800/menu-flatwhite.webp" srcset="assets/img/800/menu-flatwhite.webp 800w, assets/img/1400/menu-flatwhite.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Flat White" loading="lazy" decoding="async"></div>
+            <div class="signature-card__body"><span>01</span><h3>Flat White</h3><p>İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim.</p></div>
+          </article>
+          <article class="signature-card">
+            <div class="signature-card__media"><img src="assets/img/800/menu-iced.webp" srcset="assets/img/800/menu-iced.webp 800w, assets/img/1400/menu-iced.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Iced Latte" loading="lazy" decoding="async"></div>
+            <div class="signature-card__body"><span>02</span><h3>Iced Latte</h3><p>Espresso, süt ve buz; sıcak günlerin klasiği.</p></div>
+          </article>
+          <article class="signature-card">
+            <div class="signature-card__media"><img src="assets/img/800/menu-cheesecake.webp" srcset="assets/img/800/menu-cheesecake.webp 800w, assets/img/1400/menu-cheesecake.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Cheesecake" loading="lazy" decoding="async"></div>
+            <div class="signature-card__body"><span>03</span><h3>Cheesecake</h3><p>Frambuazlı, kremsi ve tam kıvamında.</p></div>
+          </article>
+<!-- MENU-SIGNATURES:END -->
         </div>
       </div>
     </section>

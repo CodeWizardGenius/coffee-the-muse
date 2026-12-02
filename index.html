@@ -8,6 +8,14 @@
   <meta name="description" content="Coffee The Muse, Muratlı'nın ilham veren kahve durağı. Özenle seçilmiş çekirdekler, el yapımı tatlılar ve sakin bir mola. Muratlı / Tekirdağ.">
   <link rel="canonical" href="https://codewizardgenius.github.io/coffee-the-muse/">
   <meta name="robots" content="index, follow">
+  <!-- GEO-META:START -->
+  <meta name="geo.region" content="TR-59">
+  <meta name="geo.placename" content="Muratlı">
+  <meta name="geo.position" content="41.171321;27.4963077">
+  <meta name="ICBM" content="41.171321, 27.4963077">
+  <meta property="place:location:latitude" content="41.171321">
+  <meta property="place:location:longitude" content="27.4963077">
+<!-- GEO-META:END -->
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="tr_TR">
@@ -36,42 +44,67 @@
 
   <script>document.documentElement.classList.replace('no-js', 'js');</script>
 
-  <!--
-    TODO(SEO): İşletme bilgileri netleşince aşağıdaki JSON-LD'ye ekleyin:
-    - "address" içine gerçek "streetAddress" ve doğrulanmış "postalCode"
-    - "telephone"
-    - TODO(SEO): Doğrulanmış açılış saatleri eklenecek (openingHoursSpecification)
-    - doğrulanmış Instagram adresi ("sameAs")
-    - kesin "geo" koordinatı
-    Bilinmeyen alanlar uydurma veri yazmamak için bilinçli olarak eklenmedi.
-  -->
+  <!-- TODO: Telefon numarası site.json'a girilince `node scripts/render-seo.mjs` ile JSON-LD güncellenecek. -->
+  <!-- SEO-SCHEMA:START -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "CafeOrCoffeeShop",
-    "@id": "https://codewizardgenius.github.io/coffee-the-muse/#cafe",
-    "name": "Coffee The Muse",
-    "alternateName": "Coffee The Muse Muratlı",
-    "description": "Muratlı'da özenle demlenmiş kahve, el yapımı tatlılar ve ilham veren bir mola.",
-    "url": "https://codewizardgenius.github.io/coffee-the-muse/",
-    "image": "https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg",
-    "logo": "https://codewizardgenius.github.io/coffee-the-muse/assets/logo-mark.svg",
-    "priceRange": "₺₺",
-    "servesCuisine": ["Kahve", "Tatlı", "Fırın"],
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Muratlı",
-      "addressRegion": "Tekirdağ",
-      "addressCountry": "TR"
-    },
-    "hasMenu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
-    "menu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
-    "areaServed": {
-      "@type": "City",
-      "name": "Muratlı"
+{
+  "@context": "https://schema.org",
+  "@type": "CafeOrCoffeeShop",
+  "@id": "https://codewizardgenius.github.io/coffee-the-muse/#cafe",
+  "name": "Coffee The Muse",
+  "alternateName": "Coffee The Muse Muratlı",
+  "description": "Muratlı'da özenle demlenmiş kahve, el yapımı tatlılar ve ilham veren bir mola.",
+  "url": "https://codewizardgenius.github.io/coffee-the-muse/",
+  "image": "https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg",
+  "logo": "https://codewizardgenius.github.io/coffee-the-muse/assets/logo-mark.svg",
+  "priceRange": "₺₺",
+  "servesCuisine": [
+    "Kahve",
+    "Tatlı",
+    "Fırın"
+  ],
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Muradiye Mah., Erol Okyay Cd. No:50",
+    "addressLocality": "Muratlı",
+    "addressRegion": "Tekirdağ",
+    "postalCode": "59700",
+    "addressCountry": "TR"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": 41.171321,
+    "longitude": 27.4963077
+  },
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "opens": "10:00",
+      "closes": "00:00"
     }
+  ],
+  "sameAs": [
+    "https://www.instagram.com/coffeethemuse/"
+  ],
+  "hasMap": "https://www.google.com/maps/place/?q=place_id:ChIJ4xhhRgCTtBQRJ2JnFwWS3HM",
+  "hasMenu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
+  "menu": "https://codewizardgenius.github.io/coffee-the-muse/menu.html",
+  "areaServed": {
+    "@type": "City",
+    "name": "Muratlı"
   }
+}
   </script>
+<!-- SEO-SCHEMA:END -->
   <noscript>
     <style>
       .preloader{display:none!important}
