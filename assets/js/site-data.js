@@ -37,7 +37,7 @@
 
   const clock = (value) => (value === "24:00" ? "00:00" : value);
 
-  const timeParts = (site) => {
+  const timeParts = (site, now = new Date()) => {
     const timeZone = site.timezone || "Europe/Istanbul";
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone,
@@ -45,7 +45,7 @@
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23"
-    }).formatToParts(new Date());
+    }).formatToParts(now);
 
     const get = (type) => parts.find((part) => part.type === type)?.value;
     const weekday = String(get("weekday") || "").toLowerCase();
@@ -55,7 +55,7 @@
       year: "numeric",
       month: "2-digit",
       day: "2-digit"
-    }).format(new Date());
+    }).format(now);
 
     return {
       day: DAY_KEYS[dayIndex] || "monday",
@@ -92,10 +92,10 @@
       .join(" · ");
   };
 
-  const statusFor = (site) => {
+  const statusFor = (site, now = new Date()) => {
     const hours = site.hours || {};
-    const now = timeParts(site);
-    const closedToday = Boolean(site.closedToday) && site.closedDate === now.date;
+    const current = timeParts(site, now);
+    const closedToday = Boolean(site.closedToday) && site.closedDate === current.date;
 
     if (closedToday) {
       return {
@@ -105,12 +105,12 @@
       };
     }
 
-    const today = hours[now.day];
+    const today = hours[current.day];
     const open = minutes(today?.open);
     const close = minutes(today?.close);
     if (open === null || close === null) return null;
 
-    const isOpen = open <= close ? now.minute >= open && now.minute < close : now.minute >= open || now.minute < close;
+    const isOpen = open <= close ? current.minute >= open && current.minute < close : current.minute >= open || current.minute < close;
 
     if (isOpen) {
       return {
@@ -122,12 +122,12 @@
 
     // Bugün açılış henüz gelmediyse bugünü, geçtiyse sonraki açık günü bul.
     for (let offset = 0; offset < 8; offset += 1) {
-      const dayIndex = (DAY_KEYS.indexOf(now.day) + offset) % 7;
+      const dayIndex = (DAY_KEYS.indexOf(current.day) + offset) % 7;
       const day = DAY_KEYS[dayIndex];
       const value = hours[day];
       const nextOpen = minutes(value?.open);
       if (nextOpen === null) continue;
-      if (offset === 0 && now.minute >= nextOpen) continue;
+      if (offset === 0 && current.minute >= nextOpen) continue;
 
       const dayLabel = offset === 0 ? "Bugün" : offset === 1 ? "Yarın" : DAY_SHORT[day];
       return {

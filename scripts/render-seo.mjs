@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /* =========================================================
-   data/site.json → index.html JSON-LD + geo meta + sitemap
+   data/site.json → statik adres/saat + index JSON-LD + geo meta + sitemap
    Kullanım: node scripts/render-seo.mjs
    ========================================================= */
 import fs from "node:fs";
 
 const site = JSON.parse(fs.readFileSync("data/site.json", "utf8"));
-const file = "index.html";
 const siteUrl = "https://codewizardgenius.github.io/coffee-the-muse/";
 const menuUrl = `${siteUrl}menu.html`;
 
@@ -19,6 +18,49 @@ const dayNames = {
   saturday: "Saturday",
   sunday: "Sunday"
 };
+const dayOrder = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const dayShort = {
+  monday: "Pzt",
+  tuesday: "Sal",
+  wednesday: "Çar",
+  thursday: "Per",
+  friday: "Cum",
+  saturday: "Cmt",
+  sunday: "Paz"
+};
+
+const escapeHtml = (value = "") =>
+  String(value).replace(/[&<>"']/g, (character) => {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+  });
+
+const clock = (value) => (value === "24:00" ? "00:00" : value);
+
+const hoursText = (() => {
+  const groups = [];
+  for (const day of dayOrder) {
+    const value = site.hours?.[day];
+    const label = value?.open && value?.close ? `${clock(value.open)}–${clock(value.close)}` : "Kapalı";
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.days.push(day);
+    else groups.push({ label, days: [day] });
+  }
+  if (!groups.length) return "";
+  if (groups.length === 1 && groups[0].days.length === 7) return `Her gün ${groups[0].label}`;
+  return groups
+    .map((group) =>
+      group.days.length === 1
+        ? `${dayShort[group.days[0]]} ${group.label}`
+        : `${dayShort[group.days[0]]}–${dayShort[group.days[group.days.length - 1]]} ${group.label}`
+    )
+    .join(" · ");
+})();
+
+const addressText = (() => {
+  const city = [site.address?.postalCode, site.address?.locality].filter(Boolean).join(" ");
+  const line = site.address?.region ? `${city}/${site.address.region}` : city;
+  return `${site.address?.street ? `${escapeHtml(site.address.street)}<br>` : ""}${escapeHtml(line)}`;
+})();
 
 const hoursGroups = new Map();
 for (const [day, value] of Object.entries(site.hours || {})) {
@@ -76,7 +118,7 @@ const schema = {
 
 const geoMeta = [
   '<meta name="geo.region" content="TR-59">',
-  `<meta name="geo.placename" content="${site.address?.locality || "Muratlı"}">`,
+  `<meta name="geo.placename" content="${escapeHtml(site.address?.locality || "Muratlı")}">`,
   Number.isFinite(latitude) && Number.isFinite(longitude)
     ? `<meta name="geo.position" content="${latitude};${longitude}">`
     : "",
@@ -93,21 +135,34 @@ const geoMeta = [
   .filter(Boolean)
   .join("\n  ");
 
-let html = fs.readFileSync(file, "utf8");
-const replace = (start, end, content) => {
+const replace = (html, start, end, content) => {
   const pattern = new RegExp(`${start}[\\s\\S]*?${end}`);
   if (!pattern.test(html)) throw new Error(`${start} ... ${end} işaretleri bulunamadı`);
-  html = html.replace(pattern, `${start}\n${content}\n${end}`);
+  return html.replace(pattern, `${start}\n${content}\n${end}`);
 };
 
-replace("<!-- GEO-META:START -->", "<!-- GEO-META:END -->", `  ${geoMeta}`);
-replace(
-  "<!-- SEO-SCHEMA:START -->",
-  "<!-- SEO-SCHEMA:END -->",
-  `  <script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n  </script>`
-);
+const fillSiteFields = (html, attr, content) => {
+  const pattern = new RegExp(`(<([a-z0-9-]+)[^>]*data-site-${attr}[^>]*>)[\\s\\S]*?(</\\2>)`, "gi");
+  return html.replace(pattern, (match, open, tag, close) => `${open}${content}${close}`);
+};
 
-fs.writeFileSync(file, html);
+for (const file of ["index.html", "menu.html"]) {
+  let html = fs.readFileSync(file, "utf8");
+  html = fillSiteFields(html, "address", addressText);
+  html = fillSiteFields(html, "hours", escapeHtml(hoursText));
+
+  if (file === "index.html") {
+    html = replace(html, "<!-- GEO-META:START -->", "<!-- GEO-META:END -->", `  ${geoMeta}`);
+    html = replace(
+      html,
+      "<!-- SEO-SCHEMA:START -->",
+      "<!-- SEO-SCHEMA:END -->",
+      `  <script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n  </script>`
+    );
+  }
+
+  fs.writeFileSync(file, html.replace(/[ \t]+$/gm, ""));
+}
 
 const today = new Intl.DateTimeFormat("en-CA", {
   timeZone: site.timezone || "Europe/Istanbul",
@@ -120,4 +175,4 @@ const sitemap = fs
   .replace(/<lastmod>[^<]+<\/lastmod>/g, `<lastmod>${today}</lastmod>`);
 fs.writeFileSync("sitemap.xml", sitemap);
 
-console.log("index.html JSON-LD, geo meta ve sitemap.xml güncellendi.");
+console.log("Statik adres/saat, index JSON-LD, geo meta ve sitemap.xml güncellendi.");

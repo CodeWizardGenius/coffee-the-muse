@@ -5,7 +5,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v10";
+const VERSION = "muse-v11";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -103,20 +103,23 @@ const networkFirstData = async (request) => {
   }
 };
 
-const navigationFallback = async (request) => {
+const staleWhileRevalidate = async (event) => {
+  const request = event.request;
   const cache = await caches.open(CORE_CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
+
   if (cached) {
-    fetch(request)
+    const update = fetch(request, { cache: "no-store" })
       .then((response) => {
-        if (response && response.ok) cache.put(request, response.clone());
+        if (response && response.ok) return cache.put(request, response.clone());
       })
       .catch(() => {});
+    event.waitUntil(update);
     return cached;
   }
 
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, { cache: "no-store" });
     if (response && response.ok && request.url.startsWith(self.location.origin)) {
       cache.put(request, response.clone());
     }
@@ -135,7 +138,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/worker/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(navigationFallback(request));
+    event.respondWith(staleWhileRevalidate(event));
     return;
   }
 
