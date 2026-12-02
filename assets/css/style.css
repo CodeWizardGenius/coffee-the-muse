@@ -3530,3 +3530,7 @@ body.is-loaded .hero__line-inner {
   background: #c4533d;
   box-shadow: 0 0 0 4px rgba(196, 83, 61, 0.16);
 }
+
+.lightbox:not([open]) {
+  display: none !important;
+}
