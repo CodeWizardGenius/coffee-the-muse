@@ -32,7 +32,7 @@
     return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3c-2 2.4 2 3.2 0 5.6M12 2c-2 2.4 2 3.2 0 5.6M16 3c-2 2.4 2 3.2 0 5.6M5 11h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   };
 
-  const state = { menu: null, daily: null, promise: null };
+  const state = { menu: null, daily: null, featured: null, promise: null };
 
   const escapeHtml = (value = "") =>
     String(value).replace(/[&<>"']/g, (character) => {
@@ -85,12 +85,16 @@
       }),
       fetch("data/daily.json", { cache: "no-cache" })
         .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null),
+      fetch("data/featured.json", { cache: "no-cache" })
+        .then((response) => (response.ok ? response.json() : null))
         .catch(() => null)
     ])
-      .then(([menu, daily]) => {
+      .then(([menu, daily, featured]) => {
         state.menu = menu;
         state.daily = daily;
-        return { menu, daily };
+        state.featured = featured;
+        return { menu, daily, featured };
       })
       .catch((error) => {
         state.promise = null;
@@ -117,8 +121,9 @@
   const getSignatures = (menu = state.menu) =>
     (menu?.items || []).filter((item) => item.signature);
 
-  const renderFeaturedCards = (container, menu) => {
-    const items = getFeatured(menu);
+  const renderFeaturedCards = (container, menu, featured) => {
+    const items = featured?.items?.length ? featured.items : getFeatured(menu);
+    const currency = featured?.currency || menu.currency;
     if (!items.length) {
       container.innerHTML = '<p class="menu-error">Menü yakında burada olacak.</p>';
       return;
@@ -127,7 +132,7 @@
     container.innerHTML = items
       .map((item, index) => {
         const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
-        const price = formatPrice(item.price, menu.currency);
+        const price = formatPrice(item.price, currency);
         const badges = [
           item.signature
             ? '<span class="menu-card__signature">Muse imzası</span>'
@@ -271,10 +276,10 @@
   };
 
   const render = async () => {
-    const { menu, daily } = await load();
+    const { menu, daily, featured } = await load();
 
     document.querySelectorAll("[data-menu-featured]").forEach((container) => {
-      renderFeaturedCards(container, menu);
+      renderFeaturedCards(container, menu, featured);
     });
     document.querySelectorAll("[data-menu-full]").forEach((container) => {
       renderFullMenu(container, menu);

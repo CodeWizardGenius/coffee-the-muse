@@ -95,7 +95,7 @@ const schema = {
   image: `${siteUrl}assets/img/og-image.jpg`,
   logo: `${siteUrl}assets/logo-mark.svg`,
   priceRange: "₺₺",
-  servesCuisine: ["Kahve", "Tatlı", "Fırın"],
+  servesCuisine: ["Kahve", "Tatlı"],
   address: {
     "@type": "PostalAddress",
     ...(site.address?.street ? { streetAddress: site.address.street } : {}),

@@ -1,0 +1,83 @@
+{
+  "updated": "2026-12-04",
+  "currency": "TRY",
+  "_todo": [
+    "Bu dosya ana sayfadaki 6 öne çıkan ürün içindir; örnek içerik menüden alındı.",
+    "Gerçek fiyatları price alanına yazın; null kalırsa 'Fiyat için sorunuz' görünür.",
+    "Öne çıkacak ürünleri değiştirmek için items dizisini düzenleyin."
+  ],
+  "items": [
+    {
+      "id": "espresso",
+      "name": "Espresso",
+      "description": "Çikolata ve karamel notalarıyla yoğun, kısa bir fincan.",
+      "portion": "30 ml",
+      "price": null,
+      "temperature": "sicak",
+      "signature": false,
+      "available": true,
+      "image": "assets/img/800/menu-espresso.webp",
+      "imageLarge": "assets/img/1400/menu-espresso.webp"
+    },
+    {
+      "id": "flat-white",
+      "name": "Flat White",
+      "description": "İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim.",
+      "portion": "220 ml",
+      "price": null,
+      "temperature": "sicak",
+      "signature": true,
+      "available": true,
+      "image": "assets/img/800/menu-flatwhite.webp",
+      "imageLarge": "assets/img/1400/menu-flatwhite.webp"
+    },
+    {
+      "id": "iced-latte",
+      "name": "Iced Latte",
+      "description": "Espresso, süt ve buz; sıcak günlerin klasiği.",
+      "portion": "300 ml",
+      "price": null,
+      "temperature": "soguk",
+      "signature": true,
+      "available": true,
+      "image": "assets/img/800/menu-iced.webp",
+      "imageLarge": "assets/img/1400/menu-iced.webp"
+    },
+    {
+      "id": "filtre",
+      "name": "Filtre Kahve",
+      "description": "Günün çekirdeğiyle hazırlanan, dengeli ve kolay içimli.",
+      "portion": "250 ml",
+      "price": null,
+      "temperature": "sicak",
+      "signature": false,
+      "available": true,
+      "image": "assets/img/800/menu-filter.webp",
+      "imageLarge": "assets/img/1400/menu-filter.webp"
+    },
+    {
+      "id": "cheesecake",
+      "name": "Cheesecake",
+      "description": "Frambuazlı, kremsi ve tam kıvamında.",
+      "portion": "Dilim",
+      "price": null,
+      "temperature": "tatli",
+      "signature": true,
+      "available": true,
+      "image": "assets/img/800/menu-cheesecake.webp",
+      "imageLarge": "assets/img/1400/menu-cheesecake.webp"
+    },
+    {
+      "id": "kruvasan",
+      "name": "Kruvasan",
+      "description": "Tereyağlı, katman katman ve dışı çıtır.",
+      "portion": "Adet",
+      "price": null,
+      "temperature": "tatli",
+      "signature": false,
+      "available": true,
+      "image": "assets/img/800/menu-croissant.webp",
+      "imageLarge": "assets/img/1400/menu-croissant.webp"
+    }
+  ]
+}
