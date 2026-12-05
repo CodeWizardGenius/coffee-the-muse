@@ -34,7 +34,21 @@
     });
   };
 
-  const ALLOWED_EVENTS = new Set(["search", "whatsapp", "call", "directions", "review", "menu", "loyalty_register", "masa"]);
+  const ALLOWED_EVENTS = new Set([
+    "search",
+    "whatsapp",
+    "call",
+    "directions",
+    "review",
+    "menu",
+    "menu-hero",
+    "menu-nav",
+    "menu-chip",
+    "menu-card",
+    "menu-quickbar",
+    "loyalty_register",
+    "masa"
+  ]);
 
   const track = (event, details = {}) => {
     if (!ALLOWED_EVENTS.has(event)) return;

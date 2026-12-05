@@ -327,6 +327,38 @@ body:has(.site-closed:not([hidden])) .menu-category {
   margin-bottom: 0;
 }
 
+/* #item-<id> hedefine inerken yapışkan başlık ve kategori çubuğu altında kalmasın */
+.menu-item {
+  scroll-margin-top: calc(var(--header-height) + 90px);
+}
+
+body:has(.status-strip:not([hidden])) .menu-item,
+body:has(.site-closed:not([hidden])) .menu-item {
+  scroll-margin-top: calc(var(--header-height) + var(--status-strip-height) + 90px);
+}
+
+@keyframes menuTargetFlash {
+  from {
+    background-color: rgba(192, 133, 82, 0.24);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.menu-item:target,
+.menu-item.is-target {
+  animation: menuTargetFlash 1.8s ease-out 0.1s 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-item:target,
+  .menu-item.is-target {
+    animation: none;
+    background-color: rgba(192, 133, 82, 0.16);
+  }
+}
+
 .menu-category__head {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr) minmax(15rem, 0.42fr);

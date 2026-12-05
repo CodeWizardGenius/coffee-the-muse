@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v21";
+const VERSION = "muse-v22";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;

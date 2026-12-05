@@ -107,7 +107,7 @@
   <noscript>
     <style>
       .preloader{display:none!important}
-      .hero__eyebrow,.hero__lead,.hero__scroll,.hero__edition{opacity:1!important;transform:none!important}
+      .hero__eyebrow,.hero__lead,.hero__actions,.hero__scroll,.hero__edition{opacity:1!important;transform:none!important}
       .hero__title .line__inner{transform:none!important;animation:none!important}
       .story{height:auto!important}
       .story__sticky{position:relative!important;height:auto!important;overflow:visible!important}
@@ -161,7 +161,7 @@
       <nav class="desktop-nav" aria-label="Ana menü">
         <a href="#top" data-nav="top" class="nav-link">Ana Sayfa</a>
         <a href="#hakkimizda" data-nav="hakkimizda" class="nav-link">Hakkımızda</a>
-        <a href="#menu" data-nav="menu" class="nav-link">Menü</a>
+        <a href="menu.html" data-track="menu-nav" class="nav-link">Menü</a>
         <a href="#galeri" data-nav="galeri" class="nav-link">Galeri</a>
         <a href="#ziyaret" data-nav="ziyaret" class="nav-link">Bize Ulaşın</a>
       </nav>
@@ -197,7 +197,7 @@
       <nav class="overlay-nav" aria-label="Mobil menü">
         <a href="#top" data-overlay-link><span class="overlay-nav__num">01</span><span class="overlay-nav__label">Ana Sayfa</span><span class="arrow arrow--down" aria-hidden="true">↓</span></a>
         <a href="#hakkimizda" data-overlay-link><span class="overlay-nav__num">02</span><span class="overlay-nav__label">Hakkımızda</span><span class="arrow arrow--down" aria-hidden="true">↓</span></a>
-        <a href="#menu" data-overlay-link><span class="overlay-nav__num">03</span><span class="overlay-nav__label">Menü</span><span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+        <a href="menu.html" data-overlay-link data-track="menu-nav"><span class="overlay-nav__num">03</span><span class="overlay-nav__label">Menü</span><span class="arrow" aria-hidden="true">→</span></a>
         <a href="#galeri" data-overlay-link><span class="overlay-nav__num">04</span><span class="overlay-nav__label">Galeri</span><span class="arrow arrow--down" aria-hidden="true">↓</span></a>
         <a href="#ziyaret" data-overlay-link><span class="overlay-nav__num">05</span><span class="overlay-nav__label">Bize Ulaşın</span><span class="arrow arrow--down" aria-hidden="true">↓</span></a>
       </nav>
@@ -239,6 +239,10 @@
           <span class="hero__line hero__line--accent"><span class="hero__line-inner" style="--i:1">bir ilhamı var.</span></span>
         </h1>
         <p class="hero__lead">Çekirdekten fincana. Bir kahvenin hikâyesine eşlik edin.</p>
+        <div class="hero__actions">
+          <a class="btn btn--light" href="menu.html" data-track="menu-hero">Menü &amp; Fiyatlar <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--outline-light" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+        </div>
         <div class="hero__edition">
           <span aria-hidden="true">MURATLI · TEKİRDAĞ</span>
           <span class="hero__edition-line" aria-hidden="true"></span>
@@ -388,13 +392,15 @@
           <p class="section-intro">Günün her saatine eşlik eden bir seçki. Klasiklerimizden ev yapımı tatlılarımıza, hepsi özenle hazırlanır.</p>
         </div>
 
+        <nav class="menu-chips" data-menu-chips data-reveal aria-label="Menü kategorileri"></nav>
+
         <div class="menu-grid" data-menu-featured aria-busy="true" data-reveal></div>
         <noscript>
           <p class="menu-error"><a href="menu.html">Menüyü görüntülemek için buraya dokunun</a>.</p>
         </noscript>
 
         <div class="section-foot" data-reveal>
-          <a class="text-link text-link--large" href="menu.html" data-track="menu">Tüm menüyü görün <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+          <a class="text-link text-link--large" href="menu.html" data-track="menu-nav">Tüm menü ve fiyatlar <span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -558,7 +564,7 @@
           <nav aria-label="Alt menü">
             <a href="#top">Ana Sayfa <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
             <a href="#hakkimizda">Hakkımızda <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
-            <a href="#menu">Menü <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+            <a href="menu.html" data-track="menu-nav">Menü <span class="arrow" aria-hidden="true">→</span></a>
             <a href="#galeri">Galeri <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
             <a href="#ziyaret">Bize Ulaşın <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
           </nav>
@@ -595,6 +601,10 @@
   </footer>
 
   <nav class="quick-bar" aria-label="Hızlı işlemler">
+    <a class="quick-bar__item quick-bar__item--primary" href="menu.html" data-track="menu-quickbar">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14M5 9h14M5 14h9M5 19h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Menü</span>
+    </a>
     <a class="quick-bar__item" data-site-phone data-site-keep-label href="#" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.8 3.8 9 6a1.5 1.5 0 0 1 0 2.1l-1.3 1.3a15.7 15.7 0 0 0 6.9 6.9l1.3-1.3A1.5 1.5 0 0 1 18 15l2.2 2.2a1.5 1.5 0 0 1 0 2.1l-1.4 1.4c-1 1-2.5 1.2-3.8.7C9.7 19.8 4.2 14.3 2.6 9c-.5-1.3-.3-2.8.7-3.8L4.7 3.8a1.5 1.5 0 0 1 2.1 0Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span>Ara</span>
@@ -606,10 +616,6 @@
     <a class="quick-bar__item" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.5 6 5.5-2 6 2 5.5-2v14l-5.5 2-6-2-5.5 2V6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <span>Yol Tarifi</span>
-    </a>
-    <a class="quick-bar__item" href="menu.html" data-track="menu">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14M5 9h14M5 14h9M5 19h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <span>Menü</span>
     </a>
   </nav>
 

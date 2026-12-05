@@ -1118,6 +1118,15 @@ body.nav-open .menu-toggle__icon i:last-child {
   opacity: 0;
 }
 
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 0.9rem;
+  margin-top: clamp(1.5rem, 3.2vh, 2.3rem);
+  opacity: 0;
+}
+
 .hero__edition {
   display: flex;
   align-items: center;
@@ -1249,6 +1258,10 @@ body.is-loaded .hero__edition {
 
 body.is-loaded .hero__scroll {
   animation: heroFadeUp 0.95s var(--ease-out) 0.95s forwards;
+}
+
+body.is-loaded .hero__actions {
+  animation: heroFadeUp 0.95s var(--ease-out) 0.74s forwards;
 }
 
 body.is-loaded .hero__line-inner {
@@ -1628,6 +1641,54 @@ body.is-loaded .hero__line-inner {
 
 .menu-section .section-title em {
   color: var(--copper-deep);
+}
+
+.menu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: clamp(1.4rem, 3vw, 2.2rem);
+}
+
+.menu-chips[hidden] {
+  display: none;
+}
+
+.menu-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  color: var(--espresso);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    color 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.menu-chip:hover,
+.menu-chip:focus-visible {
+  color: var(--cream);
+  background: var(--espresso);
+  border-color: var(--espresso);
+}
+
+.menu-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 3px;
+}
+
+.menu-card-link:focus-visible {
+  outline: 2px solid var(--copper-deep);
+  outline-offset: 4px;
 }
 
 .menu-grid {
@@ -3110,6 +3171,7 @@ body.is-loaded .hero__line-inner {
 
   .hero__eyebrow,
   .hero__lead,
+  .hero__actions,
   .hero__edition,
   .hero__scroll {
     opacity: 1 !important;
@@ -3684,6 +3746,17 @@ body.is-loaded .hero__line-inner {
 
   .quick-bar__item[aria-current="page"] {
     color: var(--copper-light);
+  }
+
+  .quick-bar__item--primary {
+    color: var(--espresso);
+    background: var(--copper-light);
+  }
+
+  .quick-bar__item--primary:active,
+  .quick-bar__item--primary:focus-visible {
+    color: var(--espresso);
+    background: var(--copper);
   }
 }
 

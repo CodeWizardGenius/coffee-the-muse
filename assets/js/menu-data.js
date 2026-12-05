@@ -142,22 +142,39 @@
             : ""
         ].join("");
 
-        return `<article class="menu-card${item.available === false ? " is-soldout" : ""}">
-          <div class="menu-card__media">
-            <img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
-            <span class="menu-card__tag ${temperature.className}">${temperatureIcon(item.temperature)}${temperature.label}</span>
-            <span class="menu-card__index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
-            ${badges}
-          </div>
-          <div class="menu-card__body">
-            <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
-            <p>${escapeHtml(item.description)}</p>
-            <p class="menu-card__meta">${escapeHtml(item.portion || "")} · ${escapeHtml(price || "Fiyat için sorunuz")}</p>
-            ${allergenChips(item.allergens)}
-          </div>
-        </article>`;
+        return `<a class="menu-card-link" href="menu.html#item-${escapeHtml(item.id)}" data-track="menu-card">
+          <article class="menu-card${item.available === false ? " is-soldout" : ""}">
+            <div class="menu-card__media">
+              <img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
+              <span class="menu-card__tag ${temperature.className}">${temperatureIcon(item.temperature)}${temperature.label}</span>
+              <span class="menu-card__index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
+              ${badges}
+            </div>
+            <div class="menu-card__body">
+              <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
+              <p>${escapeHtml(item.description)}</p>
+              <p class="menu-card__meta">${escapeHtml(item.portion || "")} · ${escapeHtml(price || "Fiyat için sorunuz")}</p>
+              ${allergenChips(item.allergens)}
+            </div>
+          </article>
+        </a>`;
       })
       .join("");
+  };
+
+  const renderCategoryChips = (container, menu) => {
+    const categories = getCategories(menu);
+    if (!categories.length) {
+      container.hidden = true;
+      return;
+    }
+    container.innerHTML = categories
+      .map(
+        (category) =>
+          `<a class="menu-chip" href="menu.html#${escapeHtml(category.id)}" data-track="menu-chip">${escapeHtml(category.short || category.name)}</a>`
+      )
+      .join("");
+    container.hidden = false;
   };
 
   const renderFullMenu = (container, menu) => {
@@ -289,11 +306,29 @@
     if (window.console) console.warn("[Muse] Menü verisi yüklenemedi:", error);
   };
 
+  // #item-… veya #<kategori> hedefine iner; hedef ürünü kısa süre vurgular.
+  const landOnHash = () => {
+    if (!document.querySelector("[data-menu-full]")) return;
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    const target = hash ? document.getElementById(hash) : null;
+    if (!target) return;
+    target.scrollIntoView({ block: "start" });
+    if (target.classList.contains("menu-item")) {
+      target.classList.add("is-target");
+      window.setTimeout(() => target.classList.remove("is-target"), 2200);
+    }
+  };
+
+  document.addEventListener("muse:site-ready", landOnHash);
+
   const render = async () => {
     const { menu, daily, featured } = await load();
 
     document.querySelectorAll("[data-menu-featured]").forEach((container) => {
       renderFeaturedCards(container, menu, featured);
+    });
+    document.querySelectorAll("[data-menu-chips]").forEach((container) => {
+      renderCategoryChips(container, menu);
     });
     document.querySelectorAll("[data-menu-full]").forEach((container) => {
       renderFullMenu(container, menu);
@@ -312,11 +347,17 @@
     });
 
     document.dispatchEvent(new CustomEvent("muse:menu-ready", { detail: { menu, daily } }));
+
+    // Menü listesi JS ile yeniden oluşturulduğu için #item-… / #<kategori>
+    // hedefine tarayıcının ilk atlayışı kaybolabilir; burada tekrar iniyoruz.
+    if (document.querySelector("[data-menu-full]")) {
+      requestAnimationFrame(landOnHash);
+    }
   };
 
   const init = () => {
     const hasMenuTarget = document.querySelector(
-      "[data-menu-featured], [data-menu-full], [data-menu-signatures], [data-menu-categories], [data-daily]"
+      "[data-menu-featured], [data-menu-chips], [data-menu-full], [data-menu-signatures], [data-menu-categories], [data-daily]"
     );
     if (!hasMenuTarget) return;
 
