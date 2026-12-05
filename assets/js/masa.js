@@ -267,6 +267,19 @@
     container.setAttribute("aria-busy", "false");
   };
 
+  const dailyIsFresh = (daily) => {
+    if (!daily || !daily.date) return true;
+    try {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+      return daily.date === today;
+    } catch (error) {
+      return true;
+    }
+  };
+
+  const dailyLabel = (daily) =>
+    dailyIsFresh(daily) ? daily?.suggestion?.eyebrow || "Günün önerisi" : "Öne çıkan";
+
   const renderDaily = () => {
     const daily = state.daily;
     const block = $("#masa-daily");
@@ -285,7 +298,7 @@
     block.hidden = false;
 
     if (item) {
-      $("#masa-daily-label").textContent = suggestion.eyebrow || "Günün önerisi";
+      $("#masa-daily-label").textContent = dailyLabel(daily);
       $("#masa-daily-title").textContent = item.name;
       $("#masa-daily-note").textContent = suggestion.note || item.description;
 

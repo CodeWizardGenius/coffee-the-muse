@@ -231,6 +231,20 @@
       .join("");
   };
 
+  // Tarih damgası eski bilgiyi "bugün" gibi sunmayı engeller.
+  const dailyIsFresh = (daily) => {
+    if (!daily || !daily.date) return true;
+    try {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+      return daily.date === today;
+    } catch (error) {
+      return true;
+    }
+  };
+
+  const dailyLabel = (daily) =>
+    dailyIsFresh(daily) ? daily?.suggestion?.eyebrow || "Günün önerisi" : "Öne çıkan";
+
   const renderDaily = (daily) => {
     if (!daily) return;
     const suggestion = daily.suggestion;
@@ -249,7 +263,7 @@
       }
       if (item) {
         parts.push(`<p class="daily-note__suggestion">
-          <span class="daily-note__label">${escapeHtml(suggestion.eyebrow || "Günün önerisi")}</span>
+          <span class="daily-note__label">${escapeHtml(dailyLabel(daily))}</span>
           <strong>${escapeHtml(item.name)}</strong>
           <span>${escapeHtml(suggestion.note || item.description)}</span>
           <a href="menu.html#item-${escapeHtml(item.id)}">Menüde gör <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>

@@ -34,7 +34,7 @@
     });
   };
 
-  const ALLOWED_EVENTS = new Set(["search", "whatsapp", "call", "directions", "review", "loyalty_register", "masa"]);
+  const ALLOWED_EVENTS = new Set(["search", "whatsapp", "call", "directions", "review", "menu", "loyalty_register", "masa"]);
 
   const track = (event, details = {}) => {
     if (!ALLOWED_EVENTS.has(event)) return;
@@ -55,11 +55,19 @@
     const link = event.target.closest(
       "[data-site-whatsapp], [data-site-whatsapp-feedback], [data-site-phone], [data-site-maps], [data-site-review]"
     );
-    if (!link) return;
 
-    if (link.matches("[data-site-whatsapp], [data-site-whatsapp-feedback]")) track("whatsapp");
-    else if (link.matches("[data-site-phone]")) track("call");
-    else if (link.matches("[data-site-maps]")) track("directions");
-    else if (link.matches("[data-site-review]")) track("review");
+    if (link) {
+      if (link.matches("[data-site-whatsapp], [data-site-whatsapp-feedback]")) track("whatsapp");
+      else if (link.matches("[data-site-phone]")) track("call");
+      else if (link.matches("[data-site-maps]")) track("directions");
+      else if (link.matches("[data-site-review]")) track("review");
+    }
+
+    // Menü gibi özel olarak işaretlenmiş butonlar (data-track="menu").
+    const tracked = event.target.closest("[data-track]");
+    if (tracked) {
+      const name = tracked.getAttribute("data-track");
+      if (name) track(name);
+    }
   });
 })();
