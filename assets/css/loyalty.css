@@ -1,0 +1,95 @@
+/* =========================================================
+   Coffee The Muse — sunucusuz sadakat kartı (loyalty.html)
+   Kart, damga ve form temelleri masa.css'ten gelir.
+   ========================================================= */
+.loyalty-page {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.loyalty-back {
+  color: var(--cream);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.loyalty-back:hover,
+.loyalty-back:focus-visible {
+  color: var(--copper-light);
+}
+
+.loyalty-form {
+  margin-top: 1.2rem;
+}
+
+.loyalty-form[hidden] {
+  display: none;
+}
+
+.loyalty-form label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.loyalty-form__hint {
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  line-height: 1.55;
+}
+
+.loyalty-form .restore-form__row {
+  margin-top: 0.6rem;
+}
+
+.loyalty-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.8rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  font-variant-numeric: tabular-nums;
+}
+
+.loyalty-form input:focus-visible {
+  outline: 2px solid var(--copper-deep);
+  outline-offset: 2px;
+}
+
+.loyalty-form button {
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  color: var(--cream);
+  background: var(--espresso);
+  border: 1px solid var(--espresso);
+  border-radius: 8px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.loyalty-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.loyalty-form--reward button {
+  color: var(--espresso);
+  background: var(--copper-light);
+  border-color: var(--copper-light);
+}
+
+.loyalty-status.is-success {
+  color: #2f5d34;
+  font-weight: 700;
+}

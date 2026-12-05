@@ -26,6 +26,7 @@ Ardından `http://localhost:4173` adresini açın.
 - `index.html` — ana sayfa (hero, 5 sahnelik hikâye, JSON'dan gelen menü seçkisi, hakkımızda, galeri, ziyaret, yorum CTA'ları)
 - `menu.html` — tam menü; kategoriler ve imzalar `data/menu.json`'dan render edilir
 - `masa.html?masa=N` — QR masa menüsü; Menü · Kartım · Yorum sekmeleri, arama, filtreler, alerjenler, sadakat kartı
+- `loyalty.html` — sunucusuz sadakat kartı (localStorage + günlük kod); bkz. "Sunucusuz kart"
 - `panel.html` — personel paneli; PIN girişi, 30 saniyede yenilenen damga QR'ı, ikram onayı, masa sayacı
 - `tools/qr.html` — A6 masa QR kartı (logo, masa no, "Menü için okut") ve Google yorum QR'ı üretici; eski `qr.html` buraya yönlendirir
 - `offline.html` — service worker çevrimdışı yedeği
@@ -83,6 +84,43 @@ Uçlar:
 | POST | `/card/recover` | Yedek koduyla kart kimliğini döndürür |
 | POST | `/scan` | `{ masa }` — günlük masa sayacı |
 | GET | `/panel/stats?days=7` | Bugün/bu hafta masa tablosu |
+
+## Sunucusuz kart (loyalty.html)
+
+Worker'a ihtiyaç duymayan, tamamen tarayıcıda çalışan basit sadakat kartı. 9 damga = 10. kahve ikram.
+
+- Kart cihazın `localStorage` alanında (`muse-local-loyalty-v1`) tutulur; ad, telefon veya e-posta istenmez.
+- Damga, her gün değişen 6 haneli kodla eklenir: `SHA-256("YYYY-AA-GG|" + loyaltySalt)` → 6 hane. Tarih Europe/Istanbul saatine göre hesaplanır.
+- Aynı cihaza günde en fazla bir damga eklenir. 5 hatalı denemede form 10 dakika kilitlenir.
+- 9 damga dolunca form "İkram onayı" moduna geçer; personel günün kodunu girince ikram kaydedilir ve kart sıfırlanır.
+- Personel günün kodunu şu komutla alır (varsayılan 7 gün, en çok 62):
+
+```powershell
+node scripts/daily-code.mjs 7
+```
+
+- Tuz `assets/js/config.js` → `loyaltySalt` alanındadır. Değiştirirseniz o günden itibaren kodlar değişir; mevcut damgalar korunur.
+
+### Güvenlik sınırları
+
+Bu kart **kolayca kandırılabilir**; düşük değerli bir ikram için uygundur:
+
+- `loyaltySalt` herkese açık `config.js` içindedir. Kaynağı okuyan biri herhangi bir günün kodunu hesaplayabilir.
+- Damga sayısı `localStorage`'da düz JSON olarak durur. Tarayıcı geliştirici araçlarıyla değiştirilebilir.
+- Hatalı deneme kilidi de yalnızca tarayıcıdadır; veriyi silmek kilidi kaldırır.
+- Tarayıcı verisi silinirse veya cihaz değişirse kart kaybolur; yedekleme yoktur.
+
+### Sunucuya taşıma önerisi
+
+Gerçek koruma için doğrulama sunucuda yapılmalıdır. Bu repoda bunun hazır bir örneği zaten var: `masa.html` → Kartım sekmesi, `worker/` altındaki Cloudflare Worker + Durable Objects ile çalışır (dönen QR, PIN'li personel paneli, sunucu tarafı sayaç ve hız sınırı). Önerilen yol:
+
+1. Yeni müşterileri `masa.html#kart`'a yönlendirin; `loyalty.html`'i yalnızca Worker kullanılamadığında yedek olarak tutun.
+2. Daha hafif bir Worker isteniyorsa Cloudflare Worker + KV ile:
+   - Tuz Worker'da gizli değişken (`wrangler secret put LOYALTY_SALT`) olarak tutulur; istemciye hiç gönderilmez.
+   - `POST /stamp { cardId, code }` kodu sunucuda doğrular ve damgayı KV'de `card:<id>` anahtarına yazar. Aynı gün ikinci damgayı reddeder.
+   - Hız sınırı KV'de `rl:<ip>:<gün>` anahtarıyla uygulanır.
+   - Not: KV yazmaları birkaç saniyede tutarlı hâle gelir. Aynı anda gelen damgalarda yarış durumu olabilir; bu yüzden mevcut çözüm Durable Objects kullanır.
+3. Geçiş sırasında `loyalty.html`, mevcut `localStorage` damgalarını bir defaya mahsus Worker'a aktaran bir buton alabilir. Personel onayıyla yapılmalıdır, çünkü yerel sayı güvenilir değildir.
 
 ## Ölçüm
 
