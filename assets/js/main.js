@@ -35,23 +35,50 @@
     }, 680);
   };
 
+  // Preloader'ı hemen kaldır ama hero animasyonları için is-loaded sınıfını ver.
+  const skipPreloader = () => {
+    if (preloaderDismissed) return;
+    preloaderDismissed = true;
+    body.classList.add("is-loaded");
+    documentElement.classList.add("is-loaded");
+    preloader?.remove();
+  };
+
   if (preloader) {
-    const startedAt = performance.now();
-    const minimumVisibleTime = prefersReducedMotion ? 0 : 850;
-
-    const finishLoading = () => {
-      const elapsed = performance.now() - startedAt;
-      window.setTimeout(dismissPreloader, Math.max(0, minimumVisibleTime - elapsed));
-    };
-
-    if (document.readyState === "complete") {
-      finishLoading();
-    } else {
-      window.addEventListener("load", finishLoading, { once: true });
+    let alreadyVisited = false;
+    try {
+      alreadyVisited = sessionStorage.getItem("muse-preloader-seen") === "1";
+    } catch (error) {
+      alreadyVisited = false;
     }
 
-    // Never hold the page hostage: fully gone in just over ~2 seconds.
-    window.setTimeout(dismissPreloader, 1450);
+    // Azaltılmış hareket veya aynı oturumdaki tekrar ziyaret: preloader görünmesin.
+    if (prefersReducedMotion || alreadyVisited) {
+      skipPreloader();
+    } else {
+      try {
+        sessionStorage.setItem("muse-preloader-seen", "1");
+      } catch (error) {
+        /* gizli mod: sorun değil */
+      }
+
+      const startedAt = performance.now();
+      const minimumVisibleTime = 300;
+
+      const finishLoading = () => {
+        const elapsed = performance.now() - startedAt;
+        window.setTimeout(dismissPreloader, Math.max(0, minimumVisibleTime - elapsed));
+      };
+
+      if (document.readyState === "complete") {
+        finishLoading();
+      } else {
+        window.addEventListener("load", finishLoading, { once: true });
+      }
+
+      // Bağlantı yavaşsa kullanıcıyı bekletme.
+      window.setTimeout(dismissPreloader, 900);
+    }
   } else {
     body.classList.add("is-loaded");
   }

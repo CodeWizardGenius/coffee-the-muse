@@ -93,3 +93,33 @@
   color: #2f5d34;
   font-weight: 700;
 }
+
+/* =========================================================
+   Aşama 1 — mobil okunabilirlik ve dokunma alanları
+   ========================================================= */
+@media (max-width: 760px) {
+  .loyalty-card__brand,
+  .loyalty-card__number,
+  .stamp {
+    font-size: 0.6875rem;
+  }
+
+  .loyalty-back,
+  .loyalty-form label,
+  .loyalty-form__hint,
+  .loyalty-form button,
+  .loyalty-card__foot,
+  #history-list li,
+  .card-history__empty,
+  .masa-fineprint {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .loyalty-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

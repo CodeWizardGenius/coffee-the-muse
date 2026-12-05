@@ -206,6 +206,18 @@ body.is-loaded .menu-page-hero__lead {
   backdrop-filter: blur(16px) saturate(1.1);
 }
 
+/* Aşama 1 — sabit durum şeridi görünürken kategori çubuğu şeridin hemen
+   altına yapışsın; şerit gizliyken header'ın altına dönsün. */
+body:has(.status-strip:not([hidden])) .menu-categories,
+body:has(.site-closed:not([hidden])) .menu-categories {
+  top: calc(var(--header-height) + var(--status-strip-height));
+}
+
+body:has(.status-strip:not([hidden])) .menu-category,
+body:has(.site-closed:not([hidden])) .menu-category {
+  scroll-margin-top: calc(var(--header-height) + var(--status-strip-height) + 90px);
+}
+
 .menu-categories__inner {
   display: flex;
   align-items: center;
@@ -937,4 +949,53 @@ body.is-loaded .menu-page-hero__lead {
   margin-top: 0.55rem;
   color: var(--ink-soft);
   font-size: 0.66rem;
+}
+
+/* =========================================================
+   Aşama 1 — mobil okunabilirlik ve dokunma alanları
+   ========================================================= */
+@media (max-width: 760px) {
+  /* Dekoratif büyük harfli etiketler en az 11px */
+  .breadcrumb,
+  .menu-page-hero__foot,
+  .menu-toolbar__label,
+  .menu-category__num,
+  .menu-item__badge,
+  .menu-item h3 span,
+  .signature-card__body > span,
+  .menu-card__signature,
+  .menu-card__soldout,
+  .menu-categories a {
+    font-size: 0.6875rem;
+  }
+
+  /* Okunması gereken metinler en az 12px */
+  .menu-item__price,
+  .menu-item__note,
+  .allergen-chip,
+  .allergen-filter,
+  .menu-filter-clear,
+  .menu-filter-status {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .breadcrumb a {
+    position: relative;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+
+  .allergen-filter,
+  .menu-filter-clear {
+    min-height: 44px;
+    padding-block: 0.6rem;
+  }
+
+  .menu-categories a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }

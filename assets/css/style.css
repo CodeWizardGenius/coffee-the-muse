@@ -26,6 +26,7 @@
   --gutter: clamp(1.25rem, 4.4vw, 5rem);
   --max-width: 1500px;
   --header-height: 88px;
+  --status-strip-height: 38px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -3504,7 +3505,8 @@ body.is-loaded .hero__line-inner {
   align-items: center;
   justify-content: center;
   gap: 0.4rem 0.8rem;
-  padding: 0.7rem 1rem;
+  min-height: var(--status-strip-height);
+  padding: 0.55rem 1rem;
   color: #fff;
   background: #7d2418;
   font-size: 0.75rem;
@@ -3541,6 +3543,7 @@ body.is-loaded .hero__line-inner {
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
+  min-height: var(--status-strip-height);
   padding: 0.55rem var(--gutter);
   color: var(--cream);
   background: var(--espresso-soft);
@@ -3933,4 +3936,100 @@ body.is-loaded .hero__line-inner {
 .masa-review-cta .review-cta {
   width: 100%;
   max-width: 24rem;
+}
+
+/* =========================================================
+   Aşama 1 — mobil okunabilirlik ve dokunma alanları
+   ========================================================= */
+
+/* Okunması gereken metinler mobilde en az 12px */
+@media (max-width: 760px) {
+  .status-strip,
+  .footer__bottom,
+  .footer__credit,
+  .footer__top-link,
+  .footer__days,
+  .text-link,
+  .visit__label,
+  .visit__status,
+  .visit__detail > a,
+  .visit__note,
+  .visit__hours-row,
+  .daily-note,
+  .daily-note__suggestion a,
+  .quick-bar__item,
+  .allergen-chip,
+  .btn,
+  .story__actions .btn,
+  .transcript summary,
+  .about__media figcaption,
+  .menu-card__desc,
+  .menu-card__price {
+    font-size: 0.75rem;
+  }
+
+  /* Dekoratif büyük harfli etiketler mobilde en az 11px */
+  .eyebrow,
+  .mini-label,
+  .hero__eyebrow,
+  .hero__video-retry,
+  .hero__counter,
+  .hero__counter-total,
+  .story__kicker,
+  .story__chapter,
+  .story__divider,
+  .daily-note__label,
+  .nav-link,
+  .menu-toggle__label,
+  .btn--header,
+  .footer-brand small,
+  .brand__text small,
+  .about__stat-label,
+  .gallery__caption,
+  .story__count .story__divider,
+  .story__count > span {
+    font-size: 0.6875rem;
+  }
+}
+
+/* Dokunma alanları: mobil ve dokunmatik cihazlarda en az 44px */
+@media (max-width: 760px), (pointer: coarse) {
+  .btn--header,
+  .menu-toggle,
+  .brand,
+  .review-page__brand,
+  .review-page__home,
+  .text-link,
+  .visit__detail > a,
+  .daily-note__suggestion a,
+  .footer__top-link,
+  .footer__col a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .text-link {
+    padding-bottom: 0;
+  }
+
+  .text-link::after {
+    bottom: 0.7rem;
+  }
+
+  .visit__detail > a::after {
+    bottom: 0.75rem;
+  }
+
+  .footer__col nav {
+    gap: 0.2rem;
+  }
+
+  .footer__col a::after {
+    bottom: 0.45rem;
+  }
+
+  .footer__col a .arrow {
+    font-size: 1em;
+  }
 }

@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v19";
+const VERSION = "muse-v20";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -82,20 +82,29 @@ self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
+// Yalnızca 200 OK yanıtları önbelleğe yazılabilir. 206 Partial Content
+// (video/range istekleri) ve opak yanıtlar Cache API tarafından reddedilir.
+const cacheable = (response) =>
+  Boolean(response) && response.status === 200 && !response.headers.has("Content-Range");
+
 const cacheFirst = async (request, cacheName) => {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) {
     fetch(request)
-      .then((response) => {
-        if (response && response.ok) cache.put(request, response.clone());
-      })
+      .then((response) => (cacheable(response) ? cache.put(request, response.clone()) : undefined))
       .catch(() => {});
     return cached;
   }
 
   const response = await fetch(request);
-  if (response && response.ok) cache.put(request, response.clone());
+  if (cacheable(response)) {
+    try {
+      await cache.put(request, response.clone());
+    } catch (error) {
+      /* önbelleğe yazılamazsa yanıtı yine de döndür */
+    }
+  }
   return response;
 };
 
@@ -103,7 +112,7 @@ const networkFirstData = async (request) => {
   const cache = await caches.open(DATA_CACHE);
   try {
     const response = await fetch(request, { cache: "no-store" });
-    if (response && response.ok) cache.put(request, response.clone());
+    if (cacheable(response)) await cache.put(request, response.clone());
     return response;
   } catch (error) {
     const cached = await cache.match(request);
@@ -120,7 +129,7 @@ const networkFirstPage = async (event) => {
   const request = event.request;
   const cache = await caches.open(CORE_CACHE);
   const network = fetch(request, { cache: "no-store" }).then(async (response) => {
-    if (response && response.ok) await cache.put(request, response.clone());
+    if (cacheable(response)) await cache.put(request, response.clone());
     return response;
   });
   // Zaman aşımıyla önbellekten yanıt verilse de ağ isteği tamamlanıp önbelleği tazelesin.
@@ -156,7 +165,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (/\.(?:css|js|webp|png|jpe?g|svg|woff2?|mp4)$/i.test(url.pathname)) {
+  // Video ve Range (206) istekleri doğrudan ağa gitsin, önbelleğe alınmasın.
+  if (request.headers.has("range") || url.pathname.endsWith(".mp4")) return;
+
+  if (/\.(?:css|js|webp|png|jpe?g|svg|woff2?)$/i.test(url.pathname)) {
     const cacheName = /\.(?:webp|png|jpe?g|svg)$/i.test(url.pathname) ? IMAGE_CACHE : CORE_CACHE;
     event.respondWith(cacheFirst(request, cacheName));
   }

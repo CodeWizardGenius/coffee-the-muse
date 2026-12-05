@@ -1335,3 +1335,53 @@
   background: var(--copper-light);
   border-color: var(--copper-light);
 }
+
+/* =========================================================
+   Aşama 1 — mobil okunabilirlik ve dokunma alanları
+   ========================================================= */
+@media (max-width: 760px) {
+  /* Dekoratif büyük harfli etiketler en az 11px */
+  .masa-eyebrow,
+  .masa-daily__label,
+  .masa-badge,
+  .masa-item__portion,
+  .masa-table,
+  .masa-brand__text small {
+    font-size: 0.6875rem;
+  }
+
+  /* Okunması gereken metinler en az 12px */
+  .masa-item__price,
+  .masa-item__price.is-ask,
+  .masa-item__note,
+  .masa-item__desc,
+  .masa-daily__body > p:not(.masa-daily__label),
+  .masa-filter,
+  .masa-link-button,
+  .masa-after__link,
+  .masa-after > div > p,
+  .masa-after p:not(.masa-eyebrow),
+  .masa-order-note,
+  .masa-install,
+  .masa-tab span,
+  .allergen-legend summary,
+  .allergen-legend p {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .masa-brand,
+  .masa-filter,
+  .masa-link-button,
+  .masa-after__link,
+  .masa-install,
+  .masa-tab {
+    min-height: 44px;
+  }
+
+  .masa-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+}
