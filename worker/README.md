@@ -328,6 +328,24 @@ Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih 
 
 `Authorization: Bearer <session>` gerekir. `rows` her masa/gün için `count` döner.
 
+### `GET /panel/events?days=7`
+
+`Authorization: Bearer <session>` gerekir. `days` 1–31 arasıdır (varsayılan 7). `rows` her gün/olay/masa için `count` döner; kişisel veri yoktur.
+
+```json
+{
+  "ok": true,
+  "today": "2026-12-06",
+  "days": 7,
+  "since": "2026-11-30",
+  "rows": [
+    { "day": "2026-12-06", "event": "menu_hero", "masa": 0, "count": 3 }
+  ]
+}
+```
+
+Personel paneli (`panel.html`) bu uçla "Etkileşimler" tablosunu doldurur.
+
 ## Notlar
 
 - Worker Free planında Durable Objects için SQLite sınıfları kullanılır (`new_sqlite_classes`).

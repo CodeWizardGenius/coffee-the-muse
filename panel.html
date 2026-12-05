@@ -131,6 +131,27 @@
         </div>
       </section>
 
+      <section class="panel-card panel-card--stats" aria-labelledby="events-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">ETKİLEŞİMLER</p>
+            <h2 id="events-title">Buton ve bağlantılar</h2>
+          </div>
+          <button class="panel-secondary" id="events-refresh" type="button">Yenile</button>
+        </div>
+        <p class="panel-card__lead" id="events-summary">Bugün ve bu hafta hangi butona basıldı. Kişisel veri toplanmaz.</p>
+        <div class="panel-table-wrap">
+          <table class="panel-table panel-table--events">
+            <thead>
+              <tr><th scope="col">Olay</th><th scope="col">Bugün</th><th scope="col">Bu hafta</th></tr>
+            </thead>
+            <tbody id="events-body">
+              <tr><td colspan="3">Yükleniyor…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <p class="panel-fineprint">Bu panel kasadaki tablet içindir. Oturumu kapatmadan tableti müşterilerin erişebileceği şekilde bırakmayın.</p>
     </section>
   </main>

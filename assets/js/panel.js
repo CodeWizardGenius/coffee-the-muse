@@ -13,6 +13,26 @@
   const SESSION_EXPIRES_KEY = "muse.staffExpiresAt";
   const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
 
+  const EVENT_LABELS = {
+    menu_hero: "Ana sayfa · Menü & Fiyatlar butonu",
+    menu_nav: "Üst/mobil/alt menü · Menü",
+    menu_chip: "Kategori çipi",
+    menu_card: "Öne çıkan ürün kartı",
+    menu_quickbar: "Hızlı çubuk · Menü",
+    menu_section: "Tüm menü ve fiyatlar linki",
+    search: "Menüde arama",
+    whatsapp: "WhatsApp",
+    call: "Arama",
+    directions: "Yol tarifi",
+    review: "Google yorum",
+    loyalty_register: "Sadakat kartı kaydı"
+  };
+  const MENU_EVENTS = ["menu_hero", "menu_nav", "menu_chip", "menu_card", "menu_quickbar", "menu_section"];
+
+  const escapeHtml = (value) =>
+    String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const eventLabel = (event) => EVENT_LABELS[event] || event;
+
   const state = {
     session: "",
     expiresAt: 0,
@@ -84,6 +104,7 @@
     $("#session-info").textContent = "Oturum açık";
     refreshToken();
     loadStats();
+    loadEvents();
     requestWakeLock();
   };
 
@@ -199,6 +220,7 @@
     $("#session-info").textContent = `Oturum açık · ~${remainingHours} saat`;
     refreshToken();
     loadStats();
+    loadEvents();
     requestWakeLock();
   };
 
@@ -388,7 +410,77 @@
     }
   };
 
+  const loadEvents = async () => {
+    const body = $("#events-body");
+    if (!body || !state.session) return;
+
+    try {
+      const { response, data } = await request("/panel/events?days=7");
+      if (!response.ok) {
+        body.innerHTML = '<tr><td colspan="3">Etkileşimler yüklenemedi.</td></tr>';
+        return;
+      }
+
+      const today = data.today;
+      const byEvent = new Map();
+      (data.rows || []).forEach((row) => {
+        const entry = byEvent.get(row.event) || { today: 0, week: 0 };
+        entry.week += Number(row.count) || 0;
+        if (row.day === today) entry.today += Number(row.count) || 0;
+        byEvent.set(row.event, entry);
+      });
+
+      if (!byEvent.size) {
+        body.innerHTML = '<tr><td colspan="3">Henüz etkileşim kaydedilmedi.</td></tr>';
+        $("#events-summary").textContent = "Bugün ve bu hafta hangi butona basıldı. Kişisel veri toplanmaz.";
+        return;
+      }
+
+      const totalToday = Array.from(byEvent.values()).reduce((sum, entry) => sum + entry.today, 0);
+      const totalWeek = Array.from(byEvent.values()).reduce((sum, entry) => sum + entry.week, 0);
+      $("#events-summary").textContent = `Bugün ${totalToday} · Bu hafta ${totalWeek} etkileşim. Kişisel veri toplanmaz.`;
+
+      const menuTotals = MENU_EVENTS.reduce(
+        (acc, key) => {
+          const entry = byEvent.get(key);
+          if (entry) {
+            acc.today += entry.today;
+            acc.week += entry.week;
+          }
+          return acc;
+        },
+        { today: 0, week: 0 }
+      );
+
+      const rows = [];
+      MENU_EVENTS.forEach((key) => {
+        const entry = byEvent.get(key);
+        if (!entry) return;
+        rows.push(`<tr><th scope="row">${escapeHtml(eventLabel(key))}</th><td>${entry.today}</td><td>${entry.week}</td></tr>`);
+      });
+      if (menuTotals.today || menuTotals.week) {
+        rows.push(
+          `<tr class="panel-table__total"><th scope="row">Menüye giriş (toplam)</th><td>${menuTotals.today}</td><td>${menuTotals.week}</td></tr>`
+        );
+      }
+
+      Array.from(byEvent.keys())
+        .filter((key) => !MENU_EVENTS.includes(key))
+        .sort()
+        .forEach((key) => {
+          const entry = byEvent.get(key);
+          rows.push(`<tr><th scope="row">${escapeHtml(eventLabel(key))}</th><td>${entry.today}</td><td>${entry.week}</td></tr>`);
+        });
+
+      body.innerHTML = rows.join("");
+    } catch (error) {
+      body.innerHTML = '<tr><td colspan="3">Etkileşimler yüklenemedi.</td></tr>';
+      console.warn("[Muse panel] events:", error);
+    }
+  };
+
   $("#stats-refresh")?.addEventListener("click", loadStats);
+  $("#events-refresh")?.addEventListener("click", loadEvents);
 
   async function requestWakeLock() {
     if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;

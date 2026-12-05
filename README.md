@@ -83,7 +83,9 @@ Uçlar:
 | POST | `/card/register` | Yedek kodunu karta bağlar |
 | POST | `/card/recover` | Yedek koduyla kart kimliğini döndürür |
 | POST | `/scan` | `{ masa }` — günlük masa sayacı |
+| POST | `/event` | `{ event, masa? }` — çerezsiz olay sayacı |
 | GET | `/panel/stats?days=7` | Bugün/bu hafta masa tablosu |
+| GET | `/panel/events?days=7` | Olay bazında bugün/bu hafta |
 
 ## Sunucusuz kart (loyalty.html)
 

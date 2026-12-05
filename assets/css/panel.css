@@ -440,6 +440,21 @@
   border-bottom: 0;
 }
 
+/* Etkileşim tablosu: satır başlıkları okunur metin */
+.panel-table--events th[scope="row"] {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.panel-table__total th[scope="row"],
+.panel-table__total td {
+  color: var(--ink);
+  font-weight: 800;
+}
+
 .panel-page .muse-toast {
   bottom: 1rem;
 }

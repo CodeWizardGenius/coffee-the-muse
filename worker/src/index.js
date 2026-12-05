@@ -102,6 +102,7 @@ export default {
             "/panel/login",
             "/panel/token",
             "/panel/stats",
+            "/panel/events",
             "/stamp",
             "/redeem",
             "/card/:id",
@@ -189,6 +190,22 @@ export default {
         const { data, status } = await parseDoResponse(statsResponse);
 
         if (status !== 200) return fail("stats_unavailable", 502, headers);
+
+        return respond({ ok: true, today, days, since, rows: data.rows || [] }, 200, headers);
+      }
+
+      if (request.method === "GET" && url.pathname === "/panel/events") {
+        const staff = await readStaff(request, env);
+        if (!staff) return fail("unauthorized", 401, headers);
+
+        const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 7, 1), 31);
+        const today = dayKey(new Date(), env.TIME_ZONE || "Europe/Istanbul");
+        const since = addDays(today, -(days - 1));
+        const stats = env.STATS.get(env.STATS.idFromName("masa"));
+        const statsResponse = await stats.fetch(`https://stats/events?since=${encodeURIComponent(since)}`);
+        const { data, status } = await parseDoResponse(statsResponse);
+
+        if (status !== 200) return fail("events_unavailable", 502, headers);
 
         return respond({ ok: true, today, days, since, rows: data.rows || [] }, 200, headers);
       }
