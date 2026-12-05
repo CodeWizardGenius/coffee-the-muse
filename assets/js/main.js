@@ -468,7 +468,9 @@
      Section navigation state
      ------------------------------------------------------- */
   const navLinks = $$(".desktop-nav .nav-link");
-  const navSections = ["top", "menu", "hakkimizda", "galeri", "ziyaret"]
+  // "menu" burada yok: Menü artık ayrı sayfa, "Menüden seçmeler" bölümünde
+  // hiçbir üst menü linki aktif olmasın (Ana Sayfa aktif kalır).
+  const navSections = ["top", "hakkimizda", "galeri", "ziyaret"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 

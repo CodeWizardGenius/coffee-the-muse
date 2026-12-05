@@ -34,20 +34,21 @@
     });
   };
 
+  // Not: Bu liste worker/src/index.js'teki /event izin listesiyle aynı kalmalı.
+  // Olay adları yalnızca küçük harf ve alt çizgi içerir (durable.js regex'i).
   const ALLOWED_EVENTS = new Set([
     "search",
     "whatsapp",
     "call",
     "directions",
     "review",
-    "menu",
-    "menu-hero",
-    "menu-nav",
-    "menu-chip",
-    "menu-card",
-    "menu-quickbar",
-    "loyalty_register",
-    "masa"
+    "menu_hero",
+    "menu_nav",
+    "menu_chip",
+    "menu_card",
+    "menu_quickbar",
+    "menu_section",
+    "loyalty_register"
   ]);
 
   const track = (event, details = {}) => {
@@ -77,7 +78,7 @@
       else if (link.matches("[data-site-review]")) track("review");
     }
 
-    // Menü gibi özel olarak işaretlenmiş butonlar (data-track="menu").
+    // Menü gibi özel olarak işaretlenmiş butonlar (data-track="menu_*").
     const tracked = event.target.closest("[data-track]");
     if (tracked) {
       const name = tracked.getAttribute("data-track");

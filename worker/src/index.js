@@ -321,7 +321,21 @@ export default {
 
       /* ---------------- Çerezsiz olay sayaçları ---------------- */
       if (request.method === "POST" && url.pathname === "/event") {
-        const allowlist = new Set(["search", "whatsapp", "call", "directions", "review", "loyalty_register"]);
+        // Not: Bu liste assets/js/analytics.js ALLOWED_EVENTS ile aynı kalmalı.
+        const allowlist = new Set([
+          "search",
+          "whatsapp",
+          "call",
+          "directions",
+          "review",
+          "menu_hero",
+          "menu_nav",
+          "menu_chip",
+          "menu_card",
+          "menu_quickbar",
+          "menu_section",
+          "loyalty_register"
+        ]);
         let body;
         try {
           body = await readJson(request);

@@ -142,7 +142,7 @@
             : ""
         ].join("");
 
-        return `<a class="menu-card-link" href="menu.html#item-${escapeHtml(item.id)}" data-track="menu-card">
+        return `<a class="menu-card-link" href="menu.html#item-${escapeHtml(item.id)}" data-track="menu_card">
           <article class="menu-card${item.available === false ? " is-soldout" : ""}">
             <div class="menu-card__media">
               <img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
@@ -171,7 +171,7 @@
     container.innerHTML = categories
       .map(
         (category) =>
-          `<a class="menu-chip" href="menu.html#${escapeHtml(category.id)}" data-track="menu-chip">${escapeHtml(category.short || category.name)}</a>`
+          `<a class="menu-chip" href="menu.html#${escapeHtml(category.id)}" data-track="menu_chip">${escapeHtml(category.short || category.name)}</a>`
       )
       .join("");
     container.hidden = false;
@@ -307,12 +307,29 @@
   };
 
   // #item-… veya #<kategori> hedefine iner; hedef ürünü kısa süre vurgular.
+  // Yükleme yavaşsa (network-first menü) kullanıcı kaydırmaya başlayabilir;
+  // bu durumda hedefe geri zıplatmayız.
+  let hasLanded = false;
+  let landedScrollY = 0;
+  let userInteracted = false;
+  ["wheel", "touchmove", "keydown"].forEach((type) => {
+    window.addEventListener(type, () => { userInteracted = true; }, { passive: true });
+  });
+
   const landOnHash = () => {
     if (!document.querySelector("[data-menu-full]")) return;
     const hash = decodeURIComponent(window.location.hash.slice(1));
     const target = hash ? document.getElementById(hash) : null;
     if (!target) return;
+
+    // Kullanıcı hedefe inmeden kaydırdıysa geri zıplatma.
+    if (userInteracted || (hasLanded && Math.abs(window.scrollY - landedScrollY) > 200)) return;
+
+    // scroll-margin-top yapışkan başlık/çubuğu hesaba katar.
     target.scrollIntoView({ block: "start" });
+    hasLanded = true;
+    landedScrollY = window.scrollY;
+
     if (target.classList.contains("menu-item")) {
       target.classList.add("is-target");
       window.setTimeout(() => target.classList.remove("is-target"), 2200);

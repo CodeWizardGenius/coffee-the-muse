@@ -314,7 +314,9 @@ Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih 
 
 ### `POST /event`
 
-Çerezsiz olay sayacı. İzinli olaylar: `search`, `whatsapp`, `call`, `directions`, `review`, `loyalty_register`.
+Çerezsiz olay sayacı. İzinli olaylar: `search`, `whatsapp`, `call`, `directions`, `review`, `menu_hero`, `menu_nav`, `menu_chip`, `menu_card`, `menu_quickbar`, `menu_section`, `loyalty_register`.
+
+> Olay adları yalnızca küçük harf ve alt çizgi içerebilir (`durable.js` doğrulaması). Bu liste, `assets/js/analytics.js` içindeki `ALLOWED_EVENTS` ile aynı tutulmalıdır. Yeni bir olay eklerken **iki listeyi birlikte** güncelleyip Worker'ı yeniden deploy edin.
 
 ```json
 { "event": "whatsapp", "masa": 7 }
