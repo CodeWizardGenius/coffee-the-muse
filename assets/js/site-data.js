@@ -18,6 +18,9 @@
   const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
   const state = { site: null, promise: null };
+  // Alt klasördeki sayfalarda da (tools/qr.html) doğru dosyayı okumak için
+  // yol bu betiğin konumuna göre çözülür: assets/js/ → ../../data/site.json
+  const SITE_JSON = new URL("../../data/site.json", document.currentScript?.src || window.location.href).href;
 
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
@@ -150,7 +153,7 @@
   const load = () => {
     if (state.promise) return state.promise;
 
-    state.promise = fetch("data/site.json", { cache: "no-store" })
+    state.promise = fetch(SITE_JSON, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("site.json yüklenemedi");
         return response.json();
@@ -167,13 +170,32 @@
     return state.promise;
   };
 
+  // QR kartlarından gelen ?masa=N (1–99); geçersizse null.
+  const tableNumber = () => {
+    const value = Number(new URLSearchParams(window.location.search).get("masa"));
+    return Number.isInteger(value) && value >= 1 && value <= 99 ? value : null;
+  };
+
   const render = (site) => {
+    const masaForBanner = tableNumber();
+    const tableNodes = $$("[data-site-table]");
+    if (masaForBanner && tableNodes.length && !document.title.startsWith("Masa ")) {
+      document.title = `Masa ${masaForBanner} · ${document.title}`;
+    }
+    tableNodes.forEach((node) => {
+      node.hidden = !masaForBanner;
+      const label = node.querySelector("[data-site-table-number]");
+      if (label && masaForBanner) label.textContent = String(masaForBanner);
+    });
+
     const hoursText = formatHours(site);
     const status = statusFor(site);
     const phone = String(site.phone || "").trim();
     const whatsapp = String(site.whatsapp || "").replace(/\D/g, "");
     const digits = phone.replace(/[^\d+]/g, "");
-    const feedbackText = "Merhaba, Coffee The Muse ziyaretimle ilgili geri bildirimim: ";
+    const masa = tableNumber();
+    const masaSuffix = masa ? ` (Masa ${masa})` : "";
+    const feedbackText = `Merhaba, Coffee The Muse ziyaretimle ilgili geri bildirimim${masaSuffix}: `;
 
     $$("[data-site-name]").forEach((node) => {
       node.textContent = site.name || "";
@@ -241,7 +263,8 @@
         return;
       }
       node.hidden = false;
-      const message = node.dataset.siteWaMessage;
+      const base = node.dataset.siteWaMessage;
+      const message = base ? `${base.replace(/[.!]?\s*$/, "")}${masaSuffix}` : "";
       node.href = `https://wa.me/${whatsapp}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
     });
 

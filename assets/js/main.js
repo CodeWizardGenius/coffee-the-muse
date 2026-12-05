@@ -591,26 +591,36 @@
   /* -------------------------------------------------------
      Menu page category navigation active state
      ------------------------------------------------------- */
-  const categoryLinks = $$("[data-category-link]");
-
-  if (categoryLinks.length && "IntersectionObserver" in window) {
-    const categories = categoryLinks
-      .map((link) => document.querySelector(link.getAttribute("href")))
-      .filter(Boolean);
+  // Menü JSON'dan yeniden çizildiğinde linkler ve bölümler değişir; her seferinde yeniden bağlanır.
+  if (document.querySelector("[data-category-link]") && "IntersectionObserver" in window) {
+    const setActive = (id) => {
+      $$("[data-category-link]").forEach((link) => {
+        const active = link.getAttribute("href") === `#${id}`;
+        link.classList.toggle("is-active", active);
+        if (active) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    };
 
     const categoryObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          categoryLinks.forEach((link) => {
-            link.classList.toggle("is-active", link.getAttribute("href") === `#${entry.target.id}`);
-          });
+          if (entry.isIntersecting) setActive(entry.target.id);
         });
       },
       { rootMargin: "-30% 0px -55% 0px", threshold: 0 }
     );
 
-    categories.forEach((category) => categoryObserver.observe(category));
+    const observeCategories = () => {
+      categoryObserver.disconnect();
+      $$("[data-category-link]")
+        .map((link) => document.getElementById(link.getAttribute("href").slice(1)))
+        .filter(Boolean)
+        .forEach((category) => categoryObserver.observe(category));
+    };
+
+    observeCategories();
+    document.addEventListener("muse:menu-ready", observeCategories);
   }
 
   /* -------------------------------------------------------

@@ -32,14 +32,22 @@
     return url.href;
   };
 
+  const LOGO = `<svg class="qr-card__logo" viewBox="0 0 80 80" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".28"/>
+      <circle cx="40" cy="40" r="33.5" stroke="#C08552" stroke-opacity=".8" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 5.5"/>
+      <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.8"/>
+    </svg>`;
+
   const makeCard = (masa, base) => {
     const card = document.createElement("article");
     card.className = "qr-card";
     card.innerHTML = `
-      <div class="qr-card__brand"><small>COFFEE</small><strong>The Muse</strong></div>
+      <div class="qr-card__brand">${LOGO}<small>COFFEE</small><strong>The Muse</strong></div>
       <p class="qr-card__table">Masa <span>${masa}</span></p>
       <div class="qr-card__code" data-qr></div>
-      <p class="qr-card__hint"><strong>Menü için okutun</strong>Kameranızı karekoda tutun</p>
+      <p class="qr-card__hint"><strong>Menü için okut</strong>Kameranızı karekoda tutun</p>
       <p class="qr-card__foot">Muratlı · Tekirdağ</p>
     `;
 
@@ -73,7 +81,7 @@
     const card = document.createElement("article");
     card.className = "qr-card qr-card--review";
     card.innerHTML = `
-      <div class="qr-card__brand"><small>COFFEE</small><strong>The Muse</strong></div>
+      <div class="qr-card__brand">${LOGO}<small>COFFEE</small><strong>The Muse</strong></div>
       <p class="qr-card__table">Deneyiminizi<br>paylaşın</p>
       <div class="qr-card__code" data-qr></div>
       <p class="qr-card__hint"><strong>Google'da yorum yazın</strong>Görüşünüz bizim için değerli</p>
@@ -174,7 +182,7 @@
   };
 
   const setup = () => {
-    const base = new URL("masa.html", config.siteUrl || window.location.href);
+    const base = new URL("masa.html", config.siteUrl || new URL("../", window.location.href));
     const baseInput = $("#base-url");
     if (baseInput) baseInput.value = base.href;
 

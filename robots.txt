@@ -4,6 +4,7 @@ Allow: /
 # Personel, basım ve yardımcı araçlar indekslenmemeli.
 Disallow: /panel.html
 Disallow: /qr.html
+Disallow: /tools/
 Disallow: /offline.html
 Disallow: /worker/
 Disallow: /scripts/

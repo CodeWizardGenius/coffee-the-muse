@@ -27,7 +27,7 @@ Ardından `http://localhost:4173` adresini açın.
 - `menu.html` — tam menü; kategoriler ve imzalar `data/menu.json`'dan render edilir
 - `masa.html?masa=N` — QR masa menüsü; Menü · Kartım · Yorum sekmeleri, arama, filtreler, alerjenler, sadakat kartı
 - `panel.html` — personel paneli; PIN girişi, 30 saniyede yenilenen damga QR'ı, ikram onayı, masa sayacı
-- `qr.html` — A6 masa QR kartı ve Google yorum QR'ı üretici
+- `tools/qr.html` — A6 masa QR kartı (logo, masa no, "Menü için okut") ve Google yorum QR'ı üretici; eski `qr.html` buraya yönlendirir
 - `offline.html` — service worker çevrimdışı yedeği
 - `404.html` — GitHub Pages özel hata sayfası
 
@@ -50,7 +50,8 @@ Tek menü kaynağı `data/menu.json`:
 
 - `manifest.webmanifest`: ad “The Muse”, `start_url` ve `scope` → `./` (GitHub Pages alt yolu için mutlak `/` yok)
 - İkonlar: `assets/icons/icon-192.png`, `icon-512.png` (any), `maskable-512.png` (maskable), `apple-touch-icon.png` (180), `favicon-32.png`; SVG kaynak dosyaları build dışı referans olarak kalır
-- `sw.js` kökte: HTML/CSS/görseller cache-first, `data/*.json` network-first; çevrimdışıyken son menü görünür
+- `sw.js` kökte: HTML sayfaları ve `data/*.json` network-first (3,5 sn içinde yanıt yoksa veya çevrimdışıysa önbellek), CSS/JS/görseller cache-first; yollar göreli olduğu için `/coffee-the-muse/` alt dizininde çalışır
+- `menu.html?masa=N` hero'da masa rozeti gösterir; WhatsApp mesajlarına "(Masa N)" eklenir
 - Chromium tabanlı tarayıcılarda `beforeinstallprompt` ile “Ana ekrana ekle”
 - iOS Safari'de buton gizlenir; bir kez “Paylaş → Ana Ekrana Ekle” ipucu gösterilir
 - `display-mode: standalone` ise kurulum UI'ı hiç gösterilmez
@@ -94,7 +95,7 @@ Uçlar:
 - `index.html` içinde `CafeOrCoffeeShop` JSON-LD; bilinmeyen alanlar TODO yorumuyla işaretli
 - `sitemap.xml`, `robots.txt`, sayfa başına canonical/title/description
 - `masa.html` sorgu parametreli kopya olduğu için `noindex, follow`; asıl indekslenen menü `menu.html`
-- `panel.html`, `qr.html`, `worker/` indeks dışı
+- `panel.html`, `tools/`, `worker/` indeks dışı
 - Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.
 
 ## Doldurulacak / güncellenecek bilgiler
@@ -150,7 +151,7 @@ Uçlar:
 
 ### QR sayfası
 
-1. `qr.html` → masa sayısı 8, başlangıç 1 → 8 kart + yorum kartı.
+1. `tools/qr.html` → masa sayısı 8, başlangıç 1 → 8 kart + yorum kartı.
 2. Yazdırma önizlemesi A6, sayfa başına bir kart, taşma yok.
 3. Telefonla okut → `masa.html?masa=N`.
 4. İnternet kapalıyken de QR üretilir (yerel kütüphane).

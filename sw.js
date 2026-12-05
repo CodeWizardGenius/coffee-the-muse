@@ -1,11 +1,12 @@
 /* =========================================================
    Coffee The Muse — service worker
-   HTML/CSS/görseller: cache-first (arka planda güncelleme)
-   data/*.json: network-first (çevrimdışıysa son menü)
+   HTML sayfaları + data/*.json: network-first (çevrimdışıysa önbellek)
+   CSS/JS/görseller: cache-first (arka planda güncelleme)
+   Tüm yollar göreli: /coffee-the-muse/ alt dizininde de çalışır.
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v16";
+const VERSION = "muse-v17";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -51,7 +52,11 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CORE_CACHE).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CORE_CACHE)
+      // cache: "reload" → tarayıcının HTTP önbelleğindeki eski kopyalar yeni sürüme taşınmaz.
+      .then((cache) => cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -104,29 +109,29 @@ const networkFirstData = async (request) => {
   }
 };
 
-const staleWhileRevalidate = async (event) => {
+// Sayfalar: önce ağ. Yavaş bağlantıda kullanıcıyı bekletmemek için
+// NAV_TIMEOUT sonunda önbellekteki kopya gösterilir; ağ yanıtı yine önbelleğe yazılır.
+const NAV_TIMEOUT = 3500;
+
+const networkFirstPage = async (event) => {
   const request = event.request;
   const cache = await caches.open(CORE_CACHE);
-  const cached = await cache.match(request, { ignoreSearch: true });
+  const network = fetch(request, { cache: "no-store" }).then(async (response) => {
+    if (response && response.ok) await cache.put(request, response.clone());
+    return response;
+  });
+  // Zaman aşımıyla önbellekten yanıt verilse de ağ isteği tamamlanıp önbelleği tazelesin.
+  event.waitUntil(network.catch(() => {}));
 
-  if (cached) {
-    const update = fetch(request, { cache: "no-store" })
-      .then((response) => {
-        if (response && response.ok) return cache.put(request, response.clone());
-      })
-      .catch(() => {});
-    event.waitUntil(update);
-    return cached;
-  }
+  const timeout = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT));
+  const fromCache = () => cache.match(request, { ignoreSearch: true });
 
   try {
-    const response = await fetch(request, { cache: "no-store" });
-    if (response && response.ok && request.url.startsWith(self.location.origin)) {
-      cache.put(request, response.clone());
-    }
-    return response;
+    const first = await Promise.race([network, timeout.then(fromCache)]);
+    if (first) return first;
+    return await network;
   } catch (error) {
-    return (await cache.match("./offline.html")) || Response.error();
+    return (await fromCache()) || (await cache.match("./offline.html")) || Response.error();
   }
 };
 
@@ -139,7 +144,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/worker/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(staleWhileRevalidate(event));
+    event.respondWith(networkFirstPage(event));
     return;
   }
 
