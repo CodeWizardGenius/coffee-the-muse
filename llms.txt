@@ -16,6 +16,13 @@ Coffee The Muse, Tekirdağ'ın Muratlı ilçesinde bulunan bir kahve dükkânıd
 - Ana sayfa: https://codewizardgenius.github.io/coffee-the-muse/
 - Menü: https://codewizardgenius.github.io/coffee-the-muse/menu.html
 
+## Menü kategorileri
+
+- Espresso Bar
+- Demleme Yöntemleri
+- Soğuk Kahveler
+- Tatlı & Fırın
+
 ## Notlar
 
 - Fiyat bilgisi sitede yayınlanmamaktadır; güncel fiyatlar için işletmeye danışın.

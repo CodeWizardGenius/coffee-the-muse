@@ -84,6 +84,13 @@ const latitude = Number(site.coordinates?.latitude);
 const longitude = Number(site.coordinates?.longitude);
 const phone = String(site.phone || "").trim();
 
+const directionsParams = new URLSearchParams({
+  api: "1",
+  destination: `${latitude},${longitude}`
+});
+if (site.placeId) directionsParams.set("destination_place_id", site.placeId);
+const directionsUrl = `https://www.google.com/maps/dir/?${directionsParams.toString()}`;
+
 const schema = {
   "@context": "https://schema.org",
   "@type": "CafeOrCoffeeShop",
@@ -149,6 +156,11 @@ for (const file of ["index.html", "menu.html"]) {
   let html = fs.readFileSync(file, "utf8");
   html = fillSiteFields(html, "address", addressText);
   html = fillSiteFields(html, "hours", escapeHtml(hoursText));
+  // Yol tarifi linkleri site.json koordinat + place_id'sinden üretilir.
+  html = html.replace(
+    /(<a[^>]*data-site-maps[^>]*?href=")[^"]*(")/g,
+    `$1${escapeHtml(directionsUrl)}$2`
+  );
 
   if (file === "index.html") {
     html = replace(html, "<!-- GEO-META:START -->", "<!-- GEO-META:END -->", `  ${geoMeta}`);

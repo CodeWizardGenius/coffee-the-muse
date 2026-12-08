@@ -45,12 +45,16 @@
   },
   "hoursSource": "İşletme teyidi (2026-12-09): her gün 10:00–00:00. Google İşletme Profili'ndeki 09:00 kaydı düzeltilmeli.",
   "instagram": "https://www.instagram.com/coffeethemuse/",
+  "placeId": "ChIJe3Ecpj6TtBQRd9V6GrX38vc",
   "googleMapsUrl": "https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc",
   "googleReviewUrl": "https://search.google.com/local/writereview?placeid=ChIJe3Ecpj6TtBQRd9V6GrX38vc",
   "coordinates": {
     "latitude": 41.171321,
     "longitude": 27.4963077
   },
+  "rating": null,
+  "reviewCount": null,
+  "ratingUpdated": "",
   "timezone": "Europe/Istanbul",
   "closedToday": false,
   "closedDate": "",
@@ -58,6 +62,6 @@
   "_todo": [
     "Telefon numarası öğrenilince phone alanına yazılmalı.",
     "WhatsApp numarası öğrenilince whatsapp alanına ülke kodlu rakam olarak yazılmalı.",
-    "Saatler Google Maps kaydından alındı; işletme teyit etmeli."
+    "Google puanı ve yorum sayısı teyit edilince rating, reviewCount ve ratingUpdated alanları doldurulmalı."
   ]
 }

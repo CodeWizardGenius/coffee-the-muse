@@ -2293,6 +2293,31 @@ body.is-loaded .hero__line-inner {
   line-height: 1.55;
 }
 
+.visit__rating[hidden] {
+  display: none;
+}
+
+.visit__rating-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: rgba(243, 235, 221, 0.82);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.visit__rating-row strong {
+  color: var(--cream);
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 340;
+}
+
+.visit__rating-star {
+  color: var(--copper-light);
+  font-size: 0.9em;
+}
+
 .visit__hours-row {
   display: flex;
   justify-content: space-between;
@@ -3802,6 +3827,7 @@ body.is-loaded .hero__line-inner {
     z-index: 950;
     display: flex;
     align-items: stretch;
+    justify-content: center;
     padding: 0.28rem 0.35rem calc(0.28rem + env(safe-area-inset-bottom));
     background: rgba(20, 13, 10, 0.97);
     border-top: 1px solid rgba(243, 235, 221, 0.14);
@@ -3812,6 +3838,7 @@ body.is-loaded .hero__line-inner {
   .quick-bar__item {
     display: flex;
     flex: 1 1 0;
+    max-width: 190px;
     flex-direction: column;
     align-items: center;
     justify-content: center;

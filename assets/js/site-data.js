@@ -286,6 +286,35 @@
       node.href = site.googleReviewUrl;
     });
 
+    // Google puanı yalnızca teyitli veri geldiyse gösterilir; JSON-LD'ye
+    // aggregateRating eklenmez.
+    const ratingScore = Number(site.rating);
+    const reviewCount = Number(site.reviewCount);
+    const hasRating = site.rating !== null && site.rating !== "" && Number.isFinite(ratingScore) && ratingScore > 0;
+    const hasReviewCount = site.reviewCount !== null && site.reviewCount !== "" && Number.isFinite(reviewCount) && reviewCount > 0;
+    $$("[data-site-rating]").forEach((node) => {
+      if (!hasRating || !hasReviewCount) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+      const scoreNode = $("[data-site-rating-score]", node);
+      const countNode = $("[data-site-rating-count]", node);
+      const dateNode = $("[data-site-rating-date]", node);
+      if (scoreNode) {
+        scoreNode.textContent = new Intl.NumberFormat("tr-TR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        }).format(ratingScore);
+      }
+      if (countNode) countNode.textContent = new Intl.NumberFormat("tr-TR").format(Math.round(reviewCount));
+      if (dateNode) {
+        const updated = String(site.ratingUpdated || "").trim();
+        dateNode.hidden = !updated;
+        dateNode.textContent = updated ? `Son güncelleme: ${updated}` : "";
+      }
+    });
+
     const hasReview = Boolean(site.googleReviewUrl) || Boolean(whatsapp);
     $$("[data-site-review-block], .review-actions").forEach((node) => {
       node.hidden = !hasReview;
@@ -309,9 +338,11 @@
         return;
       }
       node.hidden = false;
-      // Tek adımda rota: adres/koordinat önceden doldurulur.
+      // Tek adımda rota; koordinat ve place_id site.json'dan üretilir.
+      const destinationParams = new URLSearchParams({ api: "1", destination: `${latitude},${longitude}` });
+      if (site.placeId) destinationParams.set("destination_place_id", site.placeId);
       node.href = hasCoordinates
-        ? `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
+        ? `https://www.google.com/maps/dir/?${destinationParams.toString()}`
         : site.googleMapsUrl;
     });
 
@@ -336,6 +367,19 @@
       node.hidden = false;
       node.textContent = `${latitude.toFixed(5)}° K enlem · ${longitude.toFixed(5)}° D boylam`;
     });
+
+    // Durum bandı / "bugün kapalı" şeridi gerçek yüksekliğini CSS'e taşı;
+    // böylece çok satırlı mesajlarda sabit üst öğeler kırpılmaz.
+    const updateStatusOffset = () => {
+      const offsetSource = $(".site-closed:not([hidden])") || $(".status-strip:not([hidden])");
+      // body üzerine yazılır: body:has(...) kuralı html'den gelen değeri gölgeler.
+      document.body.style.setProperty(
+        "--status-offset",
+        `${offsetSource ? offsetSource.offsetHeight : 0}px`
+      );
+    };
+    updateStatusOffset();
+    window.addEventListener("resize", updateStatusOffset, { passive: true });
 
     document.dispatchEvent(new CustomEvent("muse:site-ready", { detail: { site, status, hoursText } }));
   };
