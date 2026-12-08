@@ -263,8 +263,8 @@
         return;
       }
       node.hidden = false;
-      const base = node.dataset.siteWaMessage;
-      const message = base ? `${base.replace(/[.!]?\s*$/, "")}${masaSuffix}` : "";
+      const base = node.dataset.siteWaMessage || "Merhaba, Coffee The Muse hakkında bilgi almak istiyorum";
+      const message = `${base.replace(/[.!]?\s*$/, "")}${masaSuffix}`;
       node.href = `https://wa.me/${whatsapp}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
     });
 
