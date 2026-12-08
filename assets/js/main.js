@@ -22,6 +22,10 @@
   const preloader = $("#preloader");
   let preloaderDismissed = false;
 
+  const removePreloader = () => {
+    if (preloader?.isConnected) preloader.remove();
+  };
+
   const dismissPreloader = () => {
     if (preloaderDismissed) return;
     preloaderDismissed = true;
@@ -29,10 +33,11 @@
     body.classList.add("is-loaded");
     documentElement.classList.add("is-loaded");
     preloader?.classList.add("is-hidden");
+    preloader?.setAttribute("aria-hidden", "true");
 
-    window.setTimeout(() => {
-      if (preloader?.isConnected) preloader.remove();
-    }, 680);
+    // Soluk bir kalıntı bırakmadan DOM'dan tamamen kaldır.
+    preloader?.addEventListener("transitionend", removePreloader, { once: true });
+    window.setTimeout(removePreloader, 720);
   };
 
   // Preloader'ı hemen kaldır ama hero animasyonları için is-loaded sınıfını ver.
@@ -354,10 +359,12 @@
 
     const isSkipLink = link.classList.contains("skip-link");
     const stickySubnav = $(".menu-categories");
+    const statusStrip = $(".status-strip:not([hidden]), .site-closed:not([hidden])");
+    const statusOffset = statusStrip ? statusStrip.offsetHeight : 0;
     const headerOffset = header ? header.offsetHeight : 0;
     const stickyOffset = stickySubnav
-      ? headerOffset + stickySubnav.offsetHeight + 14
-      : 12;
+      ? headerOffset + statusOffset + stickySubnav.offsetHeight + 14
+      : headerOffset + statusOffset + 12;
 
     if (lenis && !isSkipLink) {
       lenis.scrollTo(target, {
@@ -574,35 +581,71 @@
   const lightboxImage = $("#lightbox-image");
   const lightboxCaption = $("#lightbox-caption");
   const lightboxClose = $("#lightbox-close");
+  const lightboxPrev = $("#lightbox-prev");
+  const lightboxNext = $("#lightbox-next");
   const galleryItems = $$(".gallery__item");
   const lightboxPlaceholder =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
+  let lightboxIndex = 0;
+  let lightboxTrigger = null;
+
+  const setLightboxImageSize = () => {
+    if (!lightboxImage) return;
+    const width = lightboxImage.naturalWidth;
+    const height = lightboxImage.naturalHeight;
+    if (!width || !height) return;
+    // width/height öznitelikleri yer tutucudaki 1×1 değerini ezer; fotoğraf
+    // gerçek boyutunda görünür ve maks. yükseklik CSS ile sınırlanır.
+    lightboxImage.setAttribute("width", String(width));
+    lightboxImage.setAttribute("height", String(height));
+  };
+
+  lightboxImage?.addEventListener("load", setLightboxImageSize);
+
+  const showLightboxItem = (index) => {
+    if (!lightboxImage || !galleryItems.length) return;
+    lightboxIndex = (index + galleryItems.length) % galleryItems.length;
+    const item = galleryItems[lightboxIndex];
+    const image = $("img", item);
+    const full = item.dataset.full || image?.currentSrc || image?.src || "";
+    const caption = item.dataset.caption || image?.alt || "";
+
+    if (!full) return;
+
+    lightboxImage.removeAttribute("width");
+    lightboxImage.removeAttribute("height");
+    lightboxImage.src = full;
+    lightboxImage.alt = image?.alt || caption;
+    if (lightboxImage.complete) setLightboxImageSize();
+    if (lightboxCaption) lightboxCaption.textContent = caption;
+
+    const position = `${lightboxIndex + 1}/${galleryItems.length}`;
+    lightboxPrev?.setAttribute("aria-label", `Önceki fotoğraf (${position})`);
+    lightboxNext?.setAttribute("aria-label", `Sonraki fotoğraf (${position})`);
+  };
+
+  const openLightbox = (index, trigger) => {
+    if (!lightbox) return;
+    lightboxTrigger = trigger || galleryItems[index] || null;
+    showLightboxItem(index);
+    body.classList.add("lightbox-open");
+    window.lenis?.stop();
+    lightbox.showModal();
+    lightboxClose?.focus({ preventScroll: true });
+  };
 
   const closeLightbox = () => {
     if (!lightbox?.open) return;
     lightbox.close();
   };
 
-  galleryItems.forEach((item) => {
-    item.addEventListener("click", () => {
-      if (!lightbox || !lightboxImage) return;
-
-      const image = $("img", item);
-      const full = item.dataset.full || image?.currentSrc || image?.src;
-      const caption = item.dataset.caption || "";
-
-      lightboxImage.src = full;
-      lightboxImage.alt = image?.alt || caption;
-      if (lightboxCaption) lightboxCaption.textContent = caption;
-
-      body.classList.add("lightbox-open");
-      window.lenis?.stop();
-      lightbox.showModal();
-      lightboxClose?.focus({ preventScroll: true });
-    });
+  galleryItems.forEach((item, index) => {
+    item.addEventListener("click", () => openLightbox(index, item));
   });
 
   lightboxClose?.addEventListener("click", closeLightbox);
+  lightboxPrev?.addEventListener("click", () => showLightboxItem(lightboxIndex - 1));
+  lightboxNext?.addEventListener("click", () => showLightboxItem(lightboxIndex + 1));
 
   lightbox?.addEventListener("click", (event) => {
     if (event.target === lightbox) closeLightbox();
@@ -614,6 +657,15 @@
     if (lightboxImage) {
       lightboxImage.src = lightboxPlaceholder;
       lightboxImage.alt = "";
+      lightboxImage.setAttribute("width", "1");
+      lightboxImage.setAttribute("height", "1");
+    }
+
+    // Odak, fotoğrafı açan galeri öğesine döner.
+    const target = lightboxTrigger;
+    lightboxTrigger = null;
+    if (target?.isConnected) {
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
     }
   });
 
@@ -653,12 +705,45 @@
   }
 
   /* -------------------------------------------------------
-     Keyboard convenience: close lightbox with Escape
+     Keyboard: lightbox gezinme, kapatma ve odak tuzağı
      ------------------------------------------------------- */
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && lightbox?.open) {
+    if (!lightbox?.open) return;
+
+    if (event.key === "Escape") {
       event.preventDefault();
       closeLightbox();
+      return;
+    }
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      showLightboxItem(lightboxIndex - 1);
+      return;
+    }
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      showLightboxItem(lightboxIndex + 1);
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    const focusable = [lightboxClose, lightboxPrev, lightboxNext].filter(
+      (element) => element && element.getClientRects().length > 0
+    );
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
 

@@ -27,6 +27,7 @@
   --max-width: 1500px;
   --header-height: 88px;
   --status-strip-height: 38px;
+  --status-offset: 0px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -764,6 +765,27 @@ a:focus-visible .arrow--up {
   transition: opacity 0.3s ease;
 }
 
+.header__phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: rgba(243, 235, 221, 0.78);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.header__phone:hover,
+.header__phone:focus-visible {
+  color: var(--cream);
+}
+
+.header__phone[hidden] {
+  display: none !important;
+}
+
 body.nav-open .header__actions {
   opacity: 0;
   pointer-events: none;
@@ -1127,6 +1149,22 @@ body.nav-open .menu-toggle__icon i:last-child {
   opacity: 0;
 }
 
+/* Hero'daki tek satır pratik bilgi: saatler site.json'dan gelir. */
+.hero__practice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: clamp(0.9rem, 2vh, 1.35rem);
+  color: rgba(243, 235, 221, 0.74);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  opacity: 0;
+}
+
 .hero__edition {
   display: flex;
   align-items: center;
@@ -1173,7 +1211,7 @@ body.nav-open .menu-toggle__icon i:last-child {
 }
 
 .hero__counter-total {
-  color: rgba(243, 235, 221, 0.45);
+  color: rgba(243, 235, 221, 0.62);
   font-family: var(--font-sans);
   font-size: 0.58rem;
   font-weight: 600;
@@ -1262,6 +1300,10 @@ body.is-loaded .hero__scroll {
 
 body.is-loaded .hero__actions {
   animation: heroFadeUp 0.95s var(--ease-out) 0.74s forwards;
+}
+
+body.is-loaded .hero__practice {
+  animation: heroFadeUp 0.95s var(--ease-out) 0.8s forwards;
 }
 
 body.is-loaded .hero__line-inner {
@@ -1453,7 +1495,7 @@ body.is-loaded .hero__line-inner {
 
 .story__count {
   position: absolute;
-  top: calc(var(--header-height) + 1.8rem);
+  top: calc(var(--header-height) + var(--status-offset) + 1.8rem);
   right: var(--gutter);
   display: flex;
   align-items: baseline;
@@ -1532,7 +1574,7 @@ body.is-loaded .hero__line-inner {
 
 .story__chapter {
   position: absolute;
-  top: calc(var(--header-height) + 2.1rem);
+  top: calc(var(--header-height) + var(--status-offset) + 2.1rem);
   left: var(--gutter);
   color: rgba(243, 235, 221, 0.48);
   font-size: 0.57rem;
@@ -1947,7 +1989,7 @@ body.is-loaded .hero__line-inner {
   gap: 1rem;
   margin-top: 0.95rem;
   padding-inline: 0.25rem;
-  color: rgba(243, 235, 221, 0.46);
+  color: rgba(243, 235, 221, 0.66);
   font-size: 0.52rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -2246,7 +2288,7 @@ body.is-loaded .hero__line-inner {
 .visit__note {
   display: block;
   margin-top: 0.45rem;
-  color: rgba(243, 235, 221, 0.46);
+  color: rgba(243, 235, 221, 0.64);
   font-size: 0.68rem;
   line-height: 1.55;
 }
@@ -2401,7 +2443,7 @@ body.is-loaded .hero__line-inner {
 
 .footer__top > p {
   max-width: 22rem;
-  color: rgba(243, 235, 221, 0.57);
+  color: rgba(243, 235, 221, 0.7);
   font-family: var(--font-serif);
   font-size: clamp(1rem, 1.35vw, 1.25rem);
   font-weight: 330;
@@ -2413,7 +2455,7 @@ body.is-loaded .hero__line-inner {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr 1.1fr;
   gap: 2.5rem;
-  padding-block: clamp(2.8rem, 5vw, 4.5rem);
+  padding-block: clamp(2rem, 3vw, 2.9rem);
 }
 
 .footer__col {
@@ -2512,7 +2554,7 @@ body.is-loaded .hero__line-inner {
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block: 1.5rem 2.5rem;
+  padding-block: 1.3rem 1.8rem;
   border-top: 1px solid var(--line-light);
   color: rgba(243, 235, 221, 0.62);
   font-size: 0.58rem;
@@ -2541,17 +2583,17 @@ body.is-loaded .hero__line-inner {
 .footer__wordmark {
   position: relative;
   z-index: 1;
-  margin-bottom: -0.17em;
+  margin-bottom: -0.12em;
   color: transparent;
   font-family: var(--font-serif);
-  font-size: clamp(6rem, 21vw, 21rem);
+  font-size: clamp(5rem, 16vw, 16rem);
   font-weight: 340;
   letter-spacing: -0.07em;
-  line-height: 0.74;
+  line-height: 0.8;
   text-align: center;
   white-space: nowrap;
   user-select: none;
-  -webkit-text-stroke: 1px rgba(243, 235, 221, 0.07);
+  -webkit-text-stroke: 1px rgba(243, 235, 221, 0.14);
   pointer-events: none;
 }
 
@@ -2589,6 +2631,7 @@ body.is-loaded .hero__line-inner {
 
 .lightbox__inner img {
   width: auto;
+  height: auto;
   max-width: 100%;
   max-height: 82vh;
   object-fit: contain;
@@ -2626,6 +2669,52 @@ body.is-loaded .hero__line-inner {
   background: rgba(243, 235, 221, 0.18);
 }
 
+.lightbox__nav {
+  position: fixed;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--cream);
+  background: rgba(243, 235, 221, 0.08);
+  border: 1px solid rgba(243, 235, 221, 0.24);
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.lightbox__nav:hover,
+.lightbox__nav:focus-visible {
+  background: rgba(243, 235, 221, 0.18);
+  border-color: rgba(243, 235, 221, 0.5);
+}
+
+.lightbox__nav--prev {
+  left: max(0.75rem, env(safe-area-inset-left));
+}
+
+.lightbox__nav--next {
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@media (max-width: 600px) {
+  .lightbox__nav {
+    width: 46px;
+    height: 46px;
+    font-size: 1.2rem;
+  }
+
+  .lightbox__close {
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+}
+
 @keyframes lightboxIn {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
@@ -2651,6 +2740,11 @@ body.is-loaded .hero__line-inner {
 
 @media (max-width: 1024px) {
   .desktop-nav {
+    display: none;
+  }
+
+  /* Telefon bağlantısı masaüstü header'ında; mobilde alt bar kullanılır. */
+  .header__phone {
     display: none;
   }
 
@@ -2863,11 +2957,11 @@ body.is-loaded .hero__line-inner {
   }
 
   .story__count {
-    top: calc(var(--header-height) + 1.2rem);
+    top: calc(var(--header-height) + var(--status-offset) + 1.2rem);
   }
 
   .story__chapter {
-    top: calc(var(--header-height) + 1.5rem);
+    top: calc(var(--header-height) + var(--status-offset) + 1.5rem);
     font-size: 0.52rem;
   }
 
@@ -3172,6 +3266,7 @@ body.is-loaded .hero__line-inner {
   .hero__eyebrow,
   .hero__lead,
   .hero__actions,
+  .hero__practice,
   .hero__edition,
   .hero__scroll {
     opacity: 1 !important;
@@ -3315,7 +3410,7 @@ body.is-loaded .hero__line-inner {
   justify-content: space-between;
   gap: 1rem;
   padding-top: 1.4rem;
-  color: rgba(243, 235, 221, 0.42);
+  color: rgba(243, 235, 221, 0.6);
   border-top: 1px solid var(--line-light);
   font-size: 0.53rem;
   font-weight: 700;
@@ -3536,7 +3631,7 @@ body.is-loaded .hero__line-inner {
 .visit__reviews > p {
   max-width: 28rem;
   margin-top: 0.55rem;
-  color: rgba(243, 235, 221, 0.58);
+  color: rgba(243, 235, 221, 0.7);
   font-size: 0.78rem;
   line-height: 1.7;
 }
@@ -3694,6 +3789,11 @@ body.is-loaded .hero__line-inner {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
 
+  /* Sabit alt bar hero'daki kaydırma göstergesini kapatmasın. */
+  .quick-bar-page .hero__scroll {
+    bottom: calc(62px + env(safe-area-inset-bottom) + 0.6rem);
+  }
+
   .quick-bar {
     position: fixed;
     right: 0;
@@ -3777,6 +3877,13 @@ body.is-loaded .hero__line-inner {
   z-index: 190;
 }
 
+/* Durum bandı görünürken sabit üst öğeler (hikâye sayacı, breadcrumb vb.)
+   bandın altında kalır; hiçbir içerik kırpılmaz. */
+body:has(.status-strip:not([hidden])),
+body:has(.site-closed:not([hidden])) {
+  --status-offset: var(--status-strip-height);
+}
+
 /* =========================================================
    Google yorum çağrısı (footer, masa menüsü, /yorum/)
    ========================================================= */
@@ -3797,8 +3904,8 @@ body.is-loaded .hero__line-inner {
   align-items: center;
   justify-content: space-between;
   gap: 1rem 2rem;
-  margin-top: clamp(2.4rem, 5vw, 3.4rem);
-  padding-top: clamp(1.6rem, 3vw, 2.2rem);
+  margin-top: clamp(1.4rem, 2.4vw, 2rem);
+  padding-top: clamp(1.2rem, 2vw, 1.6rem);
   border-top: 1px solid var(--line-light);
 }
 

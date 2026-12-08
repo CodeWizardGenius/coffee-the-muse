@@ -27,6 +27,7 @@
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" as="image" href="assets/img/1400/scene-cup.webp" imagesrcset="assets/img/800/scene-cup.webp 800w, assets/img/1400/scene-cup.webp 1400w" imagesizes="100vw" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
@@ -269,7 +270,8 @@
       </nav>
 
       <div class="header__actions">
-        <a class="btn btn--header" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">
+        <a class="header__phone" data-site-phone href="#" hidden></a>
+        <a class="btn btn--header" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">
           Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-overlay" aria-label="Menüyü aç">
@@ -323,7 +325,7 @@
   <main id="icerik">
     <section class="menu-page-hero" id="top" aria-labelledby="menu-page-title">
       <div class="menu-page-hero__media">
-        <img src="assets/img/1400/scene-cup.webp" srcset="assets/img/800/scene-cup.webp 800w, assets/img/1400/scene-cup.webp 1400w" sizes="100vw" alt="Fincana dökülen sütle hazırlanan latte art" fetchpriority="high" decoding="async">
+        <img src="assets/img/1400/scene-cup.webp" srcset="assets/img/800/scene-cup.webp 800w, assets/img/1400/scene-cup.webp 1400w" sizes="100vw" width="1400" height="784" alt="Fincana dökülen sütle hazırlanan latte art" fetchpriority="high" decoding="async">
         <div class="menu-page-hero__shade" aria-hidden="true"></div>
         <div class="menu-page-hero__grain" aria-hidden="true"></div>
       </div>
@@ -784,15 +786,15 @@
         <div class="signature-grid" data-menu-signatures aria-busy="false">
           <!-- MENU-SIGNATURES:START -->
           <article class="signature-card">
-            <div class="signature-card__media"><img src="assets/img/800/menu-flatwhite.webp" srcset="assets/img/800/menu-flatwhite.webp 800w, assets/img/1400/menu-flatwhite.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Flat White" loading="lazy" decoding="async"></div>
+            <div class="signature-card__media"><img src="assets/img/800/menu-flatwhite.webp" width="800" height="1200" srcset="assets/img/800/menu-flatwhite.webp 800w, assets/img/1400/menu-flatwhite.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Flat White" loading="lazy" decoding="async"></div>
             <div class="signature-card__body"><span>01</span><h3>Flat White</h3><p>İpeksi süt ve çift shot ile yumuşak, kadifemsi bir içim.</p></div>
           </article>
           <article class="signature-card">
-            <div class="signature-card__media"><img src="assets/img/800/menu-iced.webp" srcset="assets/img/800/menu-iced.webp 800w, assets/img/1400/menu-iced.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Iced Latte" loading="lazy" decoding="async"></div>
+            <div class="signature-card__media"><img src="assets/img/800/menu-iced.webp" width="800" height="534" srcset="assets/img/800/menu-iced.webp 800w, assets/img/1400/menu-iced.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Iced Latte" loading="lazy" decoding="async"></div>
             <div class="signature-card__body"><span>02</span><h3>Iced Latte</h3><p>Espresso, süt ve buz; sıcak günlerin klasiği.</p></div>
           </article>
           <article class="signature-card">
-            <div class="signature-card__media"><img src="assets/img/800/menu-cheesecake.webp" srcset="assets/img/800/menu-cheesecake.webp 800w, assets/img/1400/menu-cheesecake.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Cheesecake" loading="lazy" decoding="async"></div>
+            <div class="signature-card__media"><img src="assets/img/800/menu-cheesecake.webp" width="800" height="534" srcset="assets/img/800/menu-cheesecake.webp 800w, assets/img/1400/menu-cheesecake.webp 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="Cheesecake" loading="lazy" decoding="async"></div>
             <div class="signature-card__body"><span>03</span><h3>Cheesecake</h3><p>Frambuazlı, kremsi ve tam kıvamında.</p></div>
           </article>
 <!-- MENU-SIGNATURES:END -->
@@ -806,7 +808,7 @@
         <p class="eyebrow eyebrow--light"><span aria-hidden="true">03</span> Bir mola zamanı</p>
         <h2>Kahveniz hazır.<br><em>Sizi bekliyoruz.</em></h2>
         <div class="menu-cta__actions">
-          <a class="btn btn--light" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="btn btn--light" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
           <a class="btn btn--outline-light" href="index.html#ziyaret">Bize ulaşın <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -871,11 +873,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.8 3.8 9 6a1.5 1.5 0 0 1 0 2.1l-1.3 1.3a15.7 15.7 0 0 0 6.9 6.9l1.3-1.3A1.5 1.5 0 0 1 18 15l2.2 2.2a1.5 1.5 0 0 1 0 2.1l-1.4 1.4c-1 1-2.5 1.2-3.8.7C9.7 19.8 4.2 14.3 2.6 9c-.5-1.3-.3-2.8.7-3.8L4.7 3.8a1.5 1.5 0 0 1 2.1 0Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span>Ara</span>
     </a>
-    <a class="quick-bar__item" data-site-whatsapp data-site-wa-message="Merhaba, bilgi almak istiyorum" href="#" target="_blank" rel="noopener noreferrer" hidden>
+    <a class="quick-bar__item" data-site-whatsapp data-site-wa-message="Merhaba, Coffee The Muse hakkında bilgi almak istiyorum" href="#" target="_blank" rel="noopener noreferrer" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.6c.3-.5.5-.5.8-.5h.4c.2 0 .3.1.4.5l.5 1.2c.1.2 0 .4-.1.5l-.5.5c.5 1 1.3 1.8 2.3 2.3l.5-.5c.2-.1.3-.2.5-.1l1.2.5c.3.1.4.2.4.4v.4c0 .3 0 .5-.5.8-.5.3-1.1.4-1.8.2-2.4-.7-4.4-2.7-5.1-5.1-.2-.7-.1-1.3.2-1.8Z" fill="currentColor"/></svg>
       <span>WhatsApp</span>
     </a>
-    <a class="quick-bar__item" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">
+    <a class="quick-bar__item" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.5 6 5.5-2 6 2 5.5-2v14l-5.5 2-6-2-5.5 2V6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <span>Yol Tarifi</span>
     </a>

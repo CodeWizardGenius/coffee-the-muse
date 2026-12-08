@@ -133,7 +133,8 @@ Gerçek koruma için doğrulama sunucuda yapılmalıdır. Bu repoda bunun hazır
 ## SEO ve yorumlar
 
 - `index.html` içinde `CafeOrCoffeeShop` JSON-LD; bilinmeyen alanlar TODO yorumuyla işaretli
-- `sitemap.xml`, `robots.txt`, sayfa başına canonical/title/description
+- `sitemap.xml`, `robots.txt`, `llms.txt`, sayfa başına canonical/title/description
+- Not: GitHub Pages proje sitesi olduğu için `robots.txt` alan adı kökünde değil `/coffee-the-muse/robots.txt` altında yayınlanır; arama motorları kök `robots.txt` beklediğinden bu dosya tek başına garanti değildir.
 - `masa.html` sorgu parametreli kopya olduğu için `noindex, follow`; asıl indekslenen menü `menu.html`
 - `panel.html`, `tools/`, `worker/` indeks dışı
 - Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.

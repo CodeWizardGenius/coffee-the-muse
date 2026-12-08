@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    Coffee The Muse — service worker
    HTML sayfaları + data/*.json: network-first (çevrimdışıysa önbellek)
    CSS/JS/görseller: cache-first (arka planda güncelleme)
@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v24";
+const VERSION = "muse-v25";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;

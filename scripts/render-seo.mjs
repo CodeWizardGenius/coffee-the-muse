@@ -94,7 +94,6 @@ const schema = {
   url: siteUrl,
   image: `${siteUrl}assets/img/og-image.jpg`,
   logo: `${siteUrl}assets/logo-mark.svg`,
-  priceRange: "₺₺",
   servesCuisine: ["Kahve", "Tatlı"],
   address: {
     "@type": "PostalAddress",

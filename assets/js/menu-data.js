@@ -72,7 +72,17 @@
   const imageSet = (item, sizes) => {
     if (!item.image) return "";
     const large = item.imageLarge || item.image;
-    return `src="${escapeHtml(item.image)}" srcset="${escapeHtml(item.image)} 800w, ${escapeHtml(large)} 1400w" sizes="${sizes}"`;
+    // Orandaki görsel boyutu: CLS'yi önlemek için width/height öznitelikleri.
+    const dimensions = {
+      "menu-espresso": [800, 1200],
+      "menu-flatwhite": [800, 1200],
+      "menu-filter": [800, 534],
+      "menu-iced": [800, 534],
+      "menu-cheesecake": [800, 534],
+      "menu-croissant": [800, 640]
+    }[(item.image.split("/").pop() || "").replace(/\.webp$/i, "")];
+    const sizeAttributes = dimensions ? ` width="${dimensions[0]}" height="${dimensions[1]}"` : "";
+    return `src="${escapeHtml(item.image)}"${sizeAttributes} srcset="${escapeHtml(item.image)} 800w, ${escapeHtml(large)} 1400w" sizes="${sizes}"`;
   };
 
   const load = () => {

@@ -57,7 +57,6 @@
   "url": "https://codewizardgenius.github.io/coffee-the-muse/",
   "image": "https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg",
   "logo": "https://codewizardgenius.github.io/coffee-the-muse/assets/logo-mark.svg",
-  "priceRange": "₺₺",
   "servesCuisine": [
     "Kahve",
     "Tatlı"
@@ -167,7 +166,8 @@
       </nav>
 
       <div class="header__actions">
-        <a class="btn btn--header" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">
+        <a class="header__phone" data-site-phone href="#" hidden></a>
+        <a class="btn btn--header" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">
           Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-overlay" aria-label="Menüyü aç">
@@ -221,7 +221,7 @@
   <main id="icerik">
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero__media">
-        <img class="hero__poster" src="assets/img/hero-poster.webp" alt="Espresso fincanına ipeksi süt dökülüyor" fetchpriority="high" decoding="async">
+        <img class="hero__poster" src="assets/img/hero-poster.webp" width="1280" height="720" alt="Espresso fincanına ipeksi süt dökülüyor" fetchpriority="high" decoding="async">
         <video class="hero__video" id="hero-video" autoplay muted loop playsinline preload="none" poster="assets/img/hero-poster.webp" aria-hidden="true">
           <source data-src="assets/coffee-hero.mp4" type="video/mp4">
         </video>
@@ -232,7 +232,7 @@
       <div class="hero__inner container">
         <div class="hero__eyebrow">
           <span class="hero__eyebrow-dot" aria-hidden="true"></span>
-          Özenle demlenmiş <span aria-hidden="true">·</span> Muratlı’nın kahve durağı
+          <span>Muratlı’da kahve &amp; tatlı <span aria-hidden="true">·</span> Özenle demlenmiş</span>
         </div>
         <h1 class="hero__title" id="hero-title">
           <span class="hero__line"><span class="hero__line-inner" style="--i:0">Her fincanın</span></span>
@@ -240,9 +240,14 @@
         </h1>
         <p class="hero__lead">Çekirdekten fincana. Bir kahvenin hikâyesine eşlik edin.</p>
         <div class="hero__actions">
-          <a class="btn btn--light" href="menu.html" data-track="menu_hero">Menü &amp; Fiyatlar <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn btn--outline-light" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+          <a class="btn btn--light" href="menu.html" data-track="menu_hero">Menü <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--outline-light" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </div>
+        <p class="hero__practice">
+          <span data-site-hours>Her gün 10:00–00:00</span>
+          <span aria-hidden="true">·</span>
+          Muratlı merkez
+        </p>
         <div class="hero__edition">
           <span aria-hidden="true">MURATLI · TEKİRDAĞ</span>
           <span class="hero__edition-line" aria-hidden="true"></span>
@@ -280,7 +285,7 @@
         <div class="story__topline" aria-hidden="true"><span class="story__topline-fill"></span></div>
         <div class="story__scenes">
           <article class="story__scene is-active" data-scene="0" aria-hidden="false">
-            <img class="story__image" src="assets/img/1400/scene-bean.webp" srcset="assets/img/800/scene-bean.webp 800w, assets/img/1400/scene-bean.webp 1400w" sizes="100vw" alt="Yakın plan, kavrulmuş kahve çekirdekleri" loading="eager" decoding="async">
+            <img class="story__image" src="assets/img/1400/scene-bean.webp" width="1400" height="1068" srcset="assets/img/800/scene-bean.webp 800w, assets/img/1400/scene-bean.webp 1400w" sizes="100vw" alt="Yakın plan, kavrulmuş kahve çekirdekleri" loading="eager" decoding="async">
             <div class="story__overlay" aria-hidden="true"></div>
             <div class="story__content container">
               <p class="story__kicker"><span>01</span> Çekirdek</p>
@@ -290,7 +295,7 @@
           </article>
 
           <article class="story__scene" data-scene="1" aria-hidden="true" inert>
-            <img class="story__image" src="assets/img/1400/scene-roast.webp" srcset="assets/img/800/scene-roast.webp 800w, assets/img/1400/scene-roast.webp 1400w" sizes="100vw" alt="Kavurma makinesinde dönen kahve çekirdekleri" loading="lazy" decoding="async">
+            <img class="story__image" src="assets/img/1400/scene-roast.webp" width="1400" height="934" srcset="assets/img/800/scene-roast.webp 800w, assets/img/1400/scene-roast.webp 1400w" sizes="100vw" alt="Kavurma makinesinde dönen kahve çekirdekleri" loading="lazy" decoding="async">
             <div class="story__overlay" aria-hidden="true"></div>
             <div class="story__content container">
               <p class="story__kicker"><span>02</span> Kavurma</p>
@@ -300,7 +305,7 @@
           </article>
 
           <article class="story__scene" data-scene="2" aria-hidden="true" inert>
-            <img class="story__image" src="assets/img/1400/scene-brew.webp" srcset="assets/img/800/scene-brew.webp 800w, assets/img/1400/scene-brew.webp 1400w" sizes="100vw" alt="Pour-over yöntemiyle taze kahve demleniyor" loading="lazy" decoding="async">
+            <img class="story__image" src="assets/img/1400/scene-brew.webp" width="1400" height="926" srcset="assets/img/800/scene-brew.webp 800w, assets/img/1400/scene-brew.webp 1400w" sizes="100vw" alt="Pour-over yöntemiyle taze kahve demleniyor" loading="lazy" decoding="async">
             <div class="story__overlay" aria-hidden="true"></div>
             <div class="story__content container">
               <p class="story__kicker"><span>03</span> Demleme</p>
@@ -310,7 +315,7 @@
           </article>
 
           <article class="story__scene" data-scene="3" aria-hidden="true" inert>
-            <img class="story__image" src="assets/img/1400/scene-cup.webp" srcset="assets/img/800/scene-cup.webp 800w, assets/img/1400/scene-cup.webp 1400w" sizes="100vw" alt="Latte art için fincana süt dökülüyor" loading="lazy" decoding="async">
+            <img class="story__image" src="assets/img/1400/scene-cup.webp" width="1400" height="784" srcset="assets/img/800/scene-cup.webp 800w, assets/img/1400/scene-cup.webp 1400w" sizes="100vw" alt="Latte art için fincana süt dökülüyor" loading="lazy" decoding="async">
             <div class="story__overlay" aria-hidden="true"></div>
             <div class="story__content container">
               <p class="story__kicker"><span>04</span> Fincan</p>
@@ -320,7 +325,7 @@
           </article>
 
           <article class="story__scene story__scene--final" data-scene="4" aria-hidden="true" inert>
-            <img class="story__image" src="assets/img/1400/scene-muse.webp" srcset="assets/img/800/scene-muse.webp 800w, assets/img/1400/scene-muse.webp 1400w" sizes="100vw" alt="Sıcak ışıklarla aydınlanan Coffee The Muse iç mekânı" loading="lazy" decoding="async">
+            <img class="story__image" src="assets/img/1400/scene-muse.webp" width="1400" height="934" srcset="assets/img/800/scene-muse.webp 800w, assets/img/1400/scene-muse.webp 1400w" sizes="100vw" alt="Sıcak ışıklarla aydınlanan Coffee The Muse iç mekânı" loading="lazy" decoding="async">
             <div class="story__overlay" aria-hidden="true"></div>
             <div class="story__content container">
               <p class="story__kicker"><span>05</span> Muse</p>
@@ -328,7 +333,7 @@
               <p class="story__desc">Sıcak bir köşe, iyi bir kahve ve aklınızda yeni bir fikir. Muratlı’da sizi bekliyoruz.</p>
               <div class="story__actions">
                 <a class="btn btn--light" href="#menu">Menüyü keşfedin <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
-                <a class="btn btn--outline-light" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+                <a class="btn btn--outline-light" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">Yol tarifi <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
               </div>
             </div>
           </article>
@@ -400,7 +405,7 @@
         </noscript>
 
         <div class="section-foot" data-reveal>
-          <a class="text-link text-link--large" href="menu.html" data-track="menu_section">Tüm menü ve fiyatlar <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="text-link text-link--large" href="menu.html" data-track="menu_section">Tüm menü <span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -422,7 +427,7 @@
           </div>
           <figure class="about__media" data-reveal>
             <div class="about__image-wrap">
-              <img src="assets/img/800/about.webp" srcset="assets/img/800/about.webp 800w, assets/img/1400/about.webp 1400w" sizes="(min-width: 900px) 45vw, 90vw" alt="Coffee The Muse’un sıcak ve ferah iç mekânı" loading="lazy" decoding="async">
+              <img src="assets/img/800/about.webp" width="800" height="548" srcset="assets/img/800/about.webp 800w, assets/img/1400/about.webp 1400w" sizes="(min-width: 900px) 45vw, 90vw" alt="Coffee The Muse’un sıcak ve ferah iç mekânı" loading="lazy" decoding="async">
             </div>
             <figcaption><span>Muratlı, Tekirdağ</span><span data-site-coordinates></span></figcaption>
           </figure>
@@ -454,27 +459,27 @@
 
         <div class="gallery__grid" data-reveal>
           <button class="gallery__item gallery__item--hero" type="button" data-full="assets/img/1400/gallery-1.webp" data-caption="Sabahın ilk demlemesi" aria-label="Sabahın ilk demlemesi fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-1.webp" srcset="assets/img/800/gallery-1.webp 800w, assets/img/1400/gallery-1.webp 1400w" sizes="(min-width: 900px) 50vw, 100vw" alt="Barista pour-over kahve hazırlıyor" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-1.webp" width="800" height="534" srcset="assets/img/800/gallery-1.webp 800w, assets/img/1400/gallery-1.webp 1400w" sizes="(min-width: 900px) 50vw, 100vw" alt="Barista pour-over kahve hazırlıyor" loading="lazy" decoding="async">
             <span class="gallery__caption">Sabahın ilk demlemesi <span aria-hidden="true">+</span></span>
           </button>
           <button class="gallery__item" type="button" data-full="assets/img/1400/gallery-2.webp" data-caption="Işığın peşinde" aria-label="Işığın peşinde fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-2.webp" srcset="assets/img/800/gallery-2.webp 800w, assets/img/1400/gallery-2.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Cafe tabelası ve sıcak ışıklar" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-2.webp" width="800" height="528" srcset="assets/img/800/gallery-2.webp 800w, assets/img/1400/gallery-2.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Cafe tabelası ve sıcak ışıklar" loading="lazy" decoding="async">
             <span class="gallery__caption">Işığın peşinde <span aria-hidden="true">+</span></span>
           </button>
           <button class="gallery__item" type="button" data-full="assets/img/1400/gallery-3.webp" data-caption="İlk yudum" aria-label="İlk yudum fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-3.webp" srcset="assets/img/800/gallery-3.webp 800w, assets/img/1400/gallery-3.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Elde sıcak kahve fincanı" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-3.webp" width="800" height="1198" srcset="assets/img/800/gallery-3.webp 800w, assets/img/1400/gallery-3.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Elde sıcak kahve fincanı" loading="lazy" decoding="async">
             <span class="gallery__caption">İlk yudum <span aria-hidden="true">+</span></span>
           </button>
           <button class="gallery__item" type="button" data-full="assets/img/1400/gallery-4.webp" data-caption="Daireler" aria-label="Daireler fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-4.webp" srcset="assets/img/800/gallery-4.webp 800w, assets/img/1400/gallery-4.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Farklı kahve türlerinin kuş bakışı sunumu" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-4.webp" width="800" height="1200" srcset="assets/img/800/gallery-4.webp 800w, assets/img/1400/gallery-4.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Farklı kahve türlerinin kuş bakışı sunumu" loading="lazy" decoding="async">
             <span class="gallery__caption">Daireler <span aria-hidden="true">+</span></span>
           </button>
           <button class="gallery__item" type="button" data-full="assets/img/1400/gallery-5.webp" data-caption="Çekirdeğin hikâyesi" aria-label="Çekirdeğin hikâyesi fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-5.webp" srcset="assets/img/800/gallery-5.webp 800w, assets/img/1400/gallery-5.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Kahve çekirdekleri üzerinde latte art" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-5.webp" width="800" height="1200" srcset="assets/img/800/gallery-5.webp 800w, assets/img/1400/gallery-5.webp 1400w" sizes="(min-width: 900px) 25vw, 50vw" alt="Kahve çekirdekleri üzerinde latte art" loading="lazy" decoding="async">
             <span class="gallery__caption">Çekirdeğin hikâyesi <span aria-hidden="true">+</span></span>
           </button>
           <button class="gallery__item gallery__item--wide" type="button" data-full="assets/img/1400/gallery-6.webp" data-caption="Bizden bir kare" aria-label="Bizden bir kare fotoğrafını büyüt">
-            <img src="assets/img/800/gallery-6.webp" srcset="assets/img/800/gallery-6.webp 800w, assets/img/1400/gallery-6.webp 1400w" sizes="(min-width: 900px) 100vw, 100vw" alt="Coffee The Muse’da arkadaşlarla kahve molası" loading="lazy" decoding="async">
+            <img src="assets/img/800/gallery-6.webp" width="800" height="534" srcset="assets/img/800/gallery-6.webp 800w, assets/img/1400/gallery-6.webp 1400w" sizes="(min-width: 900px) 100vw, 100vw" alt="Coffee The Muse’da arkadaşlarla kahve molası" loading="lazy" decoding="async">
             <span class="gallery__caption">Bizden bir kare <span aria-hidden="true">+</span></span>
           </button>
         </div>
@@ -516,7 +521,7 @@
             </div>
 
             <div class="visit__actions">
-              <a class="btn btn--copper" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
+              <a class="btn btn--copper" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">Yol tarifi al <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
               <a class="btn btn--ghost-light" data-site-phone data-site-keep-label href="#" hidden>Hemen ara</a>
               <a class="btn btn--ghost-light" data-site-whatsapp href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
             </div>
@@ -609,11 +614,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.8 3.8 9 6a1.5 1.5 0 0 1 0 2.1l-1.3 1.3a15.7 15.7 0 0 0 6.9 6.9l1.3-1.3A1.5 1.5 0 0 1 18 15l2.2 2.2a1.5 1.5 0 0 1 0 2.1l-1.4 1.4c-1 1-2.5 1.2-3.8.7C9.7 19.8 4.2 14.3 2.6 9c-.5-1.3-.3-2.8.7-3.8L4.7 3.8a1.5 1.5 0 0 1 2.1 0Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span>Ara</span>
     </a>
-    <a class="quick-bar__item" data-site-whatsapp data-site-wa-message="Merhaba, bilgi almak istiyorum" href="#" target="_blank" rel="noopener noreferrer" hidden>
+    <a class="quick-bar__item" data-site-whatsapp data-site-wa-message="Merhaba, Coffee The Muse hakkında bilgi almak istiyorum" href="#" target="_blank" rel="noopener noreferrer" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.6c.3-.5.5-.5.8-.5h.4c.2 0 .3.1.4.5l.5 1.2c.1.2 0 .4-.1.5l-.5.5c.5 1 1.3 1.8 2.3 2.3l.5-.5c.2-.1.3-.2.5-.1l1.2.5c.3.1.4.2.4.4v.4c0 .3 0 .5-.5.8-.5.3-1.1.4-1.8.2-2.4-.7-4.4-2.7-5.1-5.1-.2-.7-.1-1.3.2-1.8Z" fill="currentColor"/></svg>
       <span>WhatsApp</span>
     </a>
-    <a class="quick-bar__item" data-site-maps href="https://www.google.com/maps/place/?q=place_id:ChIJe3Ecpj6TtBQRd9V6GrX38vc" target="_blank" rel="noopener noreferrer">
+    <a class="quick-bar__item" data-site-maps href="https://www.google.com/maps/dir/?api=1&amp;destination=41.171321%2C27.4963077" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.5 6 5.5-2 6 2 5.5-2v14l-5.5 2-6-2-5.5 2V6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <span>Yol Tarifi</span>
     </a>
@@ -621,8 +626,10 @@
 
   <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-caption">
     <button class="lightbox__close" id="lightbox-close" type="button" aria-label="Fotoğrafı kapat"><span aria-hidden="true">×</span></button>
+    <button class="lightbox__nav lightbox__nav--prev" id="lightbox-prev" type="button" aria-label="Önceki fotoğraf"><span aria-hidden="true">←</span></button>
+    <button class="lightbox__nav lightbox__nav--next" id="lightbox-next" type="button" aria-label="Sonraki fotoğraf"><span aria-hidden="true">→</span></button>
     <div class="lightbox__inner">
-      <img id="lightbox-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="" width="1" height="1">
+      <img id="lightbox-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="">
       <p id="lightbox-caption"></p>
     </div>
   </dialog>

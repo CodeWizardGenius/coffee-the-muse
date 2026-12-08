@@ -14,12 +14,12 @@
   const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
 
   const EVENT_LABELS = {
-    menu_hero: "Ana sayfa · Menü & Fiyatlar butonu",
+    menu_hero: "Ana sayfa · Menü butonu",
     menu_nav: "Üst/mobil/alt menü · Menü",
     menu_chip: "Kategori çipi",
     menu_card: "Öne çıkan ürün kartı",
     menu_quickbar: "Hızlı çubuk · Menü",
-    menu_section: "Tüm menü ve fiyatlar linki",
+    menu_section: "Tüm menü linki",
     search: "Menüde arama",
     whatsapp: "WhatsApp",
     call: "Arama",

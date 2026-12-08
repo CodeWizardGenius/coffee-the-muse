@@ -301,12 +301,18 @@
     });
 
     $$("[data-site-maps]").forEach((node) => {
-      if (!site.googleMapsUrl) {
+      const latitude = Number(site.coordinates?.latitude);
+      const longitude = Number(site.coordinates?.longitude);
+      const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude);
+      if (!hasCoordinates && !site.googleMapsUrl) {
         node.hidden = true;
         return;
       }
       node.hidden = false;
-      node.href = site.googleMapsUrl;
+      // Tek adımda rota: adres/koordinat önceden doldurulur.
+      node.href = hasCoordinates
+        ? `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
+        : site.googleMapsUrl;
     });
 
     $$("[data-site-map]").forEach((node) => {

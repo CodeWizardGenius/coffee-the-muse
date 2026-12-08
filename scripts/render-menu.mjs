@@ -107,8 +107,17 @@ const list = categories
 const signatures = (menu.items || [])
   .filter((item) => item.signature)
   .map((item, index) => {
+    const dimensions = {
+      "menu-espresso": [800, 1200],
+      "menu-flatwhite": [800, 1200],
+      "menu-filter": [800, 534],
+      "menu-iced": [800, 534],
+      "menu-cheesecake": [800, 534],
+      "menu-croissant": [800, 640]
+    }[(String(item.image || "").split("/").pop() || "").replace(/\.webp$/i, "")];
+    const sizeAttributes = dimensions ? ` width="${dimensions[0]}" height="${dimensions[1]}"` : "";
     const image = item.image
-      ? `<img src="${escapeHtml(item.image)}" srcset="${escapeHtml(item.image)} 800w, ${escapeHtml(item.imageLarge || item.image)} 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">`
+      ? `<img src="${escapeHtml(item.image)}"${sizeAttributes} srcset="${escapeHtml(item.image)} 800w, ${escapeHtml(item.imageLarge || item.image)} 1400w" sizes="(min-width: 900px) 33vw, 100vw" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">`
       : "";
     return `<article class="signature-card">
             <div class="signature-card__media">${image}</div>
