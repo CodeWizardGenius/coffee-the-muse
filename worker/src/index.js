@@ -139,11 +139,13 @@ export default {
             "/table/request",
             "/menu/availability",
             "/status",
+            "/daily",
             "/panel/requests",
             "/panel/requests/close",
             "/panel/menu/availability",
             "/panel/status",
-            "/panel/settings"
+            "/panel/settings",
+            "/panel/daily"
           ]
         },
         200,
@@ -453,10 +455,16 @@ export default {
         );
       }
 
+      if (request.method === "GET" && url.pathname === "/daily") {
+        const { data, status } = await callOps(env, "/daily");
+        if (status !== 200) return opsError(data, status, headers);
+        return respond({ ok: true, override: Boolean(data.override), daily: data.daily || null }, 200, headers);
+      }
+
       /* ---------------- İşletme operasyonu: personel ---------------- */
       if (url.pathname === "/panel/requests" || url.pathname.startsWith("/panel/requests/") ||
           url.pathname === "/panel/menu/availability" || url.pathname === "/panel/status" ||
-          url.pathname === "/panel/settings") {
+          url.pathname === "/panel/settings" || url.pathname === "/panel/daily") {
         const staff = await readStaff(request, env);
         if (!staff) return fail("unauthorized", 401, headers);
 
@@ -468,7 +476,9 @@ export default {
           "GET /panel/status": ["/status", false],
           "POST /panel/status": ["/status", true],
           "GET /panel/settings": ["/settings", false],
-          "POST /panel/settings": ["/settings", true]
+          "POST /panel/settings": ["/settings", true],
+          "GET /panel/daily": ["/daily", false],
+          "POST /panel/daily": ["/daily", true]
         };
         const route = routes[`${request.method} ${url.pathname}`];
         if (!route) return fail("not_found", 404, headers);

@@ -55,6 +55,25 @@
       .finally(() => window.clearTimeout(timer));
   };
 
+  // Panelden yayınlanan "Günün önerisi" ve duyuru (Worker /daily).
+  // Worker yoksa veya override kapalıysa null döner ve data/daily.json kullanılır.
+  const fetchDailyOverride = () => {
+    const base = workerUrl();
+    if (!base || typeof fetch !== "function") return Promise.resolve(null);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller?.abort(), 2500);
+    return fetch(`${base}/daily`, {
+      cache: "no-store",
+      credentials: "omit",
+      mode: "cors",
+      signal: controller?.signal
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => (data && data.ok && data.override && data.daily ? data.daily : null))
+      .catch(() => null)
+      .finally(() => window.clearTimeout(timer));
+  };
+
   const applyAvailability = (items, availability) => {
     if (!Array.isArray(items) || !availability) return items;
     const off = new Set(availability.unavailable);
@@ -127,13 +146,15 @@
       fetch("data/featured.json", { cache: "no-cache" })
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      fetchAvailability()
+      fetchAvailability(),
+      fetchDailyOverride()
     ])
-      .then(([menu, daily, featured, availability]) => {
+      .then(([menu, daily, featured, availability, dailyOverride]) => {
         if (availability) {
           menu = { ...menu, items: applyAvailability(menu.items, availability) };
           if (featured?.items) featured = { ...featured, items: applyAvailability(featured.items, availability) };
         }
+        if (dailyOverride) daily = dailyOverride;
         state.menu = menu;
         state.daily = daily;
         state.featured = featured;

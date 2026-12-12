@@ -95,6 +95,8 @@ Uçlar:
 | GET / POST | `/panel/menu/availability` | `{ itemId, available }` — ürün "Var / Bugün yok" yönetimi (personel) |
 | GET / POST | `/panel/status` | `{ closed, message?, clear? }` — günlük "Bugün kapalı" yönetimi (personel) |
 | GET / POST | `/panel/settings` | Çağrı açık/kapalı, bekleme süresi, günlük sınır, sıfırlama saati (personel) |
+| GET | `/daily` | Panelden yayınlanan günün önerisi ve duyurusu |
+| GET / POST | `/panel/daily` | Günün önerisi ve duyurusu yayınla / kaldır (personel) |
 
 ## Sunucusuz kart (loyalty.html)
 

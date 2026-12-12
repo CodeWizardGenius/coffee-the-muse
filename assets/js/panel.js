@@ -776,6 +776,107 @@
     }
   });
 
+  /* ---------------- Günün önerisi ve duyuru ---------------- */
+  const populateDailySelect = () => {
+    const select = $("#daily-item");
+    const menu = ops.menu;
+    if (!select || !menu || select.dataset.populated === "1") return;
+
+    const current = select.value;
+    const categories = (menu.categories || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const items = menu.items || [];
+    const groups = categories
+      .map((category) => {
+        const options = items
+          .filter((item) => item.category === category.id)
+          .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`)
+          .join("");
+        return options ? `<optgroup label="${escapeHtml(category.name)}">${options}</optgroup>` : "";
+      })
+      .join("");
+
+    select.innerHTML = `<option value="">Ürün seçmeyin (yalnızca duyuru)</option>${groups}`;
+    if (current) select.value = current;
+    select.dataset.populated = "1";
+  };
+
+  const renderDaily = (data) => {
+    const current = $("#daily-current");
+    const itemSelect = $("#daily-item");
+    const noteInput = $("#daily-note");
+    const announcementInput = $("#daily-announcement");
+    if (!data) return;
+
+    const daily = data.override ? data.daily : null;
+    if (itemSelect) itemSelect.value = daily?.suggestion?.itemId || "";
+    if (noteInput) noteInput.value = daily?.suggestion?.note || "";
+    if (announcementInput) announcementInput.value = daily?.announcement?.active ? daily.announcement.text || "" : "";
+
+    if (current) {
+      if (!daily) {
+        current.textContent = "Şu an sitede: data/daily.json kullanılıyor. Panelden aktif bir öneri/duyuru yok.";
+      } else {
+        const item = daily.suggestion?.itemId
+          ? ops.menu?.items?.find((entry) => entry.id === daily.suggestion.itemId)?.name || daily.suggestion.itemId
+          : "";
+        const parts = [];
+        if (item) parts.push(`Öneri: ${item}`);
+        if (daily.announcement?.active && daily.announcement.text) parts.push(`Duyuru: “${daily.announcement.text}”`);
+        current.textContent = `Şu an sitede (${daily.date || "güncel"}): ${parts.join(" · ") || "Boş"}.`;
+      }
+    }
+  };
+
+  const loadDaily = async () => {
+    try {
+      if (!ops.menu) {
+        const response = await fetch("data/menu.json", { cache: "no-cache" });
+        if (response.ok) ops.menu = await response.json();
+      }
+      populateDailySelect();
+      const { response, data } = await request("/panel/daily");
+      if (response.ok) renderDaily(data);
+      else setMessage($("#daily-message"), "Günün önerisi yüklenemedi.");
+    } catch {
+      setMessage($("#daily-message"), "Sunucuya ulaşılamadı.");
+    }
+  };
+
+  const saveDaily = async (payload) => {
+    const out = $("#daily-message");
+    setMessage(out, "");
+    try {
+      const { response, data } = await request("/panel/daily", { method: "POST", body: JSON.stringify(payload) });
+      if (!response.ok) {
+        setMessage(out, "Kaydedilemedi. Alanları kontrol edin.");
+        return;
+      }
+      renderDaily(data);
+      setMessage(
+        out,
+        payload.clear ? "Kaldırıldı. Site data/daily.json değerine döndü." : "Yayınlandı. Sitede hemen görünür.",
+        true
+      );
+    } catch {
+      setMessage(out, "Sunucuya ulaşılamadı.");
+    }
+  };
+
+  $("#daily-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const itemId = String($("#daily-item")?.value || "").trim();
+    const note = String($("#daily-note")?.value || "").trim().slice(0, 160);
+    const announcement = String($("#daily-announcement")?.value || "").trim().slice(0, 160);
+    if (!itemId && !announcement) {
+      setMessage($("#daily-message"), "En az bir ürün seçin veya duyuru metni yazın.");
+      return;
+    }
+    saveDaily({ itemId, note, announcement, announcementActive: Boolean(announcement) });
+  });
+
+  $("#daily-clear")?.addEventListener("click", () => saveDaily({ clear: true }));
+  $("#daily-refresh")?.addEventListener("click", loadDaily);
+
   /* ---------------- Bugün tükenenler ---------------- */
   const renderStock = () => {
     const list = $("#stock-list");
@@ -881,6 +982,7 @@
     loadStatus();
     loadSettings();
     loadStock();
+    loadDaily();
     ops.pollTimer = window.setInterval(() => {
       if (document.visibilityState === "visible") loadCalls();
     }, 10000);

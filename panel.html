@@ -187,6 +187,33 @@
         </section>
       </div>
 
+      <section class="panel-card panel-card--stats" aria-labelledby="daily-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">VİTRİN</p>
+            <h2 id="daily-title">Günün önerisi ve duyuru</h2>
+          </div>
+          <button class="panel-secondary" id="daily-refresh" type="button">Yenile</button>
+        </div>
+        <p class="panel-card__lead" id="daily-current">Yükleniyor…</p>
+        <form class="panel-form panel-form--stack" id="daily-form">
+          <label for="daily-item">Önerilen ürün</label>
+          <select id="daily-item" name="itemId">
+            <option value="">Ürün seçmeyin (yalnızca duyuru)</option>
+          </select>
+          <label for="daily-note">Kısa not (isteğe bağlı, en fazla 160 karakter)</label>
+          <input id="daily-note" name="note" type="text" maxlength="160" autocomplete="off" placeholder="Ör. İpeksi süt ve çift shot; günün her saatine eşlik eder.">
+          <label for="daily-announcement">Duyuru metni (isteğe bağlı, en fazla 160 karakter)</label>
+          <input id="daily-announcement" name="announcement" type="text" maxlength="160" autocomplete="off" placeholder="Ör. Bu akşam akustik müzik 20:00'de.">
+          <div class="panel-form__row">
+            <button type="submit">Yayınla</button>
+            <button class="panel-button-ghost" type="button" id="daily-clear">Kaldır (daily.json'a dön)</button>
+          </div>
+        </form>
+        <p class="panel-message" id="daily-message" role="status" aria-live="polite"></p>
+        <p class="panel-fineprint">Tarih damgası bugüne ait değilse site otomatik olarak “Günün önerisi” yerine “Öne çıkan” başlığını gösterir.</p>
+      </section>
+
       <section class="panel-card panel-card--stats" aria-labelledby="stock-title">
         <div class="panel-card__head">
           <div>

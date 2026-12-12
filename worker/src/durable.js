@@ -607,6 +607,10 @@ export class OpsDO {
         return json({ ok: true, settings: this.settings() });
       case "POST /settings":
         return this.saveSettings(body);
+      case "GET /daily":
+        return json(this.daily());
+      case "POST /daily":
+        return this.setDaily(body);
       default:
         return fail("not_found", 404);
     }
@@ -784,6 +788,48 @@ export class OpsDO {
     const next = sanitizeSettings(body, this.settings());
     this.setKv("settings", next);
     return json({ ok: true, settings: next });
+  }
+
+  /* ---------------- Günün önerisi ve duyuru ---------------- */
+  daily() {
+    const stored = this.getKv("daily");
+    if (!stored || typeof stored !== "object") {
+      return { ok: true, override: false, daily: null };
+    }
+    return { ok: true, override: true, daily: stored };
+  }
+
+  setDaily(body) {
+    if (body.clear === true) {
+      this.sql.exec("DELETE FROM kv WHERE key = 'daily'");
+      return json(this.daily());
+    }
+
+    const itemId = String(body.itemId || "").trim();
+    if (itemId && !ITEM_PATTERN.test(itemId)) return fail("invalid_item", 400);
+
+    const note = cleanText(body.note, 160);
+    const announcementText = cleanText(body.announcement, 160);
+    const announcementActive = Boolean(announcementText) && body.announcementActive !== false;
+
+    if (!itemId && !announcementActive) {
+      this.sql.exec("DELETE FROM kv WHERE key = 'daily'");
+      return json(this.daily());
+    }
+
+    const today = this.today();
+    const record = {
+      date: today,
+      suggestion: itemId
+        ? { itemId, eyebrow: "Günün önerisi", note }
+        : null,
+      announcement: {
+        active: announcementActive,
+        text: announcementActive ? announcementText : ""
+      }
+    };
+    this.setKv("daily", record);
+    return json(this.daily());
   }
 }
 

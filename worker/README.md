@@ -400,6 +400,11 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 
 `Authorization: Bearer <session>` gerekir (yoksa `401`). Panel operasyon ayarları: `requestsEnabled`, `cooldownSeconds` (30–1800), `dailyLimit` (1–200), `resetHour` (0–23), `soldoutMode` (`show` | `hide`).
 
+### `GET /daily` ve `GET / POST /panel/daily`
+
+- `GET /daily` — müşteriye açık (`cache-control: no-store`). Panelden yayınlanan günün önerisi ve duyurusunu döner (`override: false` ise site `data/daily.json` kullanır).
+- `GET /panel/daily` ve `POST /panel/daily` — `Authorization: Bearer <session>` gerekir (yoksa `401`). Gövde: `{ "itemId": "flat-white", "note": "...", "announcement": "...", "announcementActive": true }` veya kaldırmak için `{ "clear": true }`. Tarih damgası sunucu tarafından `TIME_ZONE` ile yazılır.
+
 ## Notlar
 
 - Worker Free planında Durable Objects için SQLite sınıfları kullanılır (`new_sqlite_classes`).
