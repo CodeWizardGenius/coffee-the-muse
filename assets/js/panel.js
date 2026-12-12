@@ -399,16 +399,25 @@
 
       const totalToday = masas.reduce((sum, masa) => sum + byMasa.get(masa).today, 0);
       const totalWeek = masas.reduce((sum, masa) => sum + byMasa.get(masa).week, 0);
-      $("#stats-summary").textContent = `Bugün ${totalToday} açılış · Bu hafta ${totalWeek} açılış. Kişisel veri toplanmaz.`;
+      const summaryText = `Bugün ${totalToday} açılış · Bu hafta ${totalWeek} açılış. Kişisel veri toplanmaz.`;
+      $("#stats-summary").textContent = summaryText;
 
-      body.innerHTML = masas
+      const html = masas
         .map((masa) => {
           const entry = byMasa.get(masa);
           return `<tr><th scope="row">Masa ${masa}</th><td>${entry.today}</td><td>${entry.week}</td></tr>`;
         })
         .join("");
+      body.innerHTML = html;
+      savePanelCache("stats", { summary: summaryText, html });
     } catch (error) {
-      body.innerHTML = '<tr><td colspan="3">Sunucuya ulaşılamadı.</td></tr>';
+      const cached = readPanelCache("stats");
+      if (cached) {
+        $("#stats-summary").textContent = `${cached.summary} (Son kaydedilen — bağlantı yok)`;
+        body.innerHTML = cached.html;
+      } else {
+        body.innerHTML = '<tr><td colspan="3">Sunucuya ulaşılamadı.</td></tr>';
+      }
       console.warn("[Muse panel] stats:", error);
     }
   };
@@ -475,9 +484,19 @@
           rows.push(`<tr><th scope="row">${escapeHtml(eventLabel(key))}</th><td>${entry.today}</td><td>${entry.week}</td></tr>`);
         });
 
-      body.innerHTML = rows.join("");
+      const html = rows.join("");
+      const summaryText = `Bugün ${totalToday} · Bu hafta ${totalWeek} etkileşim. Kişisel veri toplanmaz.`;
+      $("#events-summary").textContent = summaryText;
+      body.innerHTML = html;
+      savePanelCache("events", { summary: summaryText, html });
     } catch (error) {
-      body.innerHTML = '<tr><td colspan="3">Etkileşimler yüklenemedi.</td></tr>';
+      const cached = readPanelCache("events");
+      if (cached) {
+        $("#events-summary").textContent = `${cached.summary} (Son kaydedilen — bağlantı yok)`;
+        body.innerHTML = cached.html;
+      } else {
+        body.innerHTML = '<tr><td colspan="3">Etkileşimler yüklenemedi.</td></tr>';
+      }
       console.warn("[Muse panel] events:", error);
     }
   };
@@ -983,6 +1002,8 @@
     loadSettings();
     loadStock();
     loadDaily();
+    loadReport();
+    renderChecklist();
     ops.pollTimer = window.setInterval(() => {
       if (document.visibilityState === "visible") loadCalls();
     }, 10000);
@@ -1001,6 +1022,283 @@
     ops.open = [];
     ops.seen = null;
   }
+
+  /* =========================================================
+     P2: Çevrimdışı önbellek, PWA kurulumu, rapor/CSV, vardiya listesi
+     ========================================================= */
+  const CACHE_KEY = "muse.panelCache";
+  const CHECKLIST_KEY = "muse.shiftChecklist";
+
+  function readPanelCache(key) {
+    try {
+      const all = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+      return all[key] || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePanelCache(key, value) {
+    try {
+      const all = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+      all[key] = value;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+    } catch {
+      /* yoksay */
+    }
+  }
+
+  const offlineBanner = $("#panel-offline");
+  const syncOffline = () => {
+    if (offlineBanner) offlineBanner.hidden = navigator.onLine !== false;
+  };
+  window.addEventListener("online", () => {
+    syncOffline();
+    if (state.session) {
+      loadCalls();
+      loadStats();
+      loadEvents();
+      loadReport();
+    }
+  });
+  window.addEventListener("offline", syncOffline);
+  syncOffline();
+
+  // Panel PWA "Ana ekrana ekle"
+  const installBtn = $("#panel-install");
+  let deferredInstall = null;
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (!isStandalone) {
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstall = event;
+      if (installBtn) installBtn.hidden = false;
+    });
+    installBtn?.addEventListener("click", async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      try {
+        await deferredInstall.userChoice;
+      } catch {
+        /* yoksay */
+      }
+      deferredInstall = null;
+      installBtn.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstall = null;
+      if (installBtn) installBtn.hidden = true;
+    });
+  }
+
+  /* ---------------- Rapor ve CSV dışa aktarma ---------------- */
+  const renderReport = (data, isCached = false) => {
+    if (!data) return;
+    const summary = data.summary || {};
+    $("#report-yesterday").textContent = String(Number(summary.yesterday) || 0);
+    $("#report-today").textContent = String(Number(summary.today) || 0);
+    $("#report-week").textContent = String(Number(summary.week) || 0);
+
+    const hoursList = $("#report-hours");
+    const hours = Array.isArray(data.hours) ? data.hours.slice(0, 6) : [];
+    if (hoursList) {
+      hoursList.innerHTML = hours.length
+        ? hours
+            .map(
+              (entry) =>
+                `<li>${String(entry.hour).padStart(2, "0")}:00–${String((entry.hour + 1) % 24).padStart(2, "0")}:00 · <strong>${Number(entry.count)}</strong></li>`
+            )
+            .join("")
+        : "<li>Seçilen aralıkta henüz çağrı kaydı yok.</li>";
+    }
+    const lead = $("#report-summary");
+    if (lead) {
+      lead.textContent = isCached
+        ? "Bağlantı yok — son kaydedilen çağrı özeti gösteriliyor. Kişisel veri içermez."
+        : `Son ${Number(data.days) || 7} gün masa çağrısı özeti ve en yoğun saatler. Kişisel veri içermez.`;
+    }
+  };
+
+  async function loadReport() {
+    if (!state.session) return;
+    const days = Number($("#report-days")?.value) || 7;
+    try {
+      const { response, data } = await request(`/panel/report?days=${days}`);
+      if (!response.ok) {
+        setMessage($("#report-message"), "Rapor yüklenemedi.");
+        return;
+      }
+      setMessage($("#report-message"), "");
+      renderReport(data, false);
+      savePanelCache("report", data);
+    } catch {
+      const cached = readPanelCache("report");
+      if (cached) renderReport(cached, true);
+      else setMessage($("#report-message"), "Sunucuya ulaşılamadı.");
+    }
+  }
+
+  const csvCell = (value) => {
+    const text = String(value ?? "");
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+
+  const downloadCsv = (filename, headers, rows) => {
+    const lines = [headers.map(csvCell).join(","), ...rows.map((row) => row.map(csvCell).join(","))];
+    const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  $("#report-days")?.addEventListener("change", loadReport);
+  $("#report-refresh")?.addEventListener("click", loadReport);
+
+  $("#csv-requests")?.addEventListener("click", async () => {
+    const days = Number($("#report-days")?.value) || 7;
+    try {
+      const { response, data } = await request(`/panel/report?days=${days}`);
+      if (!response.ok) return setMessage($("#report-message"), "CSV indirilemedi.");
+      const rows = (data.daily || []).map((row) => [row.day, row.waiter, row.bill, row.total]);
+      downloadCsv(`muse-masa-cagrilari-${days}g.csv`, ["Tarih", "Garson", "Hesap", "Toplam"], rows);
+      setMessage($("#report-message"), "Masa çağrıları CSV indirildi.", true);
+    } catch {
+      setMessage($("#report-message"), "Sunucuya ulaşılamadı.");
+    }
+  });
+
+  $("#csv-stats")?.addEventListener("click", async () => {
+    const days = Number($("#report-days")?.value) || 7;
+    try {
+      const { response, data } = await request(`/panel/stats?days=${days}`);
+      if (!response.ok) return setMessage($("#report-message"), "CSV indirilemedi.");
+      const rows = (data.rows || []).map((row) => [row.day, row.masa, row.count]);
+      downloadCsv(`muse-masa-taramalari-${days}g.csv`, ["Tarih", "Masa", "Tarama"], rows);
+      setMessage($("#report-message"), "Masa taramaları CSV indirildi.", true);
+    } catch {
+      setMessage($("#report-message"), "Sunucuya ulaşılamadı.");
+    }
+  });
+
+  $("#csv-events")?.addEventListener("click", async () => {
+    const days = Number($("#report-days")?.value) || 7;
+    try {
+      const { response, data } = await request(`/panel/events?days=${days}`);
+      if (!response.ok) return setMessage($("#report-message"), "CSV indirilemedi.");
+      const rows = (data.rows || []).map((row) => [row.day, row.event, eventLabel(row.event), row.masa, row.count]);
+      downloadCsv(`muse-etkilesimler-${days}g.csv`, ["Tarih", "Olay", "Ad", "Masa", "Sayi"], rows);
+      setMessage($("#report-message"), "Etkileşimler CSV indirildi.", true);
+    } catch {
+      setMessage($("#report-message"), "Sunucuya ulaşılamadı.");
+    }
+  });
+
+  /* ---------------- Vardiya kontrol listesi (yalnızca bu cihazda) ---------------- */
+  const CHECKLIST_GROUPS = [
+    {
+      id: "open",
+      title: "Açılış",
+      items: [
+        ["open_machine", "Kahve makinesi ısındı ve kalibrasyon tamam"],
+        ["open_showcase", "Vitrin ve taze ürünler yerleştirildi"],
+        ["open_pos", "Kasa, POS ve damga tableti hazır"],
+        ["open_clean", "Masalar, bar ve lavabo temiz"],
+        ["open_lights", "Işıklar ve müzik açık"],
+        ["open_door", "Kapı ve dış oturma alanı düzenlendi"]
+      ]
+    },
+    {
+      id: "close",
+      title: "Kapanış",
+      items: [
+        ["close_machine", "Kahve makinesi temizlendi ve kapatıldı"],
+        ["close_showcase", "Vitrin toplandı, soğutma kontrol edildi"],
+        ["close_pos", "Kasa gün sonu alındı"],
+        ["close_clean", "Bar, zemin ve lavabo temizlendi"],
+        ["close_lights", "Işıklar ve müzik kapatıldı"],
+        ["close_door", "Kapı ve kilitler kontrol edildi"]
+      ]
+    }
+  ];
+
+  const todayIstanbul = () => {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  };
+
+  const readChecklist = () => {
+    const today = todayIstanbul();
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}");
+      if (parsed.date === today && parsed.checked && typeof parsed.checked === "object") {
+        return parsed;
+      }
+    } catch {
+      /* sıfırdan başla */
+    }
+    return { date: today, checked: {} };
+  };
+
+  const writeChecklist = (record) => {
+    try {
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(record));
+    } catch {
+      /* yoksay */
+    }
+  };
+
+  function renderChecklist() {
+    const grid = $("#checklist-grid");
+    if (!grid) return;
+    const record = readChecklist();
+    const total = CHECKLIST_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
+    const done = Object.values(record.checked).filter(Boolean).length;
+    const summary = $("#checklist-summary");
+    if (summary) {
+      summary.textContent = `Bugün (${record.date}): ${done} / ${total} tamamlandı. İşaretlemeler yalnızca bu cihazda kalır, sunucuya gönderilmez.`;
+    }
+
+    grid.innerHTML = CHECKLIST_GROUPS.map(
+      (group) => `<div class="panel-checklist__group">
+        <h3>${escapeHtml(group.title)}</h3>
+        <ul>
+          ${group.items
+            .map(
+              ([id, label]) => `<li>
+                <label class="panel-checklist__item">
+                  <input type="checkbox" data-check-id="${escapeHtml(id)}"${record.checked[id] ? " checked" : ""}>
+                  <span>${escapeHtml(label)}</span>
+                </label>
+              </li>`
+            )
+            .join("")}
+        </ul>
+      </div>`
+    ).join("");
+  }
+
+  $("#checklist-grid")?.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-check-id]");
+    if (!input) return;
+    const record = readChecklist();
+    record.checked[input.dataset.checkId] = input.checked;
+    writeChecklist(record);
+    renderChecklist();
+  });
+
+  $("#checklist-reset")?.addEventListener("click", () => {
+    writeChecklist({ date: todayIstanbul(), checked: {} });
+    renderChecklist();
+  });
 
   async function requestWakeLock() {
     if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;

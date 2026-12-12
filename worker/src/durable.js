@@ -611,6 +611,8 @@ export class OpsDO {
         return json(this.daily());
       case "POST /daily":
         return this.setDaily(body);
+      case "GET /report":
+        return this.report(url);
       default:
         return fail("not_found", 404);
     }
@@ -830,6 +832,47 @@ export class OpsDO {
     };
     this.setKv("daily", record);
     return json(this.daily());
+  }
+
+  /* ---------------- Rapor (kişisel veri yok) ---------------- */
+  report(url) {
+    const days = clampInt(url.searchParams.get("days"), 1, 31, 7);
+    const today = this.today();
+    const yesterday = addDays(today, -1);
+    const weekStart = addDays(today, -6);
+    const since = addDays(today, -(days - 1));
+
+    const rows = this.sql
+      .exec("SELECT day, type, created_at FROM requests WHERE day >= ? ORDER BY day DESC, created_at ASC LIMIT 5000", since)
+      .toArray();
+
+    const byDay = new Map();
+    const byHour = new Array(24).fill(0);
+    const summary = { yesterday: 0, today: 0, week: 0 };
+    const hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: this.timeZone, hour: "2-digit", hourCycle: "h23" });
+
+    rows.forEach((row) => {
+      const entry = byDay.get(row.day) || { day: row.day, waiter: 0, bill: 0, total: 0 };
+      if (row.type === "waiter") entry.waiter += 1;
+      else if (row.type === "bill") entry.bill += 1;
+      entry.total += 1;
+      byDay.set(row.day, entry);
+
+      if (row.day === today) summary.today += 1;
+      if (row.day === yesterday) summary.yesterday += 1;
+      if (row.day >= weekStart) summary.week += 1;
+
+      const h = Number(hourFmt.format(new Date(Number(row.created_at))));
+      if (Number.isInteger(h) && h >= 0 && h < 24) byHour[h] += 1;
+    });
+
+    const daily = Array.from(byDay.values()).sort((a, b) => (a.day < b.day ? 1 : -1));
+    const hours = byHour
+      .map((count, hour) => ({ hour, count }))
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => b.count - a.count || a.hour - b.hour);
+
+    return json({ ok: true, today, yesterday, since, days, summary, daily, hours });
   }
 }
 

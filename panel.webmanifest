@@ -1,0 +1,33 @@
+{
+  "name": "The Muse — Personel Paneli",
+  "short_name": "Muse Panel",
+  "description": "Coffee The Muse kasa tableti ve personel operasyon paneli.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./panel.html",
+  "scope": "./",
+  "id": "./panel.html",
+  "display": "standalone",
+  "background_color": "#1E1410",
+  "theme_color": "#1E1410",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -11,6 +11,10 @@
   <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="panel.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Muse Panel">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
@@ -31,9 +35,15 @@
     </a>
     <div class="panel-header__right">
       <span class="panel-header__label">Personel</span>
+      <a class="panel-header__link" href="tools/qr.html">QR yazdır</a>
+      <button class="panel-header__install" id="panel-install" type="button" hidden>Ana ekrana ekle</button>
       <button class="panel-logout" id="logout-button" type="button" hidden>Çıkış</button>
     </div>
   </header>
+
+  <div class="panel-offline" id="panel-offline" role="status" aria-live="polite" hidden>
+    <strong>Bağlantı yok.</strong> Çevrimdışısınız; son kaydedilen sayılar gösteriliyor.
+  </div>
 
   <main class="panel-main">
     <section class="panel-login" id="login-view" aria-labelledby="login-title">
@@ -272,6 +282,63 @@
         </div>
       </section>
 
+      <section class="panel-card panel-card--stats" aria-labelledby="report-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">ÖZET VE DIŞA AKTARMA</p>
+            <h2 id="report-title">Rapor ve CSV</h2>
+          </div>
+          <div class="panel-card__tools">
+            <label class="visually-hidden" for="report-days">Tarih aralığı</label>
+            <select class="panel-select-sm" id="report-days">
+              <option value="7">Son 7 gün</option>
+              <option value="14">Son 14 gün</option>
+              <option value="30">Son 30 gün</option>
+            </select>
+            <button class="panel-secondary" id="report-refresh" type="button">Yenile</button>
+          </div>
+        </div>
+        <p class="panel-card__lead" id="report-summary">Masa çağrıları özeti ve en yoğun saatler. Kişisel veri içermez.</p>
+        <div class="panel-report__grid">
+          <div class="panel-report__stat">
+            <span>Dün</span>
+            <strong id="report-yesterday">0</strong>
+          </div>
+          <div class="panel-report__stat">
+            <span>Bugün</span>
+            <strong id="report-today">0</strong>
+          </div>
+          <div class="panel-report__stat">
+            <span>Bu hafta</span>
+            <strong id="report-week">0</strong>
+          </div>
+        </div>
+        <div class="panel-report__hours">
+          <h3>En yoğun saatler</h3>
+          <ul id="report-hours">
+            <li>Yükleniyor…</li>
+          </ul>
+        </div>
+        <div class="panel-report__actions">
+          <button class="panel-secondary" id="csv-requests" type="button">Masa çağrıları CSV</button>
+          <button class="panel-secondary" id="csv-stats" type="button">Masa taramaları CSV</button>
+          <button class="panel-secondary" id="csv-events" type="button">Etkileşimler CSV</button>
+        </div>
+        <p class="panel-message" id="report-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel-card panel-card--stats" aria-labelledby="checklist-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">GÜNLÜK RUTİN</p>
+            <h2 id="checklist-title">Vardiya kontrol listesi</h2>
+          </div>
+          <button class="panel-secondary" id="checklist-reset" type="button">Bugünü sıfırla</button>
+        </div>
+        <p class="panel-card__lead" id="checklist-summary">İşaretlemeler yalnızca bu cihazda saklanır, sunucuya gönderilmez; her gün otomatik sıfırlanır.</p>
+        <div class="panel-checklist" id="checklist-grid"></div>
+      </section>
+
       <p class="panel-fineprint">Bu panel kasadaki tablet içindir. Oturumu kapatmadan tableti müşterilerin erişebileceği şekilde bırakmayın.</p>
     </section>
   </main>
@@ -279,6 +346,7 @@
   <div class="muse-toast" id="muse-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/vendor/qrcode.min.js"></script>
   <script src="assets/js/panel.js"></script>
 </body>

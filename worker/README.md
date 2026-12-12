@@ -405,6 +405,10 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 - `GET /daily` — müşteriye açık (`cache-control: no-store`). Panelden yayınlanan günün önerisi ve duyurusunu döner (`override: false` ise site `data/daily.json` kullanır).
 - `GET /panel/daily` ve `POST /panel/daily` — `Authorization: Bearer <session>` gerekir (yoksa `401`). Gövde: `{ "itemId": "flat-white", "note": "...", "announcement": "...", "announcementActive": true }` veya kaldırmak için `{ "clear": true }`. Tarih damgası sunucu tarafından `TIME_ZONE` ile yazılır.
 
+### `GET /panel/report?days=7`
+
+`Authorization: Bearer <session>` gerekir (yoksa `401`). `days` 1–31 arasıdır (varsayılan 7). Dün/bugün/bu hafta masa çağrısı özeti, günlük `waiter`/`bill` toplamları ve `TIME_ZONE` saat dilimine göre en yoğun saatleri döner; kişisel veri yoktur.
+
 ## Notlar
 
 - Worker Free planında Durable Objects için SQLite sınıfları kullanılır (`new_sqlite_classes`).

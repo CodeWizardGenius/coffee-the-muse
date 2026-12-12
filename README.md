@@ -27,7 +27,7 @@ Ardından `http://localhost:4173` adresini açın.
 - `menu.html` — tam menü; kategoriler ve imzalar `data/menu.json`'dan render edilir
 - `masa.html?masa=N` — QR masa menüsü; Menü · Kartım · Yorum sekmeleri, arama, filtreler, alerjenler, sadakat kartı
 - `loyalty.html` — sunucusuz sadakat kartı (localStorage + günlük kod); bkz. "Sunucusuz kart"
-- `panel.html` — personel paneli; PIN girişi, 30 saniyede yenilenen damga QR'ı, ikram onayı, masa sayacı
+- `panel.html` — personel paneli (ayrı PWA: `panel.webmanifest`); PIN girişi, 30 saniyede yenilenen damga QR'ı, ikram onayı, masa çağrıları, "bugün yok" ve "bugün kapalı" yönetimi, günün önerisi/duyurusu, vardiya kontrol listesi, rapor/CSV dışa aktarma ve masa/olay sayaçları
 - `tools/qr.html` — A6 masa QR kartı (logo, masa no, "Menü için okut") ve Google yorum QR'ı üretici; eski `qr.html` buraya yönlendirir
 - `offline.html` — service worker çevrimdışı yedeği
 - `404.html` — GitHub Pages özel hata sayfası
@@ -97,6 +97,7 @@ Uçlar:
 | GET / POST | `/panel/settings` | Çağrı açık/kapalı, bekleme süresi, günlük sınır, sıfırlama saati (personel) |
 | GET | `/daily` | Panelden yayınlanan günün önerisi ve duyurusu |
 | GET / POST | `/panel/daily` | Günün önerisi ve duyurusu yayınla / kaldır (personel) |
+| GET | `/panel/report?days=7` | Dün/bugün/bu hafta çağrı özeti ve saatlik yoğunluk (personel, kişisel veri yok) |
 
 ## Sunucusuz kart (loyalty.html)
 

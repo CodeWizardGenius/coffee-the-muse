@@ -145,7 +145,8 @@ export default {
             "/panel/menu/availability",
             "/panel/status",
             "/panel/settings",
-            "/panel/daily"
+            "/panel/daily",
+            "/panel/report"
           ]
         },
         200,
@@ -464,10 +465,12 @@ export default {
       /* ---------------- İşletme operasyonu: personel ---------------- */
       if (url.pathname === "/panel/requests" || url.pathname.startsWith("/panel/requests/") ||
           url.pathname === "/panel/menu/availability" || url.pathname === "/panel/status" ||
-          url.pathname === "/panel/settings" || url.pathname === "/panel/daily") {
+          url.pathname === "/panel/settings" || url.pathname === "/panel/daily" ||
+          url.pathname === "/panel/report") {
         const staff = await readStaff(request, env);
         if (!staff) return fail("unauthorized", 401, headers);
 
+        const reportDays = Math.min(Math.max(Number(url.searchParams.get("days")) || 7, 1), 31);
         const routes = {
           "GET /panel/requests": ["/requests", false],
           "POST /panel/requests/close": ["/requests/close", true],
@@ -478,7 +481,8 @@ export default {
           "GET /panel/settings": ["/settings", false],
           "POST /panel/settings": ["/settings", true],
           "GET /panel/daily": ["/daily", false],
-          "POST /panel/daily": ["/daily", true]
+          "POST /panel/daily": ["/daily", true],
+          "GET /panel/report": [`/report?days=${reportDays}`, false]
         };
         const route = routes[`${request.method} ${url.pathname}`];
         if (!route) return fail("not_found", 404, headers);
