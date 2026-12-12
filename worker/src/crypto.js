@@ -117,6 +117,13 @@ export function dayKey(date = new Date(), timeZone = "Europe/Istanbul") {
   }).format(date);
 }
 
+// İşletme günü: sıfırlama saatinden (ör. 04:00) önceki saatler bir önceki güne sayılır.
+// Böylece "Bugün yok" işaretleri gece yarısı değil, sabah sıfırlanır.
+export function opsDayKey(date = new Date(), timeZone = "Europe/Istanbul", resetHour = 4) {
+  const hour = Math.min(Math.max(Math.trunc(Number(resetHour) || 0), 0), 23);
+  return dayKey(new Date(date.getTime() - hour * 3600000), timeZone);
+}
+
 export function addDays(day, amount) {
   const [year, month, date] = day.split("-").map(Number);
   const value = new Date(Date.UTC(year, month - 1, date));

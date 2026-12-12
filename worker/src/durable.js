@@ -2,7 +2,7 @@
    Coffee The Muse — Durable Objects
    Kart, token, personel kilidi, masa sayacı ve yedek kod indeksi
    ========================================================= */
-import { verifyToken, verifyPin } from "./crypto.js";
+import { verifyToken, verifyPin, dayKey, opsDayKey, addDays } from "./crypto.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -449,6 +449,341 @@ export class StatsDO {
     }
 
     return fail("not_found", 404);
+  }
+}
+
+/* =========================================================
+   OpsDO — işletme içi operasyon (tek örnek: "main")
+   Masa çağrıları, "bugün yok" işaretleri, günlük durum ve ayarlar.
+   Kişisel veri tutmaz: yalnızca masa no + talep tipi + zaman.
+   ========================================================= */
+const REQUEST_TYPES = new Set(["waiter", "bill"]);
+const ITEM_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const MAX_AVAILABILITY_ROWS = 200;
+const GLOBAL_REQUESTS_PER_MINUTE = 40;
+const REQUEST_RETENTION_DAYS = 120;
+const OPEN_REQUEST_EXPIRE_MS = 4 * 3600 * 1000;
+
+export const OPS_DEFAULT_SETTINGS = Object.freeze({
+  requestsEnabled: true,
+  cooldownSeconds: 120,
+  dailyLimit: 20,
+  resetHour: 4,
+  soldoutMode: "show"
+});
+
+const clampInt = (value, min, max, fallback) => {
+  const number = Number(value);
+  if (!Number.isInteger(number)) return fallback;
+  return Math.min(Math.max(number, min), max);
+};
+
+export function sanitizeSettings(input = {}, base = OPS_DEFAULT_SETTINGS) {
+  return {
+    requestsEnabled: typeof input.requestsEnabled === "boolean" ? input.requestsEnabled : base.requestsEnabled,
+    cooldownSeconds: clampInt(input.cooldownSeconds, 30, 1800, base.cooldownSeconds),
+    dailyLimit: clampInt(input.dailyLimit, 1, 200, base.dailyLimit),
+    resetHour: clampInt(input.resetHour, 0, 23, base.resetHour),
+    soldoutMode: input.soldoutMode === "hide" || input.soldoutMode === "show" ? input.soldoutMode : base.soldoutMode
+  };
+}
+
+const cleanText = (value, max) =>
+  String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+export class OpsDO {
+  constructor(ctx, env) {
+    this.env = env;
+    this.sql = ctx.storage.sql;
+    this.timeZone = env.TIME_ZONE || "Europe/Istanbul";
+
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS requests (
+        id TEXT PRIMARY KEY,
+        masa INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        day TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        closed_at INTEGER NOT NULL DEFAULT 0
+      )
+    `);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS requests_masa_type ON requests (masa, type, created_at)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS requests_status ON requests (status, created_at)");
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS availability (
+        item_id TEXT PRIMARY KEY,
+        available INTEGER NOT NULL,
+        ops_day TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `);
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS kv (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `);
+
+    this.queue = Promise.resolve();
+  }
+
+  fetch(request) {
+    const run = () => this.handle(request);
+    const result = this.queue.then(run, run);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined
+    );
+    return result;
+  }
+
+  getKv(key) {
+    const row = this.sql.exec("SELECT value FROM kv WHERE key = ?", key).toArray()[0];
+    if (!row) return null;
+    try {
+      return JSON.parse(row.value);
+    } catch {
+      return null;
+    }
+  }
+
+  setKv(key, value) {
+    this.sql.exec(
+      `INSERT INTO kv (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      key,
+      JSON.stringify(value),
+      Date.now()
+    );
+  }
+
+  settings() {
+    return sanitizeSettings(this.getKv("settings") || {});
+  }
+
+  today(now = new Date()) {
+    return dayKey(now, this.timeZone);
+  }
+
+  opsDay(now = new Date(), settings = this.settings()) {
+    return opsDayKey(now, this.timeZone, settings.resetHour);
+  }
+
+  async handle(request) {
+    const url = new URL(request.url);
+    let body = {};
+    if (request.method === "POST") {
+      try {
+        body = await readJson(request);
+      } catch {
+        return fail("invalid_body", 400);
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return fail("invalid_body", 400);
+    }
+
+    const route = `${request.method} ${url.pathname}`;
+    switch (route) {
+      case "POST /request":
+        return this.createRequest(body);
+      case "GET /requests":
+        return this.listRequests();
+      case "POST /requests/close":
+        return this.closeRequest(body);
+      case "GET /availability":
+        return json(this.availability());
+      case "POST /availability":
+        return this.setAvailability(body);
+      case "GET /status":
+        return json(this.status());
+      case "POST /status":
+        return this.setStatus(body);
+      case "GET /settings":
+        return json({ ok: true, settings: this.settings() });
+      case "POST /settings":
+        return this.saveSettings(body);
+      default:
+        return fail("not_found", 404);
+    }
+  }
+
+  /* ---------------- Masa çağrıları ---------------- */
+  createRequest(body) {
+    const masa = Number(body.masa);
+    const type = String(body.type || "");
+    if (!Number.isInteger(masa) || masa < 1 || masa > 99) return fail("invalid_masa", 400);
+    if (!REQUEST_TYPES.has(type)) return fail("invalid_type", 400);
+
+    const settings = this.settings();
+    if (!settings.requestsEnabled) return fail("disabled", 403);
+
+    const now = Date.now();
+    const day = this.today(new Date(now));
+
+    // Temizlik: eski kayıtlar silinir, unutulmuş açık talepler düşer.
+    this.sql.exec("DELETE FROM requests WHERE day < ?", addDays(day, -REQUEST_RETENTION_DAYS));
+    this.sql.exec(
+      "UPDATE requests SET status = 'expired', closed_at = ? WHERE status = 'open' AND created_at < ?",
+      now,
+      now - OPEN_REQUEST_EXPIRE_MS
+    );
+
+    const cooldownMs = settings.cooldownSeconds * 1000;
+    const last = this.sql
+      .exec("SELECT created_at FROM requests WHERE masa = ? AND type = ? ORDER BY created_at DESC LIMIT 1", masa, type)
+      .toArray()[0];
+    const elapsed = last ? now - Number(last.created_at) : Infinity;
+    if (elapsed < cooldownMs) {
+      return fail("cooldown", 429, { retryAfter: Math.ceil((cooldownMs - elapsed) / 1000) });
+    }
+
+    const dailyCount = Number(
+      this.sql.exec("SELECT COUNT(*) AS n FROM requests WHERE masa = ? AND day = ?", masa, day).toArray()[0]?.n || 0
+    );
+    if (dailyCount >= settings.dailyLimit) {
+      return fail("daily_limit", 429, { retryAfter: 3600 });
+    }
+
+    const recentGlobal = Number(
+      this.sql.exec("SELECT COUNT(*) AS n FROM requests WHERE created_at > ?", now - 60000).toArray()[0]?.n || 0
+    );
+    if (recentGlobal >= GLOBAL_REQUESTS_PER_MINUTE) {
+      return fail("busy", 429, { retryAfter: 30 });
+    }
+
+    const id = crypto.randomUUID();
+    this.sql.exec(
+      "INSERT INTO requests (id, masa, type, status, day, created_at) VALUES (?, ?, ?, 'open', ?, ?)",
+      id,
+      masa,
+      type,
+      day,
+      now
+    );
+
+    return json({ ok: true, id, retryAfter: settings.cooldownSeconds });
+  }
+
+  listRequests() {
+    const now = Date.now();
+    const today = this.today(new Date(now));
+    const weekStart = addDays(today, -6);
+
+    this.sql.exec(
+      "UPDATE requests SET status = 'expired', closed_at = ? WHERE status = 'open' AND created_at < ?",
+      now,
+      now - OPEN_REQUEST_EXPIRE_MS
+    );
+
+    const open = this.sql
+      .exec("SELECT id, masa, type, created_at FROM requests WHERE status = 'open' ORDER BY created_at ASC LIMIT 200")
+      .toArray()
+      .map((row) => ({ id: row.id, masa: Number(row.masa), type: row.type, createdAt: Number(row.created_at) }));
+
+    const counts = (since) => {
+      const rows = this.sql
+        .exec("SELECT type, COUNT(*) AS n FROM requests WHERE day >= ? GROUP BY type", since)
+        .toArray();
+      const result = { waiter: 0, bill: 0, total: 0 };
+      rows.forEach((row) => {
+        if (REQUEST_TYPES.has(row.type)) result[row.type] = Number(row.n) || 0;
+      });
+      result.total = result.waiter + result.bill;
+      return result;
+    };
+
+    return json({ ok: true, now, today, open, counts: { today: counts(today), week: counts(weekStart) } });
+  }
+
+  closeRequest(body) {
+    const id = String(body.id || "");
+    if (!UUID_PATTERN.test(id)) return fail("invalid_id", 400);
+
+    const row = this.sql.exec("SELECT status FROM requests WHERE id = ?", id).toArray()[0];
+    if (!row) return fail("not_found", 404);
+    if (row.status === "open") {
+      this.sql.exec("UPDATE requests SET status = 'closed', closed_at = ? WHERE id = ?", Date.now(), id);
+    }
+    return json({ ok: true, id });
+  }
+
+  /* ---------------- Bugün yok ---------------- */
+  availability() {
+    const settings = this.settings();
+    const opsDay = this.opsDay(new Date(), settings);
+    // Önceki işletme günlerinin işaretleri geçersizdir (04:00'te otomatik sıfırlama).
+    this.sql.exec("DELETE FROM availability WHERE ops_day <> ?", opsDay);
+    const unavailable = this.sql
+      .exec("SELECT item_id FROM availability WHERE available = 0 ORDER BY item_id LIMIT ?", MAX_AVAILABILITY_ROWS)
+      .toArray()
+      .map((row) => row.item_id);
+    return { ok: true, opsDay, resetHour: settings.resetHour, mode: settings.soldoutMode, unavailable };
+  }
+
+  setAvailability(body) {
+    const itemId = String(body.itemId || "");
+    if (!ITEM_PATTERN.test(itemId)) return fail("invalid_item", 400);
+    if (typeof body.available !== "boolean") return fail("invalid_available", 400);
+
+    const opsDay = this.opsDay();
+    this.sql.exec("DELETE FROM availability WHERE ops_day <> ?", opsDay);
+
+    if (body.available) {
+      this.sql.exec("DELETE FROM availability WHERE item_id = ?", itemId);
+    } else {
+      const count = Number(this.sql.exec("SELECT COUNT(*) AS n FROM availability").toArray()[0]?.n || 0);
+      const exists = this.sql.exec("SELECT 1 FROM availability WHERE item_id = ?", itemId).toArray().length;
+      if (!exists && count >= MAX_AVAILABILITY_ROWS) return fail("too_many_items", 400);
+      this.sql.exec(
+        `INSERT INTO availability (item_id, available, ops_day, updated_at) VALUES (?, 0, ?, ?)
+         ON CONFLICT(item_id) DO UPDATE SET available = 0, ops_day = excluded.ops_day, updated_at = excluded.updated_at`,
+        itemId,
+        opsDay,
+        Date.now()
+      );
+    }
+
+    return json(this.availability());
+  }
+
+  /* ---------------- Günlük durum ---------------- */
+  status() {
+    const today = this.today();
+    const settings = this.settings();
+    const stored = this.getKv("status");
+    const active = Boolean(stored && stored.date === today);
+    return {
+      ok: true,
+      date: today,
+      override: active,
+      closedToday: active ? Boolean(stored.closed) : null,
+      message: active ? String(stored.message || "") : "",
+      requestsEnabled: settings.requestsEnabled
+    };
+  }
+
+  setStatus(body) {
+    if (typeof body.closed !== "boolean") return fail("invalid_status", 400);
+    const message = cleanText(body.message, 160);
+    const today = this.today();
+
+    if (body.clear === true) {
+      this.sql.exec("DELETE FROM kv WHERE key = 'status'");
+    } else {
+      this.setKv("status", { date: today, closed: body.closed, message: body.closed ? message : "" });
+    }
+    return json(this.status());
+  }
+
+  saveSettings(body) {
+    const next = sanitizeSettings(body, this.settings());
+    this.setKv("settings", next);
+    return json({ ok: true, settings: next });
   }
 }
 

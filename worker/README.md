@@ -11,6 +11,7 @@ Cloudflare Worker + SQLite Durable Objects. KV kullanılmaz. Workers Free planı
 | `AuthDO` | Tekil (`staff`) | hatalı PIN sayısı, 15 dakika kilit zamanı |
 | `StatsDO` | Tekil (`masa`) | gün + masa bazlı QR tarama sayacı |
 | `IndexDO` | Tekil (`codes`) | kısa yedek kodu → kart UUID eşlemesi |
+| `OpsDO` | Tekil (`main`) | masa çağrıları (garson/hesap), "bugün yok" işaretleri, günlük kapalı durumu ve operasyon ayarları |
 
 Kart kimliği tarayıcıda `crypto.randomUUID()` ile üretilir. İsim, telefon veya e-posta istenmez. Yedek kodu 12 karakterdir ve `IndexDO` üzerinden karta geri döner.
 
@@ -35,7 +36,7 @@ Kodda geçen tüm `env.*` adları:
 - `SESSION_TTL_SECONDS`
 - `TIME_ZONE`
 
-**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`.
+**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`.
 
 ## Kurulum
 
@@ -345,6 +346,59 @@ Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih 
 ```
 
 Personel paneli (`panel.html`) bu uçla "Etkileşimler" tablosunu doldurur.
+
+### `POST /table/request`
+
+Müşteriye açık. Masa menüsünden (`?masa=N`) garson veya hesap çağrısı oluşturur. Kişisel veri tutmaz; yalnızca masa numarası (1–99), talep tipi (`waiter` | `bill`) ve zaman damgası saklanır.
+
+```json
+{ "masa": 5, "type": "waiter" }
+```
+
+Yanıt: `{ "ok": true, "id": "<uuid>", "retryAfter": 120 }`
+
+Hatalar:
+
+- `400 invalid_masa` / `invalid_type` / `invalid_body`
+- `403 disabled` (panelden kapatılmışsa)
+- `429 cooldown` + `retryAfter` (aynı masa + tür için varsayılan 120 sn)
+- `429 daily_limit` (masa başına günde varsayılan 20)
+- `429 busy` (dakika başına genel üst sınır)
+
+### `GET /menu/availability`
+
+Müşteriye açık (`cache-control: no-store`). Panelden "Bugün yok" işaretlenen ürün kimliklerini döner. İşaretler her gün `resetHour` saatinde (varsayılan `04:00`, `Europe/Istanbul`) otomatik sıfırlanır.
+
+```json
+{ "ok": true, "opsDay": "2026-12-12", "resetHour": 4, "mode": "show", "unavailable": ["flat-white"] }
+```
+
+### `GET /status`
+
+Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için verilen "Bugün kapalı" kararını ve masa çağrısının açık olup olmadığını döner. Ertesi gün otomatik olarak `override: false` olur ve site `data/site.json` değerine döner.
+
+```json
+{ "ok": true, "date": "2026-12-12", "override": false, "closedToday": null, "message": "", "requestsEnabled": true }
+```
+
+### `GET /panel/requests` ve `POST /panel/requests/close`
+
+`Authorization: Bearer <session>` gerekir (yoksa `401`).
+
+- `GET /panel/requests` — açık masa çağrılarını ve bugün/bu hafta toplam sayaçlarını döner.
+- `POST /panel/requests/close` — `{ "id": "<uuid>" }` ile açık çağrıyı kapatır.
+
+### `GET /panel/menu/availability` ve `POST /panel/menu/availability`
+
+`Authorization: Bearer <session>` gerekir (yoksa `401`). `POST` gövdesi: `{ "itemId": "flat-white", "available": false }`.
+
+### `GET /panel/status` ve `POST /panel/status`
+
+`Authorization: Bearer <session>` gerekir (yoksa `401`). `POST` gövdesi: `{ "closed": true, "message": "Bakım nedeniyle bugün kapalıyız." }` veya sıfırlamak için `{ "closed": false, "clear": true }`.
+
+### `GET /panel/settings` ve `POST /panel/settings`
+
+`Authorization: Bearer <session>` gerekir (yoksa `401`). Panel operasyon ayarları: `requestsEnabled`, `cooldownSeconds` (30–1800), `dailyLimit` (1–200), `resetHour` (0–23), `soldoutMode` (`show` | `hide`).
 
 ## Notlar
 

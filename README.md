@@ -68,6 +68,7 @@ Tek menü kaynağı `data/menu.json`:
 - `AuthDO`: PIN doğrulama, 5 hatalı denemede 15 dakika kilit
 - `StatsDO`: günlük/masa bazlı QR tarama sayaçları
 - `IndexDO`: kısa yedek kodu → kart kimliği
+- `OpsDO`: masa çağrıları (garson/hesap), "bugün yok" işaretleri, günlük kapalı durumu ve panel ayarları
 - KV kullanılmaz. Worker Free planında SQLite Durable Objects ile çalışır.
 - Secret'lar `wrangler secret` ile tanımlanır; repoya girmez.
 
@@ -86,6 +87,14 @@ Uçlar:
 | POST | `/event` | `{ event, masa? }` — çerezsiz olay sayacı |
 | GET | `/panel/stats?days=7` | Bugün/bu hafta masa tablosu |
 | GET | `/panel/events?days=7` | Olay bazında bugün/bu hafta |
+| POST | `/table/request` | `{ masa, type }` — masadan garson / hesap çağrısı (rate limit'li) |
+| GET | `/menu/availability` | Bugün tükenen ürün listesi (her gün 04:00'te sıfırlanır) |
+| GET | `/status` | Günlük "Bugün kapalı" override durumu |
+| GET | `/panel/requests` | Açık masa çağrıları + bugün/bu hafta sayaçları (personel) |
+| POST | `/panel/requests/close` | `{ id }` — açık çağrıyı tamamlandı olarak kapatır (personel) |
+| GET / POST | `/panel/menu/availability` | `{ itemId, available }` — ürün "Var / Bugün yok" yönetimi (personel) |
+| GET / POST | `/panel/status` | `{ closed, message?, clear? }` — günlük "Bugün kapalı" yönetimi (personel) |
+| GET / POST | `/panel/settings` | Çağrı açık/kapalı, bekleme süresi, günlük sınır, sıfırlama saati (personel) |
 
 ## Sunucusuz kart (loyalty.html)
 

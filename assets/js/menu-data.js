@@ -32,7 +32,35 @@
     return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3c-2 2.4 2 3.2 0 5.6M12 2c-2 2.4 2 3.2 0 5.6M16 3c-2 2.4 2 3.2 0 5.6M5 11h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   };
 
-  const state = { menu: null, daily: null, featured: null, promise: null };
+  const state = { menu: null, daily: null, featured: null, availability: null, promise: null };
+
+  const workerUrl = () => String(window.MUSE_CONFIG?.workerUrl || "").replace(/\/$/, "");
+
+  // Personelin panelden işaretlediği "Bugün yok" listesi. Worker yoksa veya
+  // yanıt vermezse null döner; bu durumda data/menu.json içindeki available kullanılır.
+  const fetchAvailability = () => {
+    const base = workerUrl();
+    if (!base || typeof fetch !== "function") return Promise.resolve(null);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller?.abort(), 2500);
+    return fetch(`${base}/menu/availability`, {
+      cache: "no-store",
+      credentials: "omit",
+      mode: "cors",
+      signal: controller?.signal
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => (data && data.ok && Array.isArray(data.unavailable) ? data : null))
+      .catch(() => null)
+      .finally(() => window.clearTimeout(timer));
+  };
+
+  const applyAvailability = (items, availability) => {
+    if (!Array.isArray(items) || !availability) return items;
+    const off = new Set(availability.unavailable);
+    const marked = items.map((item) => (off.has(item.id) ? { ...item, available: false } : item));
+    return availability.mode === "hide" ? marked.filter((item) => item.available !== false) : marked;
+  };
 
   const escapeHtml = (value = "") =>
     String(value).replace(/[&<>"']/g, (character) => {
@@ -98,13 +126,19 @@
         .catch(() => null),
       fetch("data/featured.json", { cache: "no-cache" })
         .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)
+        .catch(() => null),
+      fetchAvailability()
     ])
-      .then(([menu, daily, featured]) => {
+      .then(([menu, daily, featured, availability]) => {
+        if (availability) {
+          menu = { ...menu, items: applyAvailability(menu.items, availability) };
+          if (featured?.items) featured = { ...featured, items: applyAvailability(featured.items, availability) };
+        }
         state.menu = menu;
         state.daily = daily;
         state.featured = featured;
-        return { menu, daily, featured };
+        state.availability = availability;
+        return { menu, daily, featured, availability };
       })
       .catch((error) => {
         state.promise = null;

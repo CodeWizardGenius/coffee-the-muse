@@ -106,9 +106,11 @@
     loadStats();
     loadEvents();
     requestWakeLock();
+    startOps();
   };
 
   const stopSession = (message) => {
+    stopOps();
     window.clearTimeout(state.refreshTimer);
     state.refreshTimer = null;
     state.session = "";
@@ -222,6 +224,7 @@
     loadStats();
     loadEvents();
     requestWakeLock();
+    startOps();
   };
 
   loginForm?.addEventListener("submit", async (event) => {
@@ -482,6 +485,421 @@
   $("#stats-refresh")?.addEventListener("click", loadStats);
   $("#events-refresh")?.addEventListener("click", loadEvents);
 
+  /* =========================================================
+     İşletme operasyonu: masa çağrıları, durum, ayarlar, stok
+     ========================================================= */
+  const SOUND_KEY = "muse.panelSound";
+  const CALL_TYPE_LABELS = { waiter: "Garson", bill: "Hesap" };
+  const ops = {
+    pollTimer: null,
+    tickTimer: null,
+    seen: null,
+    open: [],
+    serverOffset: 0,
+    audio: null,
+    menu: null,
+    unavailable: new Set(),
+    loadingCalls: false
+  };
+
+  const readSoundPref = () => {
+    try {
+      return localStorage.getItem(SOUND_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  };
+
+  const soundInput = $("#calls-sound");
+  if (soundInput) {
+    soundInput.checked = readSoundPref();
+    soundInput.addEventListener("change", () => {
+      try {
+        localStorage.setItem(SOUND_KEY, soundInput.checked ? "1" : "0");
+      } catch {
+        /* yoksay */
+      }
+      if (soundInput.checked) primeAudio();
+    });
+  }
+
+  // Tarayıcılar sesi ancak bir kullanıcı etkileşiminden sonra açar.
+  function primeAudio() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      if (!ops.audio) ops.audio = new AudioContext();
+      if (ops.audio.state === "suspended") ops.audio.resume();
+    } catch {
+      ops.audio = null;
+    }
+  }
+  document.addEventListener("pointerdown", () => soundInput?.checked && primeAudio(), { once: true });
+  document.addEventListener("keydown", () => soundInput?.checked && primeAudio(), { once: true });
+
+  const alertNewCall = () => {
+    if (soundInput?.checked && ops.audio && ops.audio.state === "running") {
+      try {
+        const context = ops.audio;
+        [0, 0.22].forEach((offset, index) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = index ? 1046 : 784;
+          gain.gain.setValueAtTime(0.0001, context.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.25, context.currentTime + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + offset + 0.2);
+          oscillator.connect(gain).connect(context.destination);
+          oscillator.start(context.currentTime + offset);
+          oscillator.stop(context.currentTime + offset + 0.22);
+        });
+      } catch {
+        /* ses çalınamazsa görsel uyarı yeterli */
+      }
+    }
+    if (soundInput?.checked && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate([180, 80, 180]);
+      } catch {
+        /* yoksay */
+      }
+    }
+  };
+
+  const minutesAgo = (createdAt) => {
+    const diff = Math.max(0, Date.now() + ops.serverOffset - createdAt);
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "az önce";
+    if (minutes < 60) return `${minutes} dk önce`;
+    return `${Math.floor(minutes / 60)} sa ${minutes % 60} dk önce`;
+  };
+
+  const renderCalls = () => {
+    const list = $("#calls-list");
+    const count = $("#calls-count");
+    if (!list) return;
+
+    if (count) {
+      count.textContent = String(ops.open.length);
+      count.hidden = !ops.open.length;
+    }
+
+    if (!ops.open.length) {
+      list.innerHTML = '<li class="panel-calls__empty">Açık çağrı yok.</li>';
+      return;
+    }
+
+    // Odak kaybolmasın: mevcut satırları yeniden kullan.
+    const active = document.activeElement?.closest?.("[data-call-id]")?.dataset.callId;
+    list.innerHTML = ops.open
+      .map((call) => {
+        const label = CALL_TYPE_LABELS[call.type] || call.type;
+        return `<li class="panel-call panel-call--${escapeHtml(call.type)}" data-call-id="${escapeHtml(call.id)}">
+          <span class="panel-call__masa">Masa ${Number(call.masa)}</span>
+          <span class="panel-call__type">${escapeHtml(label)}</span>
+          <span class="panel-call__time" data-created="${Number(call.createdAt)}">${escapeHtml(minutesAgo(call.createdAt))}</span>
+          <button class="panel-call__done" type="button" data-close-call="${escapeHtml(call.id)}" aria-label="Masa ${Number(call.masa)} ${escapeHtml(label.toLowerCase())} çağrısını tamamlandı olarak işaretle">Tamamlandı</button>
+        </li>`;
+      })
+      .join("");
+
+    if (active) list.querySelector(`[data-call-id="${CSS.escape(active)}"] button`)?.focus();
+  };
+
+  const loadCalls = async () => {
+    if (!state.session || ops.loadingCalls) return;
+    ops.loadingCalls = true;
+    try {
+      const { response, data } = await request("/panel/requests");
+      if (!response.ok) {
+        $("#calls-summary").textContent = "Çağrılar yüklenemedi. Bağlantıyı kontrol edin.";
+        return;
+      }
+
+      ops.serverOffset = Number(data.now) ? Number(data.now) - Date.now() : 0;
+      const open = Array.isArray(data.open) ? data.open : [];
+      const fresh = ops.seen ? open.filter((call) => !ops.seen.has(call.id)) : [];
+      ops.seen = new Set(open.map((call) => call.id));
+      ops.open = open;
+      renderCalls();
+
+      if (fresh.length) {
+        const text = fresh
+          .map((call) => `Masa ${Number(call.masa)}: ${(CALL_TYPE_LABELS[call.type] || "").toLowerCase()} istiyor`)
+          .join(". ");
+        const live = $("#calls-live");
+        if (live) live.textContent = `Yeni çağrı. ${text}.`;
+        toast(`Yeni çağrı · ${text}`);
+        alertNewCall();
+      }
+
+      const today = data.counts?.today || {};
+      const week = data.counts?.week || {};
+      $("#calls-summary").textContent =
+        `Bugün ${Number(today.total) || 0} çağrı (garson ${Number(today.waiter) || 0}, hesap ${Number(today.bill) || 0}) · ` +
+        `Bu hafta ${Number(week.total) || 0}. 10 saniyede bir yenilenir.`;
+    } catch (error) {
+      $("#calls-summary").textContent = "Sunucuya ulaşılamadı. Çağrılar güncellenemiyor.";
+      console.warn("[Muse panel] requests:", error);
+    } finally {
+      ops.loadingCalls = false;
+    }
+  };
+
+  $("#calls-list")?.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-close-call]");
+    if (!button) return;
+    const id = button.dataset.closeCall;
+    button.disabled = true;
+    try {
+      const { response } = await request("/panel/requests/close", { method: "POST", body: JSON.stringify({ id }) });
+      if (!response.ok) {
+        button.disabled = false;
+        toast("Çağrı kapatılamadı. Tekrar deneyin.", true);
+        return;
+      }
+      const row = button.closest("[data-call-id]");
+      const next = row?.nextElementSibling?.querySelector("button") || row?.previousElementSibling?.querySelector("button");
+      ops.open = ops.open.filter((call) => call.id !== id);
+      renderCalls();
+      (next ? $(`[data-close-call="${CSS.escape(next.dataset.closeCall)}"]`) : $("#calls-refresh"))?.focus();
+    } catch {
+      button.disabled = false;
+      toast("Sunucuya ulaşılamadı.", true);
+    }
+  });
+
+  $("#calls-refresh")?.addEventListener("click", loadCalls);
+
+  /* ---------------- Bugün kapalı ---------------- */
+  const renderStatus = (data) => {
+    const current = $("#status-current");
+    const closedInput = $("#status-closed");
+    const messageInput = $("#status-message");
+    if (!data) return;
+    if (closedInput) closedInput.checked = data.override ? Boolean(data.closedToday) : false;
+    if (messageInput) messageInput.value = data.override && data.closedToday ? data.message || "" : "";
+    if (current) {
+      current.textContent = data.override
+        ? data.closedToday
+          ? `Şu an sitede: Bugün kapalıyız${data.message ? ` — “${data.message}”` : ""} (${data.date}).`
+          : `Şu an sitede: Bugün açık (panelden, ${data.date}).`
+        : "Şu an sitede: normal saatler (data/site.json). Panelden bugün için bir karar verilmedi.";
+    }
+  };
+
+  const loadStatus = async () => {
+    try {
+      const { response, data } = await request("/panel/status");
+      if (response.ok) renderStatus(data);
+      else setMessage($("#status-message-out"), "Durum yüklenemedi.");
+    } catch {
+      setMessage($("#status-message-out"), "Sunucuya ulaşılamadı.");
+    }
+  };
+
+  const saveStatus = async (payload) => {
+    const out = $("#status-message-out");
+    setMessage(out, "");
+    try {
+      const { response, data } = await request("/panel/status", { method: "POST", body: JSON.stringify(payload) });
+      if (!response.ok) {
+        setMessage(out, "Durum kaydedilemedi.");
+        return;
+      }
+      renderStatus(data);
+      setMessage(out, payload.clear ? "Site normal saatlere döndü." : "Yayınlandı. Sitede birkaç saniye içinde görünür.", true);
+    } catch {
+      setMessage(out, "Sunucuya ulaşılamadı.");
+    }
+  };
+
+  $("#status-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const closed = Boolean($("#status-closed")?.checked);
+    if (closed && !window.confirm("Sitede bugün için “Bugün kapalıyız” gösterilecek. Onaylıyor musunuz?")) return;
+    saveStatus({ closed, message: String($("#status-message")?.value || "").slice(0, 160) });
+  });
+
+  $("#status-reset")?.addEventListener("click", () => saveStatus({ closed: false, clear: true }));
+
+  /* ---------------- Ayarlar ---------------- */
+  const resetSelect = $("#set-reset");
+  if (resetSelect && !resetSelect.options.length) {
+    resetSelect.innerHTML = Array.from({ length: 24 }, (_, hour) => {
+      const label = `${String(hour).padStart(2, "0")}:00`;
+      return `<option value="${hour}">${label}</option>`;
+    }).join("");
+  }
+
+  const renderSettings = (settings) => {
+    if (!settings) return;
+    $("#set-requests").checked = Boolean(settings.requestsEnabled);
+    $("#set-cooldown").value = settings.cooldownSeconds;
+    $("#set-limit").value = settings.dailyLimit;
+    $("#set-reset").value = String(settings.resetHour);
+    $("#set-soldout").value = settings.soldoutMode;
+  };
+
+  const loadSettings = async () => {
+    try {
+      const { response, data } = await request("/panel/settings");
+      if (response.ok) renderSettings(data.settings);
+      else setMessage($("#settings-message"), "Ayarlar yüklenemedi.");
+    } catch {
+      setMessage($("#settings-message"), "Sunucuya ulaşılamadı.");
+    }
+  };
+
+  $("#settings-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const out = $("#settings-message");
+    setMessage(out, "");
+    const payload = {
+      requestsEnabled: Boolean($("#set-requests")?.checked),
+      cooldownSeconds: Number($("#set-cooldown")?.value),
+      dailyLimit: Number($("#set-limit")?.value),
+      resetHour: Number($("#set-reset")?.value),
+      soldoutMode: $("#set-soldout")?.value === "hide" ? "hide" : "show"
+    };
+    try {
+      const { response, data } = await request("/panel/settings", { method: "POST", body: JSON.stringify(payload) });
+      if (!response.ok) {
+        setMessage(out, "Ayarlar kaydedilemedi.");
+        return;
+      }
+      renderSettings(data.settings);
+      setMessage(out, "Kaydedildi.", true);
+      loadStock();
+    } catch {
+      setMessage(out, "Sunucuya ulaşılamadı.");
+    }
+  });
+
+  /* ---------------- Bugün tükenenler ---------------- */
+  const renderStock = () => {
+    const list = $("#stock-list");
+    const menu = ops.menu;
+    if (!list || !menu) return;
+
+    const categories = (menu.categories || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const items = menu.items || [];
+    list.innerHTML = categories
+      .map((category) => {
+        const rows = items
+          .filter((item) => item.category === category.id)
+          .map((item) => {
+            const off = ops.unavailable.has(item.id);
+            return `<li class="panel-stock__row${off ? " is-off" : ""}">
+              <span class="panel-stock__name">${escapeHtml(item.name)}</span>
+              <button class="panel-stock__toggle" type="button" data-stock-item="${escapeHtml(item.id)}" aria-pressed="${off}" aria-label="${escapeHtml(item.name)}: ${off ? "bugün yok" : "var"}. Değiştirmek için basın.">
+                <span class="panel-stock__state">${off ? "Bugün yok" : "Var"}</span>
+              </button>
+            </li>`;
+          })
+          .join("");
+        return `<div class="panel-stock__group"><h3>${escapeHtml(category.name)}</h3><ul>${rows}</ul></div>`;
+      })
+      .join("");
+
+    const offCount = items.filter((item) => ops.unavailable.has(item.id)).length;
+    $("#stock-summary").textContent = offCount
+      ? `${offCount} ürün bugün yok olarak işaretli. İşaretler her gün ${ops.resetLabel || "04:00"}'te otomatik sıfırlanır.`
+      : `Tüm ürünler var. İşaretler her gün ${ops.resetLabel || "04:00"}'te otomatik sıfırlanır.`;
+
+    const missing = items.filter((item) => item.price === null || item.price === undefined || item.price === "").length;
+    const warning = $("#stock-price-warning");
+    if (warning) {
+      warning.hidden = !missing;
+      warning.textContent = missing
+        ? `${missing} ürünün fiyatı eksik; menüde “Fiyat için sorunuz” görünür. Fiyatlar panelden değil, data/prices.csv + yayın ile güncellenir.`
+        : "";
+    }
+  };
+
+  const applyAvailabilityData = (data) => {
+    ops.unavailable = new Set(Array.isArray(data?.unavailable) ? data.unavailable : []);
+    const hour = Number(data?.resetHour);
+    ops.resetLabel = Number.isInteger(hour) ? `${String(hour).padStart(2, "0")}:00` : "04:00";
+  };
+
+  const loadStock = async () => {
+    try {
+      if (!ops.menu) {
+        const response = await fetch("data/menu.json", { cache: "no-cache" });
+        if (!response.ok) throw new Error("menu");
+        ops.menu = await response.json();
+      }
+      const { response, data } = await request("/panel/menu/availability");
+      if (!response.ok) {
+        setMessage($("#stock-message"), "Stok durumu yüklenemedi.");
+        return;
+      }
+      applyAvailabilityData(data);
+      renderStock();
+    } catch (error) {
+      setMessage($("#stock-message"), "Menü veya stok durumu yüklenemedi.");
+      console.warn("[Muse panel] stock:", error);
+    }
+  };
+
+  $("#stock-list")?.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-stock-item]");
+    if (!button) return;
+    const itemId = button.dataset.stockItem;
+    const available = ops.unavailable.has(itemId);
+    button.disabled = true;
+    setMessage($("#stock-message"), "");
+    try {
+      const { response, data } = await request("/panel/menu/availability", {
+        method: "POST",
+        body: JSON.stringify({ itemId, available })
+      });
+      if (!response.ok) {
+        button.disabled = false;
+        setMessage($("#stock-message"), "Kaydedilemedi. Tekrar deneyin.");
+        return;
+      }
+      applyAvailabilityData(data);
+      renderStock();
+      $(`[data-stock-item="${CSS.escape(itemId)}"]`)?.focus();
+      const name = ops.menu?.items?.find((item) => item.id === itemId)?.name || itemId;
+      setMessage($("#stock-message"), `${name}: ${available ? "var" : "bugün yok"}.`, true);
+    } catch {
+      button.disabled = false;
+      setMessage($("#stock-message"), "Sunucuya ulaşılamadı.");
+    }
+  });
+
+  $("#stock-refresh")?.addEventListener("click", loadStock);
+
+  /* ---------------- Yaşam döngüsü ---------------- */
+  function startOps() {
+    stopOps();
+    ops.seen = null;
+    loadCalls();
+    loadStatus();
+    loadSettings();
+    loadStock();
+    ops.pollTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadCalls();
+    }, 10000);
+    ops.tickTimer = window.setInterval(() => {
+      document.querySelectorAll(".panel-call__time[data-created]").forEach((node) => {
+        node.textContent = minutesAgo(Number(node.dataset.created));
+      });
+    }, 30000);
+  }
+
+  function stopOps() {
+    window.clearInterval(ops.pollTimer);
+    window.clearInterval(ops.tickTimer);
+    ops.pollTimer = null;
+    ops.tickTimer = null;
+    ops.open = [];
+    ops.seen = null;
+  }
+
   async function requestWakeLock() {
     if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;
     try {
@@ -495,6 +913,7 @@
     if (document.visibilityState !== "visible" || !state.session) return;
     requestWakeLock();
     if (Date.now() >= state.nextRefreshAt) refreshToken();
+    loadCalls();
   });
 
   if (!worker) {

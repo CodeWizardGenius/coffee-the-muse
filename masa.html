@@ -109,7 +109,22 @@
         </div>
         <p class="masa-empty" id="masa-empty" hidden>Bu filtrede ürün bulunamadı. Aramayı temizleyip tekrar deneyin.</p>
 
-        <p class="masa-order-note"><span aria-hidden="true">✦</span> Siparişinizi masada sözlü olarak verebilirsiniz. Güncel fiyatlar için personelimize danışın. Garson çağırma veya masadan ödeme yoktur.</p>
+        <section class="masa-call" data-masa-call aria-labelledby="masa-call-title" hidden>
+          <h2 class="masa-call__title" id="masa-call-title">Personele haber verin</h2>
+          <div class="masa-call__actions">
+            <button class="masa-call__button" type="button" data-call-type="waiter">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4a1.6 1.6 0 1 1 0 3.2A1.6 1.6 0 0 1 12 4ZM4 18h16M5.5 18a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span>Garson çağır</span>
+            </button>
+            <button class="masa-call__button" type="button" data-call-type="bill">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4v-17ZM9 8h6M9 11.5h6M9 15h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Hesap iste</span>
+            </button>
+          </div>
+          <p class="masa-call__status" data-call-status role="status" aria-live="polite"></p>
+        </section>
+
+        <p class="masa-order-note"><span aria-hidden="true">✦</span> <span data-order-note>Siparişinizi masada sözlü olarak verebilirsiniz. Güncel fiyatlar için personelimize danışın. Garson çağırma veya masadan ödeme yoktur.</span></p>
 
         <section class="masa-after" aria-labelledby="masa-after-title">
           <div>

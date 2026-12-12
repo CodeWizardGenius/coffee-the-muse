@@ -17,7 +17,7 @@
   };
   const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-  const state = { site: null, promise: null };
+  const state = { site: null, override: null, promise: null };
   // Alt klasördeki sayfalarda da (tools/qr.html) doğru dosyayı okumak için
   // yol bu betiğin konumuna göre çözülür: assets/js/ → ../../data/site.json
   const SITE_JSON = new URL("../../data/site.json", document.currentScript?.src || window.location.href).href;
@@ -150,17 +150,47 @@
     return `${address.street ? `${escapeHtml(address.street)}<br>` : ""}${escapeHtml(line)}`;
   };
 
+  // Panelden verilen "Bugün kapalı" kararı (Worker /status). Yalnızca o günün
+  // tarihi için geçerlidir; saatler buradan değiştirilemez. Worker yoksa veya
+  // yanıt vermezse null döner ve site.json değerleri aynen kalır.
+  const fetchOverride = () => {
+    const base = String(window.MUSE_CONFIG?.workerUrl || "").replace(/\/$/, "");
+    if (!base) return Promise.resolve(null);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller?.abort(), 2000);
+    return fetch(`${base}/status`, { cache: "no-store", credentials: "omit", mode: "cors", signal: controller?.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => (data && data.ok ? data : null))
+      .catch(() => null)
+      .finally(() => window.clearTimeout(timer));
+  };
+
+  const applyOverride = (site, override) => {
+    if (!override || !override.override || typeof override.closedToday !== "boolean") return site;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(override.date || ""))) return site;
+    if (override.date !== timeParts(site).date) return site;
+    return {
+      ...site,
+      closedToday: override.closedToday,
+      closedDate: override.date,
+      closedMessage: override.closedToday ? String(override.message || "").slice(0, 160) : ""
+    };
+  };
+
   const load = () => {
     if (state.promise) return state.promise;
 
-    state.promise = fetch(SITE_JSON, { cache: "no-store" })
-      .then((response) => {
+    state.promise = Promise.all([
+      fetch(SITE_JSON, { cache: "no-store" }).then((response) => {
         if (!response.ok) throw new Error("site.json yüklenemedi");
         return response.json();
-      })
-      .then((site) => {
-        state.site = site;
-        return site;
+      }),
+      fetchOverride()
+    ])
+      .then(([site, override]) => {
+        state.site = applyOverride(site, override);
+        state.override = override;
+        return state.site;
       })
       .catch((error) => {
         state.promise = null;
@@ -217,7 +247,8 @@
         return;
       }
       node.hidden = false;
-      node.textContent = hoursText;
+      // data-site-today: hero pratik satırı gibi "bugün" odaklı yerler kapalı günü gösterir.
+      node.textContent = status?.closedToday && node.hasAttribute("data-site-today") ? "Bugün kapalıyız" : hoursText;
     });
 
     $$("[data-site-status]").forEach((node) => {
@@ -401,6 +432,7 @@
   window.MuseSite = {
     load,
     get: () => state.site,
+    getOverride: () => state.override,
     formatHours,
     statusFor
   };

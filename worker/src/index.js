@@ -3,9 +3,9 @@
    Cloudflare Worker + SQLite Durable Objects
    ========================================================= */
 import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
-import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO } from "./durable.js";
+import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 
-export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO };
+export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO };
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -77,6 +77,32 @@ const parseDoResponse = async (response) => {
   return { data, status: response.status };
 };
 
+// İşletme operasyonu tek bir OpsDO örneğinde tutulur.
+const callOps = async (env, path, body) => {
+  const ops = env.OPS.get(env.OPS.idFromName("main"));
+  const init = body === undefined
+    ? { method: "GET" }
+    : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+  return parseDoResponse(await ops.fetch(`https://ops${path}`, init));
+};
+
+// DO yanıtından yalnızca beklenen alanlar dışarı çıkar; hata mesajında veri sızmaz.
+const opsError = (data, status, headers) => {
+  const extra = {};
+  if (Number.isFinite(Number(data?.retryAfter))) extra.retryAfter = Number(data.retryAfter);
+  return fail(String(data?.error || "ops_error").slice(0, 40), status >= 400 ? status : 502, headers, extra);
+};
+
+const readBodyOr400 = async (request) => {
+  try {
+    const body = await readJson(request);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+    return body;
+  } catch {
+    return null;
+  }
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -109,7 +135,15 @@ export default {
             "/card/register",
             "/card/recover",
             "/scan",
-            "/event"
+            "/event",
+            "/table/request",
+            "/menu/availability",
+            "/status",
+            "/panel/requests",
+            "/panel/requests/close",
+            "/panel/menu/availability",
+            "/panel/status",
+            "/panel/settings"
           ]
         },
         200,
@@ -375,6 +409,79 @@ export default {
         });
         const { status } = await parseDoResponse(statsResponse);
         return respond({ ok: status === 200 }, status, headers);
+      }
+
+      /* ---------------- İşletme operasyonu: müşteriye açık ---------------- */
+      if (request.method === "POST" && url.pathname === "/table/request") {
+        const body = await readBodyOr400(request);
+        if (!body) return fail("invalid_body", 400, headers);
+
+        const masa = Number(body.masa);
+        const type = String(body.type || "");
+        if (!Number.isInteger(masa) || masa < 1 || masa > 99) return fail("invalid_masa", 400, headers);
+        if (type !== "waiter" && type !== "bill") return fail("invalid_type", 400, headers);
+
+        const { data, status } = await callOps(env, "/request", { masa, type });
+        if (status !== 200) return opsError(data, status, headers);
+        return respond({ ok: true, id: data.id, retryAfter: data.retryAfter }, 200, headers);
+      }
+
+      if (request.method === "GET" && url.pathname === "/menu/availability") {
+        const { data, status } = await callOps(env, "/availability");
+        if (status !== 200) return opsError(data, status, headers);
+        return respond(
+          { ok: true, opsDay: data.opsDay, resetHour: data.resetHour, mode: data.mode, unavailable: data.unavailable || [] },
+          200,
+          headers
+        );
+      }
+
+      if (request.method === "GET" && url.pathname === "/status") {
+        const { data, status } = await callOps(env, "/status");
+        if (status !== 200) return opsError(data, status, headers);
+        return respond(
+          {
+            ok: true,
+            date: data.date,
+            override: data.override,
+            closedToday: data.closedToday,
+            message: data.message,
+            requestsEnabled: data.requestsEnabled
+          },
+          200,
+          headers
+        );
+      }
+
+      /* ---------------- İşletme operasyonu: personel ---------------- */
+      if (url.pathname === "/panel/requests" || url.pathname.startsWith("/panel/requests/") ||
+          url.pathname === "/panel/menu/availability" || url.pathname === "/panel/status" ||
+          url.pathname === "/panel/settings") {
+        const staff = await readStaff(request, env);
+        if (!staff) return fail("unauthorized", 401, headers);
+
+        const routes = {
+          "GET /panel/requests": ["/requests", false],
+          "POST /panel/requests/close": ["/requests/close", true],
+          "GET /panel/menu/availability": ["/availability", false],
+          "POST /panel/menu/availability": ["/availability", true],
+          "GET /panel/status": ["/status", false],
+          "POST /panel/status": ["/status", true],
+          "GET /panel/settings": ["/settings", false],
+          "POST /panel/settings": ["/settings", true]
+        };
+        const route = routes[`${request.method} ${url.pathname}`];
+        if (!route) return fail("not_found", 404, headers);
+
+        let body;
+        if (route[1]) {
+          body = await readBodyOr400(request);
+          if (!body) return fail("invalid_body", 400, headers);
+        }
+
+        const { data, status } = await callOps(env, route[0], body);
+        if (status !== 200) return opsError(data, status, headers);
+        return respond(data, 200, headers);
       }
 
       return fail("not_found", 404, headers);

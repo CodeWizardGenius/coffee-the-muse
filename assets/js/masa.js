@@ -833,6 +833,128 @@
   });
 
   /* -------------------------------------------------------
+     Garson / hesap çağrısı (yalnızca ?masa=N ve panelde açıksa)
+     ------------------------------------------------------- */
+  const CALL_LABELS = { waiter: "Garson çağır", bill: "Hesap iste" };
+  const CALL_DONE = {
+    waiter: "İletildi, personel geliyor.",
+    bill: "Hesap isteğiniz iletildi, personel geliyor."
+  };
+  const callKey = (type) => `muse.call.${masa}.${type}`;
+  const callTimers = {};
+
+  const setCallStatus = (message, isError = false) => {
+    $$("[data-call-status]").forEach((node) => {
+      node.textContent = message;
+      node.classList.toggle("is-error", isError);
+    });
+  };
+
+  const lockCallButton = (type, until) => {
+    window.clearInterval(callTimers[type]);
+    const buttons = $$(`[data-call-type="${type}"]`);
+    const update = () => {
+      const remaining = Math.ceil((until - Date.now()) / 1000);
+      buttons.forEach((button) => {
+        const label = $("span", button);
+        if (remaining > 0) {
+          button.disabled = true;
+          button.classList.add("is-sent");
+          if (label) label.textContent = `${type === "bill" ? "Hesap istendi" : "Çağrıldı"} · ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+        } else {
+          button.disabled = false;
+          button.classList.remove("is-sent");
+          if (label) label.textContent = CALL_LABELS[type];
+        }
+      });
+      if (remaining <= 0) {
+        window.clearInterval(callTimers[type]);
+        safeStorage.remove(callKey(type));
+      }
+    };
+    update();
+    callTimers[type] = window.setInterval(update, 1000);
+  };
+
+  const sendCall = async (type) => {
+    if (!masa || !worker) return;
+    $$(`[data-call-type="${type}"]`).forEach((button) => {
+      button.disabled = true;
+    });
+    setCallStatus("Gönderiliyor…");
+
+    try {
+      const result = await api("/table/request", {
+        method: "POST",
+        body: JSON.stringify({ masa, type })
+      });
+
+      if (result.ok) {
+        const until = Date.now() + Math.max(30, Number(result.data?.retryAfter) || 120) * 1000;
+        safeStorage.set(callKey(type), String(until));
+        lockCallButton(type, until);
+        setCallStatus(CALL_DONE[type]);
+        return;
+      }
+
+      const error = result.data?.error;
+      const retryAfter = Number(result.data?.retryAfter) || 0;
+      if (error === "cooldown" && retryAfter) {
+        const until = Date.now() + retryAfter * 1000;
+        safeStorage.set(callKey(type), String(until));
+        lockCallButton(type, until);
+        setCallStatus("İsteğiniz zaten iletildi; personel yolda. Biraz sonra tekrar deneyebilirsiniz.");
+        return;
+      }
+      if (error === "disabled") {
+        $$("[data-masa-call]").forEach((node) => {
+          node.hidden = true;
+        });
+        return;
+      }
+      lockCallButton(type, 0);
+      setCallStatus(
+        error === "daily_limit"
+          ? "Bu masa için bugünkü istek sınırına ulaşıldı. Lütfen personele sözlü seslenin."
+          : "İstek gönderilemedi. Tekrar deneyin veya personele sözlü seslenin.",
+        true
+      );
+    } catch {
+      lockCallButton(type, 0);
+      setCallStatus("Bağlantı kurulamadı. Tekrar deneyin veya personele sözlü seslenin.", true);
+    }
+  };
+
+  const initTableCall = async () => {
+    if (!masa || !worker || !window.MuseSite?.load) return;
+    try {
+      await window.MuseSite.load();
+    } catch {
+      return;
+    }
+    const status = window.MuseSite.getOverride?.();
+    if (!status || status.requestsEnabled !== true) return;
+
+    $$("[data-masa-call]").forEach((node) => {
+      node.hidden = false;
+    });
+    const note = $("[data-order-note]");
+    if (note) {
+      note.textContent =
+        "Siparişinizi masada sözlü olarak verebilirsiniz. Güncel fiyatlar için personelimize danışın. Bu sayfadan ödeme alınmaz.";
+    }
+
+    Object.keys(CALL_LABELS).forEach((type) => {
+      const until = Number(safeStorage.get(callKey(type))) || 0;
+      if (until > Date.now()) lockCallButton(type, until);
+    });
+
+    $$("[data-call-type]").forEach((button) => {
+      button.addEventListener("click", () => sendCall(button.dataset.callType));
+    });
+  };
+
+  /* -------------------------------------------------------
      Başlangıç
      ------------------------------------------------------- */
   const hash = location.hash.replace("#", "");
@@ -840,4 +962,5 @@
 
   initMenu();
   initCard();
+  initTableCall();
 })();

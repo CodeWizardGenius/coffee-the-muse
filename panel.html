@@ -39,7 +39,7 @@
     <section class="panel-login" id="login-view" aria-labelledby="login-title">
       <p class="panel-eyebrow">KASA TABLETİ</p>
       <h1 id="login-title">Personel girişi</h1>
-      <p class="panel-login__lead">Damga QR kodunu ve ikram onaylarını yönetmek için personel PIN'inizi girin.</p>
+      <p class="panel-login__lead">Damga QR kodunu, ikram onaylarını, masa çağrılarını ve günlük durumu yönetmek için personel PIN'inizi girin.</p>
 
       <form class="panel-form" id="login-form">
         <label for="staff-pin">PIN</label>
@@ -61,6 +61,27 @@
         </div>
         <p class="panel-session" id="session-info">Oturum açık</p>
       </div>
+
+      <section class="panel-card panel-card--calls" aria-labelledby="calls-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">MASADAN GELEN</p>
+            <h2 id="calls-title">Masa çağrıları <span class="panel-count" id="calls-count" hidden>0</span></h2>
+          </div>
+          <div class="panel-card__tools">
+            <label class="panel-switch">
+              <input type="checkbox" id="calls-sound">
+              <span>Sesli uyarı</span>
+            </label>
+            <button class="panel-secondary" id="calls-refresh" type="button">Yenile</button>
+          </div>
+        </div>
+        <p class="panel-card__lead" id="calls-summary">Garson ve hesap istekleri 10 saniyede bir yenilenir.</p>
+        <ul class="panel-calls" id="calls-list">
+          <li class="panel-calls__empty">Yükleniyor…</li>
+        </ul>
+        <p class="visually-hidden" id="calls-live" aria-live="assertive" aria-atomic="true"></p>
+      </section>
 
       <div class="panel-grid">
         <section class="panel-card panel-card--qr" aria-labelledby="qr-title">
@@ -109,6 +130,78 @@
           <p class="panel-message" id="lookup-message" role="alert" aria-live="polite"></p>
         </section>
       </div>
+
+      <div class="panel-grid panel-grid--ops">
+        <section class="panel-card" aria-labelledby="status-title">
+          <div class="panel-card__head">
+            <div>
+              <p class="panel-eyebrow">SİTE DURUMU</p>
+              <h2 id="status-title">Bugün kapalı</h2>
+            </div>
+          </div>
+          <p class="panel-card__lead" id="status-current">Durum yükleniyor…</p>
+          <form class="panel-form panel-form--stack" id="status-form">
+            <label class="panel-switch panel-switch--block">
+              <input type="checkbox" id="status-closed" name="closed">
+              <span>Bugün kapalıyız</span>
+            </label>
+            <label for="status-message">Mesaj (isteğe bağlı)</label>
+            <input id="status-message" name="message" type="text" maxlength="160" autocomplete="off" placeholder="Ör. Bakım nedeniyle bugün kapalıyız.">
+            <div class="panel-form__row">
+              <button type="submit">Yayınla</button>
+              <button class="panel-button-ghost" type="button" id="status-reset">site.json'a dön</button>
+            </div>
+          </form>
+          <p class="panel-message" id="status-message-out" role="status" aria-live="polite"></p>
+          <p class="panel-fineprint">Yalnızca bugün için geçerlidir; ertesi gün site otomatik olarak normal saatlere (data/site.json) döner. Açılış/kapanış saatleri buradan değiştirilemez.</p>
+        </section>
+
+        <section class="panel-card" aria-labelledby="settings-title">
+          <div class="panel-card__head">
+            <div>
+              <p class="panel-eyebrow">AYARLAR</p>
+              <h2 id="settings-title">Operasyon</h2>
+            </div>
+          </div>
+          <form class="panel-form panel-form--stack" id="settings-form">
+            <label class="panel-switch panel-switch--block">
+              <input type="checkbox" id="set-requests" name="requestsEnabled">
+              <span>Masadan garson / hesap çağrısı açık</span>
+            </label>
+            <label for="set-cooldown">Aynı masa için talepler arası (sn)</label>
+            <input id="set-cooldown" name="cooldownSeconds" type="number" min="30" max="1800" step="10" inputmode="numeric" required>
+            <label for="set-limit">Masa başına günlük talep sınırı</label>
+            <input id="set-limit" name="dailyLimit" type="number" min="1" max="200" inputmode="numeric" required>
+            <label for="set-reset">"Bugün yok" işaretleri sıfırlanma saati</label>
+            <select id="set-reset" name="resetHour"></select>
+            <label for="set-soldout">Tükenen ürünler menüde</label>
+            <select id="set-soldout" name="soldoutMode">
+              <option value="show">Görünsün, "Bugün yok" rozetiyle</option>
+              <option value="hide">Gizlensin</option>
+            </select>
+            <div class="panel-form__row">
+              <button type="submit">Kaydet</button>
+            </div>
+          </form>
+          <p class="panel-message" id="settings-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="panel-card panel-card--stats" aria-labelledby="stock-title">
+        <div class="panel-card__head">
+          <div>
+            <p class="panel-eyebrow">STOK</p>
+            <h2 id="stock-title">Bugün tükenenler</h2>
+          </div>
+          <button class="panel-secondary" id="stock-refresh" type="button">Yenile</button>
+        </div>
+        <p class="panel-card__lead" id="stock-summary">Ürünü "Bugün yok" yapınca ana sayfa, menü ve masa menüsü aynı rozeti gösterir. İşaretler her gün otomatik sıfırlanır.</p>
+        <p class="panel-warning" id="stock-price-warning" hidden></p>
+        <div class="panel-stock" id="stock-list">
+          <p class="panel-card__lead">Yükleniyor…</p>
+        </div>
+        <p class="panel-message" id="stock-message" role="status" aria-live="polite"></p>
+      </section>
 
       <section class="panel-card panel-card--stats" aria-labelledby="stats-title">
         <div class="panel-card__head">
