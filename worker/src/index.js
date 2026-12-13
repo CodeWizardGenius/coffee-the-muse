@@ -20,6 +20,103 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 const DEFAULT_PLACE_ID = "ChIJe3Ecpj6TtBQRd9V6GrX38vc";
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,120}$/;
 const REVIEWS_CACHE_TTL = 3600;
+const GBP_LOCATION_PATTERN = /^accounts\/\d{1,30}\/locations\/\d{1,30}$/;
+const GBP_STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+/* Google, bazı yorumları "(Translated by Google) … (Original) …" biçiminde
+   döndürür; yalnızca yazarın kendi metnini göster. */
+const cleanGbpText = (value) => {
+  let text = String(value || "");
+  const original = text.indexOf("(Original)");
+  if (original !== -1) text = text.slice(original + "(Original)".length);
+  else text = text.replace(/^\(Translated by Google\)\s*/, "");
+  return text.trim();
+};
+
+const relativeTr = (iso) => {
+  const time = Date.parse(iso);
+  if (!Number.isFinite(time)) return "";
+  const seconds = (time - Date.now()) / 1000;
+  const steps = [
+    ["year", 31536000], ["month", 2592000], ["week", 604800],
+    ["day", 86400], ["hour", 3600], ["minute", 60]
+  ];
+  try {
+    const format = new Intl.RelativeTimeFormat("tr", { numeric: "auto" });
+    for (const [unit, size] of steps) {
+      if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+    }
+    return format.format(0, "minute");
+  } catch {
+    return "";
+  }
+};
+
+/* Google Business Profile API: işletme cevaplarıyla birlikte yorumlar.
+   GBP_CLIENT_ID / GBP_CLIENT_SECRET / GBP_REFRESH_TOKEN secret'ları ve
+   GBP_LOCATION ("accounts/…/locations/…") yoksa null döner. */
+async function fetchBusinessReviews(env) {
+  const clientId = String(env.GBP_CLIENT_ID || "").trim();
+  const clientSecret = String(env.GBP_CLIENT_SECRET || "").trim();
+  const refreshToken = String(env.GBP_REFRESH_TOKEN || "").trim();
+  const location = String(env.GBP_LOCATION || "").trim();
+  if (!clientId || !clientSecret || !refreshToken || !GBP_LOCATION_PATTERN.test(location)) return null;
+
+  try {
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      })
+    });
+    if (!tokenResponse.ok) return null;
+    const { access_token: accessToken } = await tokenResponse.json();
+    if (!accessToken) return null;
+
+    const upstream = await fetch(
+      `https://mybusiness.googleapis.com/v4/${location}/reviews?pageSize=50&orderBy=updateTime%20desc`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!upstream.ok) return null;
+    const data = await upstream.json();
+
+    const reviews = (Array.isArray(data.reviews) ? data.reviews : [])
+      .map((review) => {
+        const text = cleanGbpText(review.comment).slice(0, 600);
+        const replyState = String(review.reviewReply?.reviewReplyState || "");
+        const replyText = cleanGbpText(review.reviewReply?.comment).slice(0, 600);
+        const reply = replyText && (!replyState || replyState === "APPROVED")
+          ? { text: replyText, time: String(review.reviewReply.updateTime || ""), relative: relativeTr(review.reviewReply.updateTime) }
+          : null;
+        return {
+          author: String(review.reviewer?.isAnonymous ? "Google kullanıcısı" : review.reviewer?.displayName || "Google kullanıcısı").slice(0, 80),
+          text,
+          rating: GBP_STARS[review.starRating] || 0,
+          time: String(review.createTime || ""),
+          relative: relativeTr(review.createTime).slice(0, 40),
+          uri: "",
+          reply
+        };
+      })
+      .filter((review) => review.text && review.rating)
+      .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+      .slice(0, 5);
+
+    const rating = Number(data.averageRating);
+    const count = Number(data.totalReviewCount);
+    return {
+      reviews,
+      rating: Number.isFinite(rating) && rating > 0 ? rating : null,
+      count: Number.isFinite(count) && count > 0 ? Math.round(count) : null
+    };
+  } catch {
+    return null;
+  }
+}
 
 const parseOrigins = (env) =>
   String(env.ALLOWED_ORIGINS || env.SITE_ORIGIN || "")
@@ -469,17 +566,18 @@ export default {
         return respond({ ok: true, override: Boolean(data.override), daily: data.daily || null }, 200, headers);
       }
 
-      /* ---------------- Google yorumları (Places API üzerinden) ---------------- */
+      /* ---------------- Google yorumları (Places API + Business Profile API) ---------------- */
       if (request.method === "GET" && url.pathname === "/reviews") {
         const apiKey = String(env.GOOGLE_PLACES_API_KEY || "").trim();
-        if (!apiKey) return fail("reviews_not_configured", 503, headers);
+        const gbpConfigured = Boolean(env.GBP_REFRESH_TOKEN && env.GBP_LOCATION);
+        if (!apiKey && !gbpConfigured) return fail("reviews_not_configured", 503, headers);
 
         const placeId = PLACE_ID_PATTERN.test(String(env.PLACE_ID || ""))
           ? String(env.PLACE_ID)
           : DEFAULT_PLACE_ID;
 
         const cache = typeof caches !== "undefined" ? caches.default : null;
-        const cacheKey = new Request(`https://reviews-cache.invalid/${placeId}`);
+        const cacheKey = new Request(`https://reviews-cache.invalid/v2/${placeId}`);
         if (cache) {
           try {
             const hit = await cache.match(cacheKey);
@@ -489,25 +587,32 @@ export default {
           }
         }
 
-        let googleData;
-        try {
-          const upstream = await fetch(
-            `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=tr`,
-            {
-              headers: {
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": apiKey,
-                "X-Goog-FieldMask": "rating,userRatingCount,reviews,displayName"
+        const fetchPlaces = async () => {
+          if (!apiKey) return null;
+          try {
+            const upstream = await fetch(
+              `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=tr`,
+              {
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Goog-Api-Key": apiKey,
+                  "X-Goog-FieldMask": "rating,userRatingCount,reviews,displayName"
+                }
               }
-            }
-          );
-          if (!upstream.ok) return fail("reviews_unavailable", 502, headers);
-          googleData = await upstream.json();
-        } catch {
-          return fail("reviews_unavailable", 502, headers);
-        }
+            );
+            if (!upstream.ok) return null;
+            return await upstream.json();
+          } catch {
+            return null;
+          }
+        };
 
-        const reviews = (Array.isArray(googleData.reviews) ? googleData.reviews : [])
+        // İşletme cevapları yalnızca Business Profile API'de var; o varsa yorum
+        // listesi oradan gelir. Puan/sayı herkese açık Places değerini tercih eder.
+        const [googleData, business] = await Promise.all([fetchPlaces(), fetchBusinessReviews(env)]);
+        if (!googleData && !business) return fail("reviews_unavailable", 502, headers);
+
+        const placesReviews = (Array.isArray(googleData?.reviews) ? googleData.reviews : [])
           .slice(0, 5)
           .map((review) => {
             const author = String(review.authorAttribution?.displayName || "Google kullanıcısı").slice(0, 80);
@@ -520,18 +625,22 @@ export default {
               rating,
               time: String(review.publishTime || ""),
               relative: String(review.relativePublishTimeDescription || "").slice(0, 40),
-              uri: uri.startsWith("https://") ? uri.slice(0, 300) : ""
+              uri: uri.startsWith("https://") ? uri.slice(0, 300) : "",
+              reply: null
             };
           })
           .filter((review) => review.text);
 
-        const rating = Number(googleData.rating);
-        const count = Number(googleData.userRatingCount);
+        const placesRating = Number(googleData?.rating);
+        const placesCount = Number(googleData?.userRatingCount);
+        const rating = Number.isFinite(placesRating) && placesRating > 0 ? placesRating : business?.rating ?? null;
+        const count = Number.isFinite(placesCount) && placesCount > 0 ? Math.round(placesCount) : business?.count ?? null;
         const payload = {
           ok: true,
-          rating: Number.isFinite(rating) && rating > 0 ? rating : null,
-          count: Number.isFinite(count) && count > 0 ? Math.round(count) : null,
-          reviews,
+          source: business ? "business" : "places",
+          rating,
+          count,
+          reviews: business ? business.reviews : placesReviews,
           fetchedAt: Date.now()
         };
 

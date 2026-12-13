@@ -27,6 +27,7 @@ Kodda geçen tüm `env.*` adları:
 | `STAMP_SECRET` | Damga QR token'ının HMAC-SHA256 imzası | `openssl rand -base64 32` |
 | `SESSION_SECRET` | Personel oturum token'ının HMAC imzası | `openssl rand -base64 32` |
 | `GOOGLE_PLACES_API_KEY` | `GET /reviews` için Google Places API (New) anahtarı; yoksa uç 503 döner ve site el ile girilmiş puan değerlerini kullanır | Google Cloud Console → API anahtarı (Places API (New) için kısıtlı) |
+| `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN`, `GBP_LOCATION` | İsteğe bağlı. Google Business Profile API: yorumları işletme cevaplarıyla birlikte almak için | `node scripts/gbp-auth.mjs` (hepsini kaydeder; bkz. `GET /reviews`) |
 
 **Normal değişkenler (`wrangler.toml` → `[vars]`):**
 
@@ -414,10 +415,28 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 
 Müşteriye açık. Google Places API (New) üzerinden işletmenin puanını, yorum sayısını ve en yeni 5 yorumu döner; yanıt 1 saat kenar önbellekte tutulur. `GOOGLE_PLACES_API_KEY` secret'ı yoksa `503 reviews_not_configured`, Google hata verirse `502 reviews_unavailable` döner; site bu durumda `data/site.json` içindeki el ile girilmiş `rating`/`reviewCount` değerlerini kullanır. Anahtar yalnızca Worker'da durur, tarayıcıya gönderilmez. Kurulum: Google Cloud Console'da **Places API (New)** etkinleştirilir, faturalandırma açılır, API anahtarı yalnızca Places API'ye kısıtlanır ve `wrangler secret put GOOGLE_PLACES_API_KEY` ile tanımlanıp `wrangler deploy` yapılır. `PLACE_ID` değişkeni verilirse varsayılan `ChIJe3Ecpj6TtBQRd9V6GrX38vc` yerine o kullanılır.
 
+**İşletme cevapları (Google Business Profile API).** Places API işletmenin yorumlara verdiği cevapları döndürmez. `GBP_*` secret'ları tanımlıysa Worker yorum listesini Business Profile API'den (`accounts/…/locations/…/reviews`) alır; her yoruma Google'da onaylanmış işletme cevabını `reply` olarak ekler (en yeni 5 yorum). Puan ve yorum sayısı yine Places API'den gelir; Places yoksa Business Profile değerleri kullanılır. Business Profile isteği başarısız olursa yanıt sessizce Places listesine (cevapsız) düşer. `source` alanı hangi kaynağın kullanıldığını gösterir (`business` / `places`).
+
+Kurulum (bir kez):
+
+1. Places API'nin bulunduğu Google Cloud projesi için **Business Profile API erişimi** isteyin (Google Business Profile API "access request" formu). Onay gelene kadar API kotası 0'dır ve istekler başarısız olur.
+2. Onaydan sonra projede **My Business Account Management API**, **My Business Business Information API** ve **Google My Business API** etkinleştirin.
+3. **OAuth izin ekranı**: kullanıcı türü "External", kendi Google hesabınızı ekleyin, yayın durumunu **"In production"** yapın. "Testing" durumunda kalırsa yenileme anahtarı 7 gün sonra geçersiz olur ve cevaplar sitede kaybolur.
+4. **Kimlik bilgileri → OAuth istemci kimliği → "Desktop app"** oluşturun.
+5. `worker/` klasöründe (PowerShell):
+
+   ```powershell
+   $env:GBP_CLIENT_ID = "....apps.googleusercontent.com"
+   $env:GBP_CLIENT_SECRET = "..."
+   node scripts/gbp-auth.mjs
+   ```
+
+   Betik tarayıcıda izin ekranını açar (profili yöneten hesapla girin), işletme konumunu bulur, yorumların okunabildiğini doğrular ve dört secret'ı `wrangler secret put` ile kaydeder. Anahtarlar ekrana yazılmaz. Önce `--dry-run` ile yalnızca deneme yapılabilir.
+
 Örnek yanıt:
 
 ```json
-{ "ok": true, "rating": 4.7, "count": 128, "reviews": [{ "author": "Ayşe", "text": "...", "rating": 5, "relative": "2 hafta önce" }], "fetchedAt": 1797080000000 }
+{ "ok": true, "source": "business", "rating": 4.7, "count": 128, "reviews": [{ "author": "Ayşe", "text": "...", "rating": 5, "relative": "2 hafta önce", "reply": { "text": "Teşekkürler!", "relative": "1 hafta önce" } }], "fetchedAt": 1797080000000 }
 ```
 
 ## Notlar
