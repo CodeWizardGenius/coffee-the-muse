@@ -150,7 +150,7 @@ Gerçek koruma için doğrulama sunucuda yapılmalıdır. Bu repoda bunun hazır
 - `masa.html` sorgu parametreli kopya olduğu için `noindex, follow`; asıl indekslenen menü `menu.html`
 - `panel.html`, `tools/`, `worker/` indeks dışı
 - Yorum akışında puan/memnuniyete göre dallanma yok; Google ve WhatsApp seçenekleri herkese aynı gösterilir. Yorum karşılığı damga/ikram/indirim verilmez.
-- Puan, yorum sayısı ve en yeni yorumlar canlı sitede Worker `GET /reviews` üzerinden Google Places API'den çekilir (anahtar yalnızca Worker secret'ındadır). Anahtar yoksa `data/site.json` içindeki `rating`/`reviewCount` el değerleri gösterilir.
+- Puan, yorum sayısı ve en yeni yorumlar canlı sitede Worker `GET /reviews` üzerinden Google Places API'den çekilir (anahtar yalnızca Worker secret'ındadır). Anahtar yoksa `data/site.json` içindeki `rating`/`reviewCount` el değerleri gösterilir. Business Profile API yetkilendirilmişse (`worker/scripts/gbp-auth.mjs`) yorumların altında işletmenin Google'da verdiği cevaplar da gösterilir.
 
 ## Doldurulacak / güncellenecek bilgiler
 

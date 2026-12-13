@@ -410,6 +410,14 @@
             const authorHtml = review.uri
               ? `<a href="${escapeHtml(review.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(author)}</a>`
               : escapeHtml(author);
+            // İşletmenin Google'da verdiği cevap (Worker yalnızca onaylı cevabı gönderir).
+            const replyText = String(review.reply?.text || "").trim();
+            const replyHtml = replyText
+              ? `<div class="visit-review-card__reply">
+                  <p class="visit-review-card__reply-head"><strong>İşletmenin yanıtı</strong>${review.reply.relative ? ` <time>${escapeHtml(review.reply.relative)}</time>` : ""}</p>
+                  <p>${escapeHtml(replyText)}</p>
+                </div>`
+              : "";
             return `<article class="visit-review-card">
               <header class="visit-review-card__head">
                 <span class="visit-review-card__avatar" aria-hidden="true">${initial}</span>
@@ -420,6 +428,7 @@
                 ${review.relative ? `<time class="visit-review-card__time">${escapeHtml(review.relative)}</time>` : ""}
               </header>
               <p>${escapeHtml(review.text)}</p>
+              ${replyHtml}
             </article>`;
           })
           .join("");

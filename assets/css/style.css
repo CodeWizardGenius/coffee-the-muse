@@ -3776,6 +3776,34 @@ body.is-loaded .hero__line-inner {
   line-height: 1.65;
 }
 
+.visit-review-card__reply {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  background: rgba(192, 133, 82, 0.08);
+  border-left: 2px solid var(--copper-light);
+  border-radius: 0 4px 4px 0;
+}
+
+.visit-review-card .visit-review-card__reply p {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.visit-review-card .visit-review-card__reply .visit-review-card__reply-head {
+  margin-top: 0;
+  color: var(--copper-light);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.visit-review-card__reply-head time {
+  margin-left: 0.4rem;
+  color: rgba(243, 235, 221, 0.6);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .visit__reviews-all {
   display: inline-flex;
   align-items: center;
