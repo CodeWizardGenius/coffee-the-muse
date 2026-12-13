@@ -26,6 +26,7 @@ Kodda geçen tüm `env.*` adları:
 | `STAFF_PIN_HASH` | Personel PIN'inin PBKDF2-SHA256 hash'i | `node scripts/hash-pin.mjs <PIN>` |
 | `STAMP_SECRET` | Damga QR token'ının HMAC-SHA256 imzası | `openssl rand -base64 32` |
 | `SESSION_SECRET` | Personel oturum token'ının HMAC imzası | `openssl rand -base64 32` |
+| `GOOGLE_PLACES_API_KEY` | `GET /reviews` için Google Places API (New) anahtarı; yoksa uç 503 döner ve site el ile girilmiş puan değerlerini kullanır | Google Cloud Console → API anahtarı (Places API (New) için kısıtlı) |
 
 **Normal değişkenler (`wrangler.toml` → `[vars]`):**
 
@@ -408,6 +409,16 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 ### `GET /panel/report?days=7`
 
 `Authorization: Bearer <session>` gerekir (yoksa `401`). `days` 1–31 arasıdır (varsayılan 7). Dün/bugün/bu hafta masa çağrısı özeti, günlük `waiter`/`bill` toplamları ve `TIME_ZONE` saat dilimine göre en yoğun saatleri döner; kişisel veri yoktur.
+
+### `GET /reviews`
+
+Müşteriye açık. Google Places API (New) üzerinden işletmenin puanını, yorum sayısını ve en yeni 5 yorumu döner; yanıt 1 saat kenar önbellekte tutulur. `GOOGLE_PLACES_API_KEY` secret'ı yoksa `503 reviews_not_configured`, Google hata verirse `502 reviews_unavailable` döner; site bu durumda `data/site.json` içindeki el ile girilmiş `rating`/`reviewCount` değerlerini kullanır. Anahtar yalnızca Worker'da durur, tarayıcıya gönderilmez. Kurulum: Google Cloud Console'da **Places API (New)** etkinleştirilir, faturalandırma açılır, API anahtarı yalnızca Places API'ye kısıtlanır ve `wrangler secret put GOOGLE_PLACES_API_KEY` ile tanımlanıp `wrangler deploy` yapılır. `PLACE_ID` değişkeni verilirse varsayılan `ChIJe3Ecpj6TtBQRd9V6GrX38vc` yerine o kullanılır.
+
+Örnek yanıt:
+
+```json
+{ "ok": true, "rating": 4.7, "count": 128, "reviews": [{ "author": "Ayşe", "text": "...", "rating": 5, "relative": "2 hafta önce" }], "fetchedAt": 1797080000000 }
+```
 
 ## Notlar
 

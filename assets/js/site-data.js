@@ -17,7 +17,7 @@
   };
   const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-  const state = { site: null, override: null, promise: null };
+  const state = { site: null, override: null, reviews: null, promise: null };
   // Alt klasördeki sayfalarda da (tools/qr.html) doğru dosyayı okumak için
   // yol bu betiğin konumuna göre çözülür: assets/js/ → ../../data/site.json
   const SITE_JSON = new URL("../../data/site.json", document.currentScript?.src || window.location.href).href;
@@ -177,6 +177,51 @@
     };
   };
 
+  // Google yorumları Worker /reviews üzerinden gelir (Places API). Anahtar
+  // yalnızca Worker secret'ında durur. Uç yoksa/hata olursa site.json'daki
+  // el ile girilmiş puan/yorum sayısı aynen korunur.
+  const fetchReviews = () => {
+    const base = String(window.MUSE_CONFIG?.workerUrl || "").replace(/\/$/, "");
+    if (!base) return Promise.resolve(null);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller?.abort(), 3000);
+    return fetch(`${base}/reviews`, { cache: "no-store", credentials: "omit", mode: "cors", signal: controller?.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => (data && data.ok ? data : null))
+      .catch(() => null)
+      .finally(() => window.clearTimeout(timer));
+  };
+
+  const applyReviews = (site, reviewsData) => {
+    if (!reviewsData) return site;
+    const rating = Number(reviewsData.rating);
+    const count = Number(reviewsData.count);
+    const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
+    const hasCount = Number.isFinite(count) && count > 0;
+    if (!hasRating && !hasCount) return site;
+
+    let ratingUpdated = site.ratingUpdated || "";
+    if (Number.isFinite(Number(reviewsData.fetchedAt)) && Number(reviewsData.fetchedAt) > 0) {
+      try {
+        ratingUpdated = new Intl.DateTimeFormat("tr-TR", {
+          timeZone: "Europe/Istanbul",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(new Date(Number(reviewsData.fetchedAt)));
+      } catch {
+        ratingUpdated = site.ratingUpdated || "";
+      }
+    }
+
+    return {
+      ...site,
+      ...(hasRating ? { rating } : {}),
+      ...(hasCount ? { reviewCount: Math.round(count) } : {}),
+      ratingUpdated
+    };
+  };
+
   const load = () => {
     if (state.promise) return state.promise;
 
@@ -185,11 +230,13 @@
         if (!response.ok) throw new Error("site.json yüklenemedi");
         return response.json();
       }),
-      fetchOverride()
+      fetchOverride(),
+      fetchReviews()
     ])
-      .then(([site, override]) => {
-        state.site = applyOverride(site, override);
+      .then(([site, override, reviewsData]) => {
+        state.site = applyReviews(applyOverride(site, override), reviewsData);
         state.override = override;
+        state.reviews = Array.isArray(reviewsData?.reviews) ? reviewsData.reviews : null;
         return state.site;
       })
       .catch((error) => {
@@ -346,6 +393,42 @@
       }
     });
 
+    // Google yorum metinleri (varsa en fazla 3 kart); hepsi escapeHtml ile basılır.
+    const reviewsList = $("[data-site-reviews-list]");
+    const reviewsGrid = $("[data-site-reviews-grid]");
+    const reviews = Array.isArray(state.reviews) ? state.reviews : [];
+    if (reviewsList && reviewsGrid) {
+      const visible = reviews
+        .filter((review) => review && String(review.text || "").trim())
+        .slice(0, 3);
+      if (visible.length) {
+        reviewsGrid.innerHTML = visible
+          .map((review) => {
+            const author = String(review.author || "Google kullanıcısı");
+            const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 0)));
+            const initial = escapeHtml(author.trim().charAt(0).toLocaleUpperCase("tr") || "G");
+            const authorHtml = review.uri
+              ? `<a href="${escapeHtml(review.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(author)}</a>`
+              : escapeHtml(author);
+            return `<article class="visit-review-card">
+              <header class="visit-review-card__head">
+                <span class="visit-review-card__avatar" aria-hidden="true">${initial}</span>
+                <span class="visit-review-card__meta">
+                  <strong>${authorHtml}</strong>
+                  <span class="visit-review-card__stars" role="img" aria-label="5 üzerinden ${rating} yıldız">${"★".repeat(rating)}${"☆".repeat(5 - rating)}</span>
+                </span>
+                ${review.relative ? `<time class="visit-review-card__time">${escapeHtml(review.relative)}</time>` : ""}
+              </header>
+              <p>${escapeHtml(review.text)}</p>
+            </article>`;
+          })
+          .join("");
+        reviewsList.hidden = false;
+      } else {
+        reviewsList.hidden = true;
+      }
+    }
+
     const hasReview = Boolean(site.googleReviewUrl) || Boolean(whatsapp);
     $$("[data-site-review-block], .review-actions").forEach((node) => {
       node.hidden = !hasReview;
@@ -433,6 +516,7 @@
     load,
     get: () => state.site,
     getOverride: () => state.override,
+    getReviews: () => state.reviews || [],
     formatHours,
     statusFor
   };

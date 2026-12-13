@@ -15,6 +15,12 @@ const JSON_HEADERS = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+// Google yorumları: place_id herkese açıktır (site linklerinde zaten var).
+// API anahtarı yalnızca secret olarak durur (GOOGLE_PLACES_API_KEY); tarayıcıya gitmez.
+const DEFAULT_PLACE_ID = "ChIJe3Ecpj6TtBQRd9V6GrX38vc";
+const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,120}$/;
+const REVIEWS_CACHE_TTL = 3600;
+
 const parseOrigins = (env) =>
   String(env.ALLOWED_ORIGINS || env.SITE_ORIGIN || "")
     .split(",")
@@ -146,7 +152,8 @@ export default {
             "/panel/status",
             "/panel/settings",
             "/panel/daily",
-            "/panel/report"
+            "/panel/report",
+            "/reviews"
           ]
         },
         200,
@@ -460,6 +467,90 @@ export default {
         const { data, status } = await callOps(env, "/daily");
         if (status !== 200) return opsError(data, status, headers);
         return respond({ ok: true, override: Boolean(data.override), daily: data.daily || null }, 200, headers);
+      }
+
+      /* ---------------- Google yorumları (Places API üzerinden) ---------------- */
+      if (request.method === "GET" && url.pathname === "/reviews") {
+        const apiKey = String(env.GOOGLE_PLACES_API_KEY || "").trim();
+        if (!apiKey) return fail("reviews_not_configured", 503, headers);
+
+        const placeId = PLACE_ID_PATTERN.test(String(env.PLACE_ID || ""))
+          ? String(env.PLACE_ID)
+          : DEFAULT_PLACE_ID;
+
+        const cache = typeof caches !== "undefined" ? caches.default : null;
+        const cacheKey = new Request(`https://reviews-cache.invalid/${placeId}`);
+        if (cache) {
+          try {
+            const hit = await cache.match(cacheKey);
+            if (hit) return hit;
+          } catch {
+            /* önbellek yoksa doğrudan devam et */
+          }
+        }
+
+        let googleData;
+        try {
+          const upstream = await fetch(
+            `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=tr`,
+            {
+              headers: {
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": apiKey,
+                "X-Goog-FieldMask": "rating,userRatingCount,reviews,displayName"
+              }
+            }
+          );
+          if (!upstream.ok) return fail("reviews_unavailable", 502, headers);
+          googleData = await upstream.json();
+        } catch {
+          return fail("reviews_unavailable", 502, headers);
+        }
+
+        const reviews = (Array.isArray(googleData.reviews) ? googleData.reviews : [])
+          .slice(0, 5)
+          .map((review) => {
+            const author = String(review.authorAttribution?.displayName || "Google kullanıcısı").slice(0, 80);
+            const text = String(review.text?.text || review.originalText?.text || "").slice(0, 600);
+            const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 0)));
+            const uri = String(review.authorAttribution?.uri || "");
+            return {
+              author,
+              text,
+              rating,
+              time: String(review.publishTime || ""),
+              relative: String(review.relativePublishTimeDescription || "").slice(0, 40),
+              uri: uri.startsWith("https://") ? uri.slice(0, 300) : ""
+            };
+          })
+          .filter((review) => review.text);
+
+        const rating = Number(googleData.rating);
+        const count = Number(googleData.userRatingCount);
+        const payload = {
+          ok: true,
+          rating: Number.isFinite(rating) && rating > 0 ? rating : null,
+          count: Number.isFinite(count) && count > 0 ? Math.round(count) : null,
+          reviews,
+          fetchedAt: Date.now()
+        };
+
+        const response = new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: {
+            ...JSON_HEADERS,
+            ...headers,
+            "cache-control": `public, max-age=${REVIEWS_CACHE_TTL}`
+          }
+        });
+        if (cache) {
+          try {
+            await cache.put(cacheKey, response.clone());
+          } catch {
+            /* önbelleğe yazılamasa da yanıt döner */
+          }
+        }
+        return response;
       }
 
       /* ---------------- İşletme operasyonu: personel ---------------- */
