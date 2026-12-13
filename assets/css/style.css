@@ -1050,6 +1050,37 @@ body.nav-open .menu-toggle__icon i:last-child {
   opacity: 1;
 }
 
+/* Dikey (9:16) hero videosu: geniş ekranda büyütüp bulanıklaştırmak yerine
+   sağda tam boy göster, kalan alanı posterin bulanık hâliyle doldur. */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .hero__media {
+    overflow: hidden;
+    background: var(--espresso);
+  }
+
+  .hero__media::before {
+    content: "";
+    position: absolute;
+    inset: -80px;
+    background: url("../img/hero-poster.webp") center / cover no-repeat;
+    filter: blur(56px) saturate(0.85) brightness(0.4);
+  }
+
+  .hero__poster,
+  .hero__video {
+    left: auto;
+    right: clamp(1.5rem, 7vw, 9rem);
+    width: calc(100svh * 9 / 16);
+    object-position: center;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  }
+
+  .hero__poster {
+    transform: none;
+  }
+}
+
 .hero__shade {
   z-index: 2;
   background:
