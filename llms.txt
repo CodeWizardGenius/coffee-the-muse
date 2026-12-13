@@ -6,6 +6,7 @@ Coffee The Muse, Tekirdağ'ın Muratlı ilçesinde bulunan bir kahve dükkânıd
 ## Temel bilgiler
 
 - Adres: Muradiye Mah., Erol Okyay Cd. No:50, 59700 Muratlı/Tekirdağ
+- Telefon / WhatsApp: +90 551 361 59 59
 - Çalışma saatleri: Her gün 10:00–00:00
 - Menü: https://codewizardgenius.github.io/coffee-the-muse/menu.html
 - Instagram: https://www.instagram.com/coffeethemuse/

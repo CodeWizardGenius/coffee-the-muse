@@ -11,8 +11,8 @@
     "country": "TR",
     "full": "Muradiye Mah., Erol Okyay Cd. No:50, 59700 Muratlı/Tekirdağ"
   },
-  "phone": "",
-  "whatsapp": "",
+  "phone": "+90 551 361 59 59",
+  "whatsapp": "905513615959",
   "hours": {
     "monday": {
       "open": "10:00",
@@ -60,8 +60,6 @@
   "closedDate": "",
   "closedMessage": "",
   "_todo": [
-    "Telefon numarası öğrenilince phone alanına yazılmalı.",
-    "WhatsApp numarası öğrenilince whatsapp alanına ülke kodlu rakam olarak yazılmalı.",
     "Google puanı ve yorum sayısı teyit edilince rating, reviewCount ve ratingUpdated alanları doldurulmalı."
   ]
 }
