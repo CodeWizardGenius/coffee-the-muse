@@ -3,13 +3,17 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# Yeni Google yorumlarını 15 dakikada bir kontrol eder (WhatsApp bildirimi için)
+[triggers]
+crons = ["*/15 * * * *"]
+
 [observability]
 enabled = true
 
 [vars]
 SITE_ORIGIN = "https://codewizardgenius.github.io"
 # Üretimde yalnızca site origin'i. Yerel geliştirmede .dev.vars ile override edin.
-ALLOWED_ORIGINS = "https://codewizardgenius.github.io"
+ALLOWED_ORIGINS = "https://codewizardgenius.github.io,app://muse"
 TOKEN_TTL_SECONDS = "45"
 STAMP_COOLDOWN_SECONDS = "600"
 SESSION_TTL_SECONDS = "28800"
@@ -39,6 +43,15 @@ class_name = "IndexDO"
 name = "OPS"
 class_name = "OpsDO"
 
+[[durable_objects.bindings]]
+name = "ADMIN"
+class_name = "AdminDO"
+
+# Medya yükleme: önce `wrangler r2 bucket create muse-media` çalıştırın, sonra satırların başındaki # işaretini kaldırın.
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "muse-media"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["CardDO", "TokenDO", "AuthDO", "StatsDO", "IndexDO"]
@@ -46,3 +59,7 @@ new_sqlite_classes = ["CardDO", "TokenDO", "AuthDO", "StatsDO", "IndexDO"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["OpsDO"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["AdminDO"]

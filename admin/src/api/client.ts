@@ -1,0 +1,158 @@
+// Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
+import type { GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+
+export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
+
+const TOKEN_KEY = "muse-admin-token";
+const CACHE_KEY = "muse-admin-cache:";
+const QUEUE_KEY = "muse-admin-queue";
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY),
+  set: (token: string, remember: boolean) => {
+    tokenStore.clear();
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  },
+  clear: () => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); }
+};
+
+export class ApiError extends Error {
+  constructor(public code: string, public status: number) { super(code); }
+}
+
+export const ERRORS: Record<string, string> = {
+  invalid_credentials: "E-posta veya şifre hatalı.",
+  locked: "Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.",
+  unauthorized: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
+  forbidden: "Bu işlem için yetkiniz yok.",
+  weak_password: "Şifre en az 10 karakter olmalı.",
+  email_taken: "Bu e-posta zaten kayıtlı.",
+  last_admin: "Son yönetici devre dışı bırakılamaz.",
+  storage_not_configured: "Dosya depolama henüz kurulmadı.",
+  whatsapp_not_configured: "WhatsApp bildirimi henüz kurulmadı.",
+  whatsapp_failed: "WhatsApp mesajı gönderilemedi. Ayarları kontrol edin.",
+  admin_not_configured: "Sunucu henüz kurulmadı.",
+  google_not_configured: "Google hesabı henüz bağlanmadı. Yöneticiye söyleyin.",
+  google_auth_failed: "Google bağlantısı yenilenemedi. Yöneticiye söyleyin.",
+  google_forbidden: "Google bu işlem için izin vermedi (Business Profile erişimi onaylanmamış olabilir).",
+  google_error: "Google şu an yanıt vermedi. Biraz sonra tekrar deneyin.",
+  menu_not_published: "Önce Menü ekranından menüyü Yayınlayın.",
+  empty_menu: "Gönderilecek ürün yok."
+};
+export const errorText = (e: unknown) =>
+  e instanceof ApiError ? ERRORS[e.code] || `İşlem başarısız (${e.code}).` : "Bağlantı kurulamadı.";
+
+async function raw(method: string, path: string, body?: unknown, extra: RequestInit = {}) {
+  const token = tokenStore.get();
+  const res = await fetch(API_URL + path, {
+    method,
+    ...extra,
+    headers: {
+      ...(body !== undefined && !(body instanceof Blob) ? { "content-type": "application/json" } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(extra.headers || {})
+    },
+    body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
+  });
+  let data: any = null;
+  try { data = await res.json(); } catch { /* boş */ }
+  if (!res.ok || data?.ok === false) {
+    if (res.status === 401 && token) { tokenStore.clear(); window.dispatchEvent(new Event("muse-logout")); }
+    throw new ApiError(data?.error || "error", res.status);
+  }
+  return data;
+}
+
+/** GET: çevrimdışıyken veya ağ hatasında son başarılı yanıt gösterilir. */
+export async function cachedGet<T>(path: string): Promise<{ data: T; stale: boolean }> {
+  try {
+    const data = await raw("GET", path);
+    localStorage.setItem(CACHE_KEY + path, JSON.stringify(data));
+    return { data, stale: false };
+  } catch (e) {
+    const hit = localStorage.getItem(CACHE_KEY + path);
+    if (hit && !(e instanceof ApiError)) return { data: JSON.parse(hit), stale: true };
+    throw e;
+  }
+}
+
+/* Çevrimdışı yazma kuyruğu: yalnızca içerik kayıtları */
+type Queued = { method: string; path: string; body: unknown };
+const readQueue = (): Queued[] => JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+const writeQueue = (q: Queued[]) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+export const queueSize = () => readQueue().length;
+
+export async function flushQueue() {
+  const q = readQueue();
+  const rest: Queued[] = [];
+  for (const job of q) {
+    try { await raw(job.method, job.path, job.body); }
+    catch (e) { if (!(e instanceof ApiError)) rest.push(job); }
+  }
+  writeQueue(rest);
+  return q.length - rest.length;
+}
+window.addEventListener("online", () => { flushQueue().then((n) => n && window.dispatchEvent(new Event("muse-flushed"))); });
+
+async function write(method: string, path: string, body: unknown) {
+  if (!navigator.onLine) { writeQueue([...readQueue(), { method, path, body }]); return { ok: true, queued: true }; }
+  return raw(method, path, body);
+}
+
+export const api = {
+  login: (email: string, password: string, remember: boolean) =>
+    raw("POST", "/admin/login", { email, password, remember }) as Promise<{ token: string; user: User }>,
+  me: () => raw("GET", "/admin/me") as Promise<{ user: User }>,
+  setPassword: (token: string, password: string) => raw("POST", "/admin/set-password", { token, password }),
+
+  getContent: async <T,>(key: string) =>
+    (await cachedGet<{ content: ContentRecord<T> | null }>(`/admin/content/${key}`)),
+  listContent: () => cachedGet<{ items: { key: string; status: string; updated_at: number; updated_by: string }[] }>("/admin/content"),
+  saveDraft: (key: string, data: unknown) => write("PUT", `/admin/content/${key}`, { data }),
+  publish: (key: string, data: unknown) => write("POST", `/admin/content/${key}/publish`, { data }),
+
+  trashAdd: (collection: string, label: string, payload: unknown) => raw("POST", "/admin/trash", { collection, label, payload }),
+  trashList: () => raw("GET", "/admin/trash") as Promise<{ items: TrashRow[] }>,
+  trashRestore: (id: string) => raw("POST", "/admin/trash/restore", { id }) as Promise<{ collection: string; payload: unknown }>,
+
+  users: () => raw("GET", "/admin/users") as Promise<{ users: User[] }>,
+  invite: (email: string, name: string, role: string) => raw("POST", "/admin/users", { email, name, role }) as Promise<{ setupToken: string }>,
+  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name">>) => raw("PATCH", `/admin/users/${id}`, patch),
+  resetUser: (id: string) => raw("POST", `/admin/users/${id}/reset`, {}) as Promise<{ setupToken: string }>,
+  audit: (q: { from?: string; to?: string; user?: string }) => {
+    const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+    return raw("GET", `/admin/audit?${p}`) as Promise<{ items: AuditRow[] }>;
+  },
+
+  notifyStatus: () => raw("GET", "/admin/notify/status") as Promise<{ configured: boolean }>,
+  notifyTest: () => raw("POST", "/admin/notify/test", {}),
+  reviews: () => raw("GET", "/admin/google/reviews") as Promise<{ rating: number | null; count: number | null; reviews: GReview[] }>,
+  reply: (id: string, comment: string) => raw("PUT", "/admin/google/reviews/reply", { id, comment }),
+  deleteReply: (id: string) => raw("DELETE", "/admin/google/reviews/reply", { id }),
+  googleMenu: () => raw("GET", "/admin/google/menu") as Promise<{ menu: any }>,
+  syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
+
+  /** Görsel yükleme: önce WebP'ye çevrilir ve küçültülür. */
+  upload: async (file: Blob) => (await raw("POST", "/admin/upload", file, { headers: { "content-type": file.type } })) as { url: string }
+};
+
+/** Site, Worker üzerinde henüz içerik yoksa yayınlanmış data/*.json dosyalarından içe aktarılır. */
+export async function fetchSiteJson<T>(name: string): Promise<T> {
+  const res = await fetch(`${SITE_URL}data/${name}.json`);
+  if (!res.ok) throw new ApiError("import_failed", res.status);
+  return res.json();
+}
+
+/** Çöp kutusundan geri alma: kaydı koleksiyonun taslağına ekler (yayınlamak için ilgili ekrandan Yayınla). */
+(api as any).restoreAndMerge = async (row: TrashRow): Promise<string> => {
+  const key = row.collection === "menu-category" ? "menu" : row.collection;
+  const cur = (await cachedGet<{ content: ContentRecord<any> | null }>(`/admin/content/${key}`)).data.content;
+  const doc = structuredClone(cur?.draft ?? cur?.published ?? (key === "menu" ? { categories: [], items: [] } : { items: [] }));
+  if (row.collection === "menu") doc.items.push(row.payload);
+  else if (row.collection === "menu-category") doc.categories.push(row.payload);
+  else doc.items.push(row.payload);
+  await raw("POST", "/admin/trash/restore", { id: row.id });
+  await raw("PUT", `/admin/content/${key}`, { data: doc });
+  return "Geri alındı (taslak olarak). İlgili ekrandan Yayınla'ya basın.";
+};

@@ -1,0 +1,44 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./lib/auth";
+import { Layout } from "./components/Layout";
+import { Login } from "./pages/Login";
+import { Dashboard } from "./pages/Dashboard";
+import { MenuPage } from "./pages/MenuPage";
+import { HomePage } from "./pages/HomePage";
+import { GalleryPage } from "./pages/GalleryPage";
+import { AnnouncementsPage } from "./pages/AnnouncementsPage";
+import { BusinessPage } from "./pages/BusinessPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { UsersPage } from "./pages/UsersPage";
+import { AuditPage } from "./pages/AuditPage";
+import { StockPage } from "./pages/StockPage";
+import { ReviewsPage } from "./pages/ReviewsPage";
+import { GoogleMenuPage } from "./pages/GoogleMenuPage";
+import { TrashPage } from "./pages/TrashPage";
+
+export function App() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="p-10">Yükleniyor…</div>;
+  if (!user) return <Login />;
+  const admin = user.role === "admin";
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="stok" element={<StockPage />} />
+        <Route path="yorumlar" element={<ReviewsPage />} />
+        <Route path="google-menu" element={<GoogleMenuPage />} />
+        <Route path="menu" element={<MenuPage />} />
+        <Route path="anasayfa" element={<HomePage />} />
+        <Route path="galeri" element={<GalleryPage />} />
+        <Route path="duyurular" element={<AnnouncementsPage />} />
+        <Route path="cop" element={<TrashPage />} />
+        {admin && <Route path="isletme" element={<BusinessPage />} />}
+        {admin && <Route path="ayarlar" element={<SettingsPage />} />}
+        {admin && <Route path="kullanicilar" element={<UsersPage />} />}
+        {admin && <Route path="gecmis" element={<AuditPage />} />}
+        <Route path="*" element={<Navigate to="/" />} />
+      </Route>
+    </Routes>
+  );
+}

@@ -4,8 +4,10 @@
    ========================================================= */
 import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
+import { AdminDO, handleAdmin } from "./admin.js";
+import { checkNewReviews } from "./notify.js";
 
-export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO };
+export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO };
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -135,7 +137,7 @@ const buildCors = (request, env) => {
     allowed: true,
     headers: {
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       "access-control-allow-headers": "Content-Type, Authorization",
       "access-control-max-age": "86400",
       vary: "Origin"
@@ -207,6 +209,10 @@ const readBodyOr400 = async (request) => {
 };
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkNewReviews(env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const cors = buildCors(request, env);
@@ -259,6 +265,10 @@ export default {
     }
 
     try {
+      /* ---------------- Yönetici API'si (admin uygulaması) ---------------- */
+      const adminResponse = await handleAdmin(request, env, url, respond, headers);
+      if (adminResponse) return adminResponse;
+
       /* ---------------- Personel girişi ---------------- */
       if (request.method === "POST" && url.pathname === "/panel/login") {
         if (!env.STAFF_PIN_HASH || !env.SESSION_SECRET) {
