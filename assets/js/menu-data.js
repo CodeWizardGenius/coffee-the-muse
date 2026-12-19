@@ -136,9 +136,13 @@
     if (state.promise) return state.promise;
 
     state.promise = Promise.all([
-      fetch("data/menu.json", { cache: "no-cache" }).then((response) => {
-        if (!response.ok) throw new Error("Menü verisi yüklenemedi");
-        return response.json();
+      // Yönetim uygulamasında yayınlanan menü varsa o, yoksa data/menu.json
+      (window.MUSE_CONTENT ? window.MUSE_CONTENT("menu") : Promise.resolve(null)).then((remote) => {
+        if (remote && Array.isArray(remote.items) && Array.isArray(remote.categories) && remote.items.length) return { ...remote, __remote: true };
+        return fetch("data/menu.json", { cache: "no-cache" }).then((response) => {
+          if (!response.ok) throw new Error("Menü verisi yüklenemedi");
+          return response.json();
+        });
       }),
       fetch("data/daily.json", { cache: "no-cache" })
         .then((response) => (response.ok ? response.json() : null))
@@ -150,6 +154,12 @@
       fetchDailyOverride()
     ])
       .then(([menu, daily, featured, availability, dailyOverride]) => {
+        // Uygulamadan gelen menüde "öne çıkar" işaretli ürünler ana sayfa kartlarını belirler (en fazla 6).
+        if (menu && menu.__remote && menu.items.some((i) => i.featured)) {
+          const picked = menu.items.filter((i) => i.featured && i.available !== false)
+            .sort((a, b) => (a.featuredOrder || 99) - (b.featuredOrder || 99)).slice(0, 6);
+          if (picked.length) featured = { ...(featured || {}), items: picked };
+        }
         if (availability) {
           menu = { ...menu, items: applyAvailability(menu.items, availability) };
           if (featured?.items) featured = { ...featured, items: applyAvailability(featured.items, availability) };
