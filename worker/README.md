@@ -446,3 +446,12 @@ Kurulum (bir kez):
 - Yedek kodu 12 karakter (yaklaşık 60 bit) rastgeledir; kodu paylaşan kişi karttaki damgaları görebilir, ikramı kullanamaz (panel oturumu gerekir).
 - Veri sıfırlama: yerelde `worker/.wrangler/state` silinir. Üretimde DO verisini silmek için Cloudflare dashboard'daki Durable Objects bölümünü kullanın.
 - `compatibility_date` güncel tutulmalıdır; bu repoda `2026-11-30`.
+
+## WhatsApp bildirimi (yeni Google yorumu)
+
+Cron (`*/15 * * * *`) Business Profile API'den yorumları kontrol eder; yeni yorum için Meta WhatsApp Cloud API ile mesaj gönderir. İlk çalışmada mevcut yorumlar "görüldü" sayılır, bildirim gitmez. `GBP_*` secret'ları gereklidir.
+
+1. Meta for Developers'ta bir WhatsApp Business uygulaması ve telefon numarası kurun (https://developers.facebook.com/docs/whatsapp/cloud-api).
+2. Kalıcı bir sistem kullanıcısı token'ı alın. Önerilen: onaylı bir mesaj şablonu (örn. `yeni_yorum`, Türkçe, gövde: `Yeni Google yorumu: {{1}} — {{2}}`). Şablon olmadan yalnızca alıcı son 24 saatte işletmeye yazdıysa mesaj ulaşır.
+3. Secret'lar: `wrangler secret put WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_NOTIFY_TO` (ülke kodlu, virgülle ayrılmış: `905xxxxxxxxx`), isteğe bağlı `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG`.
+4. `wrangler deploy`; uygulamada SEO ve Ayarlar → "Deneme mesajı gönder".

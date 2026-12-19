@@ -229,7 +229,12 @@
       fetch(SITE_JSON, { cache: "no-store" }).then((response) => {
         if (!response.ok) throw new Error("site.json yüklenemedi");
         return response.json();
-      }),
+      }).then((json) =>
+        // Yönetim uygulamasında yayınlanan işletme bilgisi, JSON'daki alanların üzerine yazar.
+        (window.MUSE_CONTENT ? window.MUSE_CONTENT("site") : Promise.resolve(null)).then((remote) =>
+          remote && remote.name && remote.hours ? { ...json, ...remote, address: { ...json.address, ...remote.address } } : json
+        )
+      ),
       fetchOverride(),
       fetchReviews()
     ])
