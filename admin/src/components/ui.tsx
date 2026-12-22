@@ -31,7 +31,4 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
   );
 };
 
-export const confirmDelete = (what: string) =>
-  window.confirm(`"${what}" silinsin mi?\n\n30 gün boyunca Çöp Kutusu'ndan geri alabilirsiniz.`);
-
 export const fmtDate = (ts: number) => new Date(ts).toLocaleString("tr-TR");

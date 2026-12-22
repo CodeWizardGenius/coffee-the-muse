@@ -1,6 +1,7 @@
 // Windows 7 uyumlu masaüstü kabuğu (Electron 22 = Windows 7'yi destekleyen son sürüm).
-const { app, BrowserWindow, Tray, Menu, protocol, shell, nativeImage, ipcMain } = require("electron");
+const { app, BrowserWindow, Tray, Menu, protocol, shell, nativeImage, ipcMain, dialog } = require("electron");
 const path = require("path");
+const os = require("os");
 const fs = require("fs");
 
 const SITE = process.env.MUSE_SITE_URL || "https://codewizardgenius.github.io/coffee-the-muse/";
@@ -18,6 +19,10 @@ app.setAppUserModelId("tr.coffeethemuse.admin");
 // Zil, pencereye hiç tıklanmamışken de çalabilsin
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+// Windows 10/11: başlık çubuğunu uygulama çizer, pencere düğmeleri aynı renkte üstüne gelir. Eski Windows'ta standart çerçeve kalır.
+const CUSTOM_BAR = process.platform === "win32" && Number(os.release().split(".")[0]) >= 10;
+const BAR_HEIGHT = 36; // src/index.css > .title-bar ile aynı
+
 let win, tray;
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -25,11 +30,21 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim",
     backgroundColor: "#1E1410", icon: ICON,
-    webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
+    ...(CUSTOM_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#1E1410", symbolColor: "#F3EBDD", height: BAR_HEIGHT } } : {}),
+    webPreferences: { additionalArguments: CUSTOM_BAR ? ["--muse-title-bar"] : [], backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(false);
   // Çarpıya basınca tepsiye iner; masa çağrıları duyulmaya devam eder. Kapatmak için tepsi > Çıkış.
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
+  // Kaydedilmemiş değişiklik varken Çıkış sessizce iptal olmasın, sorulsun
+  win.webContents.on("will-prevent-unload", (e) => {
+    win.show();
+    const leave = dialog.showMessageBoxSync(win, {
+      type: "question", title: "The Muse Yönetim", message: "Kaydedilmemiş değişiklikler var. Yine de çıkılsın mı?",
+      buttons: ["Çık", "Vazgeç"], defaultId: 1, cancelId: 1, noLink: true
+    }) === 0;
+    if (leave) e.preventDefault(); else app.isQuitting = false;
+  });
   win.on("closed", () => { win = null; });
   win.on("focus", () => win.flashFrame(false));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });

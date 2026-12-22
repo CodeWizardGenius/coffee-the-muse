@@ -4,7 +4,8 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Percent, Plus, Trash2, Pencil, Printer } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { PublishBar } from "../components/PublishBar";
-import { Field, Toggle, Modal, confirmDelete } from "../components/ui";
+import { Field, Toggle, Modal } from "../components/ui";
+import { confirmDelete, tell } from "../lib/dialog";
 import { ImageField } from "../components/ImageField";
 import { api } from "../api/client";
 import type { Category, MenuDoc, MenuItem } from "../api/types";
@@ -46,12 +47,12 @@ export function MenuPage() {
 
   const saveItem = (item: MenuItem) => {
     const exists = data.items.some((i) => i.id === item.id);
-    if (item.featured && !data.items.find((i) => i.id === item.id)?.featured && featuredCount >= 6) { alert("Ana sayfada en fazla 6 ürün öne çıkarılabilir."); return; }
+    if (item.featured && !data.items.find((i) => i.id === item.id)?.featured && featuredCount >= 6) { tell("Ana sayfada en fazla 6 ürün öne çıkarılabilir."); return; }
     c.update({ ...data, items: exists ? data.items.map((i) => (i.id === item.id ? item : i)) : [...data.items, item] });
     setEdit(null);
   };
   const delItem = async (i: MenuItem) => {
-    if (!confirmDelete(i.name)) return;
+    if (!(await confirmDelete(i.name))) return;
     await api.trashAdd("menu", i.name, i).catch(() => {});
     c.update({ ...data, items: data.items.filter((x) => x.id !== i.id) });
   };
@@ -94,11 +95,11 @@ export function MenuPage() {
             <div key={x.id} className="flex items-center gap-2">
               <button className="btn-ghost !px-3" onClick={() => moveCat(n, -1)} aria-label="Yukarı"><ArrowUp size={18} /></button>
               <button className="btn-ghost !px-3" onClick={() => moveCat(n, 1)} aria-label="Aşağı"><ArrowDown size={18} /></button>
-              <span className="flex-1">{x.name}</span>
+              <span className="min-w-0 flex-1">{x.name}</span>
               <button className="btn-ghost !px-3" onClick={() => setCatEdit(x)}><Pencil size={18} /></button>
               <button className="btn-ghost !px-3" onClick={async () => {
-                if (data.items.some((i) => i.category === x.id)) { alert("Önce bu kategorideki ürünleri taşıyın veya silin."); return; }
-                if (!confirmDelete(x.name)) return;
+                if (data.items.some((i) => i.category === x.id)) { tell("Önce bu kategorideki ürünleri taşıyın veya silin."); return; }
+                if (!(await confirmDelete(x.name))) return;
                 await api.trashAdd("menu-category", x.name, x).catch(() => {});
                 c.update({ ...data, categories: data.categories.filter((y) => y.id !== x.id) });
               }}><Trash2 size={18} /></button>

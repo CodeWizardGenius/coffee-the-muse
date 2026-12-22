@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
+import { TitleBar } from "./components/TitleBar";
+import { Dialogs } from "./lib/dialog";
 import { Layout } from "./components/Layout";
 import { NotificationsProvider } from "./lib/notifications";
 import { Login } from "./pages/Login";
@@ -18,6 +20,16 @@ import { GoogleMenuPage } from "./pages/GoogleMenuPage";
 import { TrashPage } from "./pages/TrashPage";
 
 export function App() {
+  return (
+    <div className="flex h-screen flex-col overflow-hidden">
+      <TitleBar />
+      <div className="min-h-0 flex-1"><Screens /></div>
+      <Dialogs />
+    </div>
+  );
+}
+
+function Screens() {
   const { user, loading } = useAuth();
   if (loading) return <div className="p-10">Yükleniyor…</div>;
   if (!user) return <Login />;

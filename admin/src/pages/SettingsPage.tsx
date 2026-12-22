@@ -3,6 +3,7 @@ import { PublishBar } from "../components/PublishBar";
 import { Field, Toggle } from "../components/ui";
 import { SEO } from "../lib/siteDefaults";
 import { useEffect, useState } from "react";
+import { ask } from "../lib/dialog";
 import { api, errorText } from "../api/client";
 import type { MaintenanceDoc, SeoDoc } from "../api/types";
 
@@ -26,7 +27,7 @@ export function SettingsPage() {
       <div className="card mt-6 space-y-3"><h2 className="text-xl">WhatsApp bildirimi</h2>
         <p>Google'da yeni yorum yazılınca telefonunuza WhatsApp mesajı gelir (15 dakikada bir kontrol edilir).</p>
         <p className="font-semibold">{wa === null ? "…" : wa ? "Kurulu ✓" : "Henüz kurulmadı (kurulum README'de)."}</p>
-        {wa && <button className="btn-ghost" onClick={async () => { if (!window.confirm("Kayıtlı numaralara deneme mesajı gönderilsin mi?")) return; try { await api.notifyTest(); setWaMsg("Deneme mesajı gönderildi ✓"); } catch (e) { setWaMsg(errorText(e)); } }}>Deneme mesajı gönder</button>}
+        {wa && <button className="btn-ghost" onClick={async () => { if (!(await ask("Kayıtlı numaralara deneme mesajı gönderilsin mi?", "Gönder"))) return; try { await api.notifyTest(); setWaMsg("Deneme mesajı gönderildi ✓"); } catch (e) { setWaMsg(errorText(e)); } }}>Deneme mesajı gönder</button>}
         {waMsg && <p>{waMsg}</p>}
       </div>
     </div>

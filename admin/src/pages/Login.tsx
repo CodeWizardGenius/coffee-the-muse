@@ -22,8 +22,8 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-espresso p-6">
-      <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-3xl bg-cream p-8 text-espresso">
+    <div className="flex h-full overflow-auto bg-espresso p-6">
+      <form onSubmit={submit} className="m-auto w-full max-w-md space-y-4 rounded-3xl bg-cream p-8 text-espresso">
         <img src="./favicon.svg" alt="" className="h-20 w-20" />
         <h1 className="text-3xl">The Muse <span className="italic text-caramel">Yönetim</span></h1>
         {mode === "forgot" ? (

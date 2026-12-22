@@ -1,7 +1,8 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { PublishBar } from "../components/PublishBar";
-import { Field, Toggle, confirmDelete } from "../components/ui";
+import { Field, Toggle } from "../components/ui";
+import { confirmDelete } from "../lib/dialog";
 import { ImageField } from "../components/ImageField";
 import { api } from "../api/client";
 import type { AnnouncementsDoc } from "../api/types";
@@ -29,7 +30,7 @@ export function AnnouncementsPage() {
             <ImageField label="Görsel" value={a.image} onChange={(u) => set(a.id, { image: u })} />
             <Toggle label="Sitenin üstünde ince duyuru şeridi olarak göster" checked={a.banner} onChange={(v) => set(a.id, { banner: v })} />
             <Toggle label="Aktif" checked={a.active} onChange={(v) => set(a.id, { active: v })} />
-            <button className="btn-ghost" onClick={async () => { if (!confirmDelete(a.title || "Duyuru")) return; await api.trashAdd("announcements", a.title, a).catch(() => {}); c.update({ items: items.filter((x) => x.id !== a.id) }); }}><Trash2 size={18} /> Sil</button>
+            <button className="btn-ghost" onClick={async () => { if (!(await confirmDelete(a.title || "Duyuru"))) return; await api.trashAdd("announcements", a.title, a).catch(() => {}); c.update({ items: items.filter((x) => x.id !== a.id) }); }}><Trash2 size={18} /> Sil</button>
           </div>
         ))}
       </div>

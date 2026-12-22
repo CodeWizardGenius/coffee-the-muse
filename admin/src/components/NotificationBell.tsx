@@ -1,3 +1,4 @@
+import { confirmLeave } from "../lib/dialog";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Bell, BellOff, Check, HandPlatter, ReceiptText, Star } from "lucide-react";
@@ -35,7 +36,7 @@ export function NotificationBell() {
         {unread > 0 && <span className="absolute -right-2 -top-2 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-red-700 px-1.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label="Bildirimler" className="absolute right-0 top-full z-40 mt-2 max-h-[calc(100vh-110px)] w-[380px] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-4 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
+        <div role="dialog" aria-label="Bildirimler" className="absolute right-0 top-full z-40 mt-2 max-h-[calc(100vh-150px)] w-[380px] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-4 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
           <h2 className="text-xl">Bildirimler</h2>
           {problem && <p className="mt-3 flex gap-2 rounded-xl bg-amber-200 p-3 text-sm font-medium text-amber-950"><AlertTriangle size={18} className="shrink-0" /> {problem}</p>}
           {err && <p role="alert" className="mt-3 rounded-xl bg-red-700 p-3 text-sm font-medium text-white">{err}</p>}
@@ -53,7 +54,7 @@ export function NotificationBell() {
           <h3 className="mb-2 mt-4 text-base">Yeni Google yorumları</h3>
           {news.slice(0, 5).map((n) => (
             <button key={n.id} className="mb-1 flex w-full gap-3 rounded-xl p-3 text-left hover:bg-caramel/15"
-              onClick={() => { if ((window as any).__museDirty && !window.confirm("Kaydedilmemiş değişiklikler var. Yine de ayrılmak istiyor musunuz?")) return; hide(); nav("/yorumlar"); }}>
+              onClick={async () => { if (!(await confirmLeave())) return; hide(); nav("/yorumlar"); }}>
               <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${n.read ? "" : "bg-red-700"}`} />
               <span className="min-w-0 flex-1"><span className="flex items-center gap-1"><b className="truncate">{n.author}</b><span className="ml-auto flex shrink-0 items-center gap-1 text-sm">{n.rating} <Star size={13} fill="currentColor" className="text-caramel" /></span></span>
                 <span className="line-clamp-2 text-sm opacity-80">{n.text || "Yazısız puan"}</span>

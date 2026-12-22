@@ -18,12 +18,12 @@ export function UsersPage() {
     <div className="space-y-6 pt-6">
       <h1 className="text-3xl">Kullanıcılar</h1>
       {err && <p className="text-red-600">{err}</p>}
-      <div className="card grid gap-3 md:grid-cols-4">
-        <Field label="E-posta"><input className="field" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <form className="card grid gap-3 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await api.invite(email.trim(), name.trim(), role); setCode(r.setupToken); setEmail(""); setName(""); }); }}>
+        <Field label="E-posta"><input className="field" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Ad"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Rol"><select className="field" value={role} onChange={(e) => setRole(e.target.value)}><option value="editor">Editör</option><option value="admin">Yönetici</option></select></Field>
-        <button className="btn-primary self-end" onClick={() => run(async () => { const r = await api.invite(email, name, role); setCode(r.setupToken); setEmail(""); setName(""); })}><UserPlus /> Davet et</button>
-      </div>
+        <button className="btn-primary self-end"><UserPlus /> Davet et</button>
+      </form>
       {code && <div className="card"><p className="mb-2">Bu kodu kişiye iletin (7 gün geçerli). Girişte "Kodum var" bölümüne yapıştırıp şifresini belirleyecek:</p><textarea className="field font-mono text-xs" readOnly value={code} onFocus={(e) => e.target.select()} /></div>}
       <div className="space-y-2">
         {users.map((u) => (

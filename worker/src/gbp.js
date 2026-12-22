@@ -38,7 +38,7 @@ async function call(env, method, build, body) {
     body: body ? JSON.stringify(body) : undefined });
   if (res.status === 204) return {};
   let data = {}; try { data = await res.json(); } catch { /* boş */ }
-  if (!res.ok) throw new GbpError(res.status === 403 ? "google_forbidden" : res.status === 404 ? "google_not_found" : "google_error", res.status === 429 ? 429 : 502);
+  if (!res.ok) throw new GbpError(res.status === 400 ? "google_rejected" : res.status === 403 ? "google_forbidden" : res.status === 404 ? "google_not_found" : "google_error", res.status === 429 ? 429 : 502);
   return data;
 }
 
@@ -108,7 +108,57 @@ export async function deleteReply(env, reviewName) {
   await call(env, "DELETE", () => `${REVIEWS_API}/${reviewName}/reply`);
 }
 
-export const getMenu = (env) => call(env, "GET", (l) => `${MENU_API}/${l}/foodMenus`);
+/* Alan sırasından bağımsız özet: menü ekranda açıkken başka yerden değişti mi? */
+const canonical = (v) => Array.isArray(v) ? v.map(canonical)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonical(v[k])])) : v;
+async function menuVersion(menus) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canonical(menus || []))));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const withVersion = async (menus) => ({ menu: { menus: menus || [] }, version: await menuVersion(menus) });
+
+const readMenu = (env) => call(env, "GET", (l) => `${MENU_API}/${l}/foodMenus`);
+const writeMenu = (env, menus) => call(env, "PATCH", (l) => `${MENU_API}/${l}/foodMenus?updateMask=menus`, { menus });
+
+export const getMenu = async (env) => withVersion((await readMenu(env)).menus);
+
+/* Uygulamada düzenlenen menüyü denetler. Fotoğraf, alerjen, seçenek gibi diğer Google alanlarına dokunmaz;
+   Google boş bölüm kabul etmediği için ürünsüz kategoriler atılır. */
+export function cleanMenus(menus) {
+  const invalid = () => new GbpError("invalid_menu", 400);
+  const list = (v, max) => { if (!Array.isArray(v) || v.length > max) throw invalid(); return v; };
+  const labels = (v) => {
+    for (const l of list(v, 50)) {
+      const name = l?.displayName;
+      if (typeof name !== "string" || !name.trim() || name.length > 140) throw invalid();
+      if (l.description != null && (typeof l.description !== "string" || l.description.length > 1000)) throw invalid();
+    }
+    if (!v.length) throw invalid();
+  };
+  const price = (p) => {
+    if (p == null) return;
+    if (!/^[A-Z]{3}$/.test(p.currencyCode || "") || !/^\d{1,7}$/.test(String(p.units ?? "0"))) throw invalid();
+    if (!Number.isInteger(p.nanos ?? 0) || (p.nanos ?? 0) < 0 || (p.nanos ?? 0) > 999999999) throw invalid();
+  };
+  return list(menus, 20).map((m) => {
+    labels(m?.labels);
+    const sections = list(m.sections ?? [], 100).map((s) => {
+      labels(s?.labels);
+      for (const i of list(s.items ?? [], 500)) { labels(i?.labels); price(i.attributes?.price); }
+      return s;
+    }).filter((s) => s.items?.length);
+    return { ...m, sections };
+  }).filter((m) => m.sections.length);
+}
+
+/* base: ekranın açıldığı andaki sürüm. Google'daki menü o zamandan beri değiştiyse üzerine yazılmaz (force hariç). */
+export async function saveMenu(env, { menus, base, force }) {
+  const clean = cleanMenus(menus);
+  if (!force && (await getMenu(env)).version !== base) throw new GbpError("google_menu_changed", 409);
+  const saved = await writeMenu(env, clean);
+  return { ...(await withVersion(saved.menus ?? clean)), items: countItems(clean) };
+}
+const countItems = (menus) => menus.reduce((n, m) => n + m.sections.reduce((k, s) => k + s.items.length, 0), 0);
 
 /* Site menüsü (data/menu.json biçimi) → Google yemek menüsü */
 export function toGoogleMenu(menu) {
@@ -126,6 +176,6 @@ export function toGoogleMenu(menu) {
 export async function pushMenu(env, menu) {
   const body = toGoogleMenu(menu);
   if (!body.menus[0].sections.length) throw new GbpError("empty_menu", 400);
-  await call(env, "PATCH", (l) => `${MENU_API}/${l}/foodMenus?updateMask=menus`, { name: undefined, ...body });
-  return { sections: body.menus[0].sections.length, items: body.menus[0].sections.reduce((n, s) => n + s.items.length, 0) };
+  await writeMenu(env, body.menus);
+  return { sections: body.menus[0].sections.length, items: countItems(body.menus) };
 }

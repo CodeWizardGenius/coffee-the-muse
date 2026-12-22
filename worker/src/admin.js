@@ -6,7 +6,7 @@
    ========================================================= */
 import { signToken, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
 import { sendWhatsApp, whatsappConfigured } from "./notify.js";
-import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu } from "./gbp.js";
+import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu, saveMenu } from "./gbp.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const enc = new TextEncoder();
@@ -454,7 +454,13 @@ export async function handleAdmin(request, env, url, respond, headers) {
           await callAdmin(env, "auditAdd", { actor, action: method === "PUT" ? "google.yorum-cevabı" : "google.cevap-sil", target: String(body.id || "").split("/").pop(), detail: method === "PUT" ? String(body.comment).slice(0, 200) : "" });
           return out({ ok: true });
         }
-        if (method === "GET" && path === "/admin/google/menu") return out({ ok: true, menu: await getMenu(env) });
+        if (method === "GET" && path === "/admin/google/menu") return out({ ok: true, ...(await getMenu(env)) });
+        if (method === "PUT" && path === "/admin/google/menu") {
+          const body = await readBody(request, MAX_CONTENT_BYTES);
+          const result = await saveMenu(env, { menus: body.menus, base: String(body.base || ""), force: body.force === true });
+          await callAdmin(env, "auditAdd", { actor, action: "google.menü-düzenle", target: "foodMenus", detail: `${result.items} ürün` });
+          return out({ ok: true, ...result });
+        }
         if (method === "POST" && path === "/admin/google/menu/sync") {
           const published = (await callAdmin(env, "getContent", { key: "menu", publicOnly: true })).data.content;
           if (!published) return bad("menu_not_published", 400);

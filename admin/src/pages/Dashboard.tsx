@@ -4,10 +4,10 @@ import { Plus, Upload, Megaphone, ExternalLink } from "lucide-react";
 import { api, fetchSiteJson, SITE_URL } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { fmtDate } from "../components/ui";
-import type { AuditRow, MenuDoc, SiteDoc } from "../api/types";
+import { actionText, actorText, CONTENT_NAMES, targetText } from "../lib/audit";
+import type { AuditRow, MenuDoc, SiteDoc, User } from "../api/types";
 
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const NAMES: Record<string, string> = { menu: "Menü", site: "İşletme bilgileri", hero: "Ana sayfa", story: "Hikâye", gallery: "Galeri", announcements: "Duyurular", seo: "SEO", maintenance: "Bakım modu" };
 
 /** Yayındaki içerik; uygulamadan yayın yapılmadıysa sitenin kendi verisi. */
 const live = async <T,>(key: string) => (await api.getContent<T>(key)).data.content?.published ?? fetchSiteJson<T>(key);
@@ -17,12 +17,14 @@ export function Dashboard() {
   const [menu, setMenu] = useState<MenuDoc | null>(null);
   const [site, setSite] = useState<SiteDoc | null>(null);
   const [log, setLog] = useState<AuditRow[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [recent, setRecent] = useState<{ key: string; updated_at: number; updated_by: string }[]>([]);
 
   useEffect(() => {
     live<MenuDoc>("menu").then(setMenu).catch(() => {});
     if (user?.role === "admin") {
       live<SiteDoc>("site").then(setSite).catch(() => {});
+      api.users().then((r) => setUsers(r.users)).catch(() => {});
       api.audit({}).then((r) => setLog(r.items.slice(0, 10))).catch(() => {});
     }
     api.listContent().then((r) => setRecent(r.data.items.sort((a, b) => b.updated_at - a.updated_at).slice(0, 5))).catch(() => {});
@@ -52,11 +54,11 @@ export function Dashboard() {
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="card"><h2 className="mb-3 text-xl">Son güncellenen içerikler</h2>
-          {recent.map((r) => <div key={r.key} className="flex justify-between border-b border-espresso/10 py-2"><span>{NAMES[r.key] ?? r.key}</span><span className="text-sm opacity-70">{r.updated_by} · {fmtDate(r.updated_at)}</span></div>)}
+          {recent.map((r) => <div key={r.key} className="flex flex-wrap justify-between gap-x-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span>{CONTENT_NAMES[r.key] ?? r.key}</span><span className="min-w-0 text-sm opacity-70">{r.updated_by} · {fmtDate(r.updated_at)}</span></div>)}
           {!recent.length && <p className="opacity-60">Henüz kayıt yok.</p>}
         </div>
         {user?.role === "admin" && <div className="card"><h2 className="mb-3 text-xl">Son değişiklikler</h2>
-          {log.map((r) => <div key={r.id} className="border-b border-espresso/10 py-2"><b>{r.user_name}</b> · {r.action} <span className="opacity-70">{r.target}</span><div className="text-xs opacity-60">{fmtDate(r.ts)}</div></div>)}
+          {log.map((r) => <div key={r.id} className="border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div><b>{actorText(r, users)}</b> · {actionText(r)}</div>{targetText(r) && <div className="line-clamp-2 text-sm opacity-70">{targetText(r)}</div>}<div className="text-xs opacity-60">{fmtDate(r.ts)}</div></div>)}
           {!log.length && <p className="opacity-60">Henüz kayıt yok.</p>}
         </div>}
       </div>

@@ -1,5 +1,5 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
-import type { TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import type { GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
@@ -27,6 +27,7 @@ export const ERRORS: Record<string, string> = {
   unauthorized: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
   forbidden: "Bu işlem için yetkiniz yok.",
   weak_password: "Şifre en az 10 karakter olmalı.",
+  invalid_user: "Geçerli bir e-posta yazın.",
   email_taken: "Bu e-posta zaten kayıtlı.",
   last_admin: "Son yönetici devre dışı bırakılamaz.",
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
@@ -39,6 +40,9 @@ export const ERRORS: Record<string, string> = {
   google_not_found: "Bu yorum Google'da bulunamadı; silinmiş olabilir. Listeyi yenileyin.",
   invalid_comment: "Cevap boş olamaz ve 4000 karakteri geçemez.",
   google_error: "Google şu an yanıt vermedi. Biraz sonra tekrar deneyin.",
+  google_rejected: "Google gönderilen bilgiyi kabul etmedi. Yazılanları kontrol edin.",
+  google_menu_changed: "Google'daki menü siz açtıktan sonra değişmiş.",
+  invalid_menu: "Menüde eksik ya da çok uzun bir bilgi var. Ad ve fiyatları kontrol edin.",
   menu_not_published: "Önce Menü ekranından menüyü Yayınlayın.",
   empty_menu: "Gönderilecek ürün yok."
 };
@@ -134,7 +138,8 @@ export const api = {
   reviews: () => raw("GET", "/admin/google/reviews") as Promise<{ rating: number | null; count: number | null; reviews: GReview[] }>,
   reply: (id: string, comment: string) => raw("PUT", "/admin/google/reviews/reply", { id, comment }),
   deleteReply: (id: string) => raw("DELETE", "/admin/google/reviews/reply", { id }),
-  googleMenu: () => raw("GET", "/admin/google/menu") as Promise<{ menu: any }>,
+  googleMenu: () => raw("GET", "/admin/google/menu") as Promise<GoogleMenuState>,
+  saveGoogleMenu: (menus: GMenu[], base: string, force = false) => raw("PUT", "/admin/google/menu", { menus, base, force }) as Promise<GoogleMenuState & { items: number }>,
   syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
 
   /** Görsel yükleme: önce WebP'ye çevrilir ve küçültülür. */

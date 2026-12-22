@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, ExternalLink, Flag, Loader2, MessageSquare, Pencil, Play, RefreshCw, Search, Send, Star, Trash2 } from "lucide-react";
+import { ask as askUser } from "../lib/dialog";
 import { api, errorText } from "../api/client";
 import { Modal, fmtDate } from "../components/ui";
 import type { GReview } from "../api/types";
@@ -127,8 +128,8 @@ export function ReviewsPage() {
     if (!drafts[r.id]) setDraft(r.id, r.reply?.text ?? "");
     setEditing(true); setTimeout(() => box.current?.focus());
   };
-  const useTemplate = (r: GReview, text: string) => {
-    if (draft.trim() && !TEMPLATES.some((t) => draft.endsWith(t.text)) && !window.confirm("Yazdığınız metnin yerine hazır cevap konsun mu?")) return;
+  const useTemplate = async (r: GReview, text: string) => {
+    if (draft.trim() && !TEMPLATES.some((t) => draft.endsWith(t.text)) && !(await askUser("Yazdığınız metnin yerine hazır cevap konsun mu?", "Değiştir"))) return;
     const first = r.author === "Google kullanıcısı" ? "" : r.author.trim().split(/\s+/)[0];
     setDraft(r.id, `Merhaba${first ? ` ${first}` : ""}! ${text}`);
     box.current?.focus();

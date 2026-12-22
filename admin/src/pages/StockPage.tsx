@@ -63,7 +63,7 @@ export function StockPage() {
               {items.map((i) => (
                 <button key={i.id} onClick={() => toggle(i.id)}
                   className={`flex min-h-[72px] items-center justify-between rounded-2xl px-5 py-4 text-left text-xl font-semibold transition ${i.available !== false ? "bg-green-600 text-white" : "bg-red-700 text-white"}`}>
-                  <span>{i.name}</span>
+                  <span className="min-w-0">{i.name}</span>
                   <span className="rounded-full bg-white/25 px-4 py-1 text-base">{i.available !== false ? "VAR" : "TÜKENDİ"}</span>
                 </button>
               ))}

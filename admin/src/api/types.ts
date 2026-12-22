@@ -40,3 +40,11 @@ export interface GReview {
   photo?: string; url?: string; media?: { thumb: string; video: string }[];
   reply: { text: string; time: string; state?: "pending" | "rejected" | "approved"; violation?: string } | null;
 }
+
+/** Google yemek menüsü (Business Profile v4). Burada geçmeyen alanlar da (fotoğraf, seçenek…) olduğu gibi korunur. */
+export interface GLabel { displayName: string; description?: string; languageCode?: string }
+export interface GPrice { currencyCode: string; units?: string; nanos?: number }
+export interface GItem { labels: GLabel[]; attributes?: { price?: GPrice; [k: string]: unknown }; [k: string]: unknown }
+export interface GSection { labels: GLabel[]; items?: GItem[]; [k: string]: unknown }
+export interface GMenu { labels: GLabel[]; sections?: GSection[]; [k: string]: unknown }
+export interface GoogleMenuState { menu: { menus: GMenu[] }; version: string }

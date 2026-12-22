@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2, Upload } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { PublishBar } from "../components/PublishBar";
-import { Toggle, confirmDelete } from "../components/ui";
+import { Toggle } from "../components/ui";
+import { confirmDelete, tell } from "../lib/dialog";
 import { api, errorText, mediaSrc } from "../api/client";
 import { toWebp } from "../lib/image";
 import { GALLERY } from "../lib/siteDefaults";
@@ -33,7 +34,7 @@ export function GalleryPage() {
 
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
-      <PublishBar {...c} onSave={c.save} onPublish={() => (missingAlt ? alert("Her fotoğraf için alt metin zorunludur.") : c.publish())} />
+      <PublishBar {...c} onSave={c.save} onPublish={() => (missingAlt ? tell("Her fotoğraf için alt metin zorunludur.") : c.publish())} />
       <div className="mb-4 flex items-center gap-3">
         <h1 className="text-3xl">Galeri</h1>
         <button className="btn-primary ml-auto" disabled={busy} onClick={() => input.current?.click()}><Upload /> {busy ? "Yükleniyor…" : "Fotoğraf yükle"}</button>
@@ -51,7 +52,7 @@ export function GalleryPage() {
             <div className="flex gap-2">
               <button className="btn-ghost !px-3" onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
               <button className="btn-ghost !px-3" onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-              <button className="btn-ghost ml-auto !px-3" onClick={async () => { if (!confirmDelete("Fotoğraf")) return; await api.trashAdd("gallery", p.alt || "Fotoğraf", p).catch(() => {}); c.update({ items: items.filter((x) => x.id !== p.id) }); }}><Trash2 size={18} /></button>
+              <button className="btn-ghost ml-auto !px-3" onClick={async () => { if (!(await confirmDelete("Fotoğraf"))) return; await api.trashAdd("gallery", p.alt || "Fotoğraf", p).catch(() => {}); c.update({ items: items.filter((x) => x.id !== p.id) }); }}><Trash2 size={18} /></button>
             </div>
           </div>
         ))}

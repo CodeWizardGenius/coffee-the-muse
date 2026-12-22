@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { fmtDate } from "../components/ui";
+import { actionText, actorText, targetText } from "../lib/audit";
 import type { AuditRow, User } from "../api/types";
 
 export function AuditPage() {
@@ -17,7 +18,7 @@ export function AuditPage() {
         <input className="field w-44" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         <select className="field w-56" value={user} onChange={(e) => setUser(e.target.value)}><option value="">Tüm kullanıcılar</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}</select>
       </div>
-      <div className="card">{rows.map((r) => <div key={r.id} className="flex flex-wrap gap-3 border-b border-espresso/10 py-2"><span className="w-44 text-sm opacity-70">{fmtDate(r.ts)}</span><b>{r.user_name}</b><span>{r.action}</span><span className="opacity-70">{r.target}</span></div>)}{!rows.length && <p className="opacity-60">Kayıt yok.</p>}</div>
+      <div className="card">{rows.map((r) => <div key={r.id} className="flex gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span className="w-40 shrink-0 text-sm opacity-70">{fmtDate(r.ts)}</span><div className="min-w-0 flex-1"><b>{actorText(r, users)}</b> · {actionText(r)}{targetText(r) && <div className="text-sm opacity-70">{targetText(r)}</div>}</div></div>)}{!rows.length && <p className="opacity-60">Kayıt yok.</p>}</div>
     </div>
   );
 }
