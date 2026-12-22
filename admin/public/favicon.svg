@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="66 66 390 390" role="img" aria-labelledby="t">
+  <title id="t">Coffee The Muse</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="#1E1410" stroke-width="56"/>
+    <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="#1E1410" stroke="#1E1410" stroke-width="46"/>
+    <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#1E1410" stroke="#1E1410" stroke-width="24"/>
+    <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="#F6EDDF" stroke-width="32"/>
+    <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="#F6EDDF" stroke="#F6EDDF" stroke-width="22"/>
+    <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B"/>
+  </g>
+</svg>

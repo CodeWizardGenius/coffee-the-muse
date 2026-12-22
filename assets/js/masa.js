@@ -236,11 +236,12 @@
               : item.temperature === "karisik"
                 ? " masa-badge--mixed"
                 : "";
-        const price = MuseMenu.priceLabel(item.price, state.menu.currency);
+        const price = MuseMenu.itemPrice(item, state.menu.currency) || "Fiyat için sorunuz";
         const soldOut = item.available === false;
         const badges = [
           item.signature ? '<span class="masa-badge masa-badge--signature">Muse imzası</span>' : "",
           `<span class="masa-badge${tempClass}">${MuseMenu.temperatureIcon(item.temperature)}${temperature.label}</span>`,
+          ...MuseMenu.itemTags(item).map((tag) => `<span class="masa-badge">${MuseMenu.escapeHtml(tag)}</span>`),
           soldOut ? '<span class="masa-badge masa-badge--soldout">Bugün yok</span>' : ""
         ].join("");
 
@@ -252,7 +253,7 @@
                 <span class="masa-item__portion">${MuseMenu.escapeHtml(item.portion || "")}</span>
               </div>
             </div>
-            <span class="masa-item__price${MuseMenu.formatPrice(item.price, state.menu.currency) ? "" : " is-ask"}">${MuseMenu.escapeHtml(price)}</span>
+            <span class="masa-item__price${MuseMenu.itemPrice(item, state.menu.currency) ? "" : " is-ask"}">${MuseMenu.escapeHtml(price)}</span>
           </div>
           <p class="masa-item__desc">${MuseMenu.escapeHtml(item.description)}</p>
           <div class="masa-item__meta">

@@ -6,7 +6,7 @@
    ========================================================= */
 import { signToken, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
 import { sendWhatsApp, whatsappConfigured } from "./notify.js";
-import { GbpError, listReviews, setReply, deleteReply, getMenu, pushMenu } from "./gbp.js";
+import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu } from "./gbp.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const enc = new TextEncoder();
@@ -430,14 +430,27 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out({ ok: true, key, url: `${url.origin}/media/${key}` });
     }
 
+    /* Masa çağrıları (yönetici ve editör): uygulamadaki sesli bildirim için */
+    if ((method === "GET" && path === "/admin/calls") || (method === "POST" && path === "/admin/calls/close")) {
+      const ops = env.OPS.get(env.OPS.idFromName("main"));
+      const res = method === "GET"
+        ? await ops.fetch("https://ops/requests")
+        : await ops.fetch("https://ops/requests/close", { method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ id: String((await readBody(request, 1024)).id || "") }) });
+      const data = await res.json();
+      if (!res.ok) return bad(String(data.error || "ops_error"), res.status);
+      return out(method === "GET" ? { ok: true, now: data.now, open: data.open } : { ok: true });
+    }
+
     /* Google Business Profile: yorum cevapları ve menü (yönetici ve editör) */
     if (path.startsWith("/admin/google/")) {
       try {
-        if (method === "GET" && path === "/admin/google/reviews") return out({ ok: true, ...(await listReviews(env)) });
+        if (method === "GET" && path === "/admin/google/reviews") return out({ ok: true, ...(await listReviews(env, 10)) });
         if (path === "/admin/google/reviews/reply" && (method === "PUT" || method === "DELETE")) {
           const body = await readBody(request, 8192);
           if (method === "PUT") await setReply(env, String(body.id || ""), body.comment);
           else await deleteReply(env, String(body.id || ""));
+          await purgeReviewsCache();
           await callAdmin(env, "auditAdd", { actor, action: method === "PUT" ? "google.yorum-cevabı" : "google.cevap-sil", target: String(body.id || "").split("/").pop(), detail: method === "PUT" ? String(body.comment).slice(0, 200) : "" });
           return out({ ok: true });
         }

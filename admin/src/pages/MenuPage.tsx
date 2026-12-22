@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Percent, Plus, Trash2, Pencil, Printer } from "lucide-react";
 import { useContent } from "../lib/useContent";
@@ -8,9 +9,21 @@ import { ImageField } from "../components/ImageField";
 import { api } from "../api/client";
 import type { Category, MenuDoc, MenuItem } from "../api/types";
 
-const ALLERGENS = ["sut", "gluten", "yumurta", "kuruyemis"];
+const ALLERGENS: Record<string, string> = { sut: "Süt", gluten: "Gluten", yumurta: "Yumurta", kuruyemis: "Kuruyemiş" };
+const SIZES = { Small: "Küçük", Medium: "Orta", Large: "Büyük" } as const;
 const TAGS = ["Sıcak", "Soğuk", "Vegan", "Yeni", "Popüler"];
-const slug = (s: string) => s.toLowerCase().replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = (s: string) => s.toLocaleLowerCase("tr").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Aynı adla eklenen ikinci kayıt eskisinin üzerine yazmasın: latte, latte-2, latte-3… */
+const freeId = (name: string, taken: { id: string }[]) => {
+  const base = slug(name) || String(Date.now());
+  let id = base;
+  for (let n = 2; taken.some((x) => x.id === id); n++) id = `${base}-${n}`;
+  return id;
+};
+const priceText = (i: MenuItem) => {
+  const sizes = (Object.keys(SIZES) as (keyof typeof SIZES)[]).flatMap((s) => { const z = i.sizes?.find((x) => x.name === s); return z?.price ? [`${SIZES[s]} ${z.price} ₺`] : []; });
+  return sizes.join(" · ") || (i.price ? `${i.price} ₺` : "");
+};
 const EMPTY: MenuDoc = { categories: [], items: [] };
 
 export function MenuPage() {
@@ -26,7 +39,7 @@ export function MenuPage() {
   const { data } = c;
 
   const shown = useMemo(() => data.items.filter((i) =>
-    (!cat || i.category === cat) && (!q || `${i.name} ${i.description}`.toLowerCase().includes(q.toLowerCase()))), [data.items, cat, q]);
+    (!cat || i.category === cat) && (!q || `${i.name} ${i.description || ""}`.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr")))), [data.items, cat, q]);
 
   const patchItem = (id: string, p: Partial<MenuItem>) => c.update({ ...data, items: data.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const featuredCount = data.items.filter((i) => i.featured).length;
@@ -57,6 +70,12 @@ export function MenuPage() {
 
   return (
     <div>
+      {createPortal(<section className="print-menu" aria-hidden="true">
+        <h1>The Muse · Menü</h1>
+        {cats.map((x) => { const rows = data.items.filter((i) => i.category === x.id && i.available !== false); return rows.length ? (
+          <div key={x.id}><h2>{x.name}</h2>{rows.map((i) => <p key={i.id}><span><b>{i.name}</b>{i.description ? ` — ${i.description}` : ""}</span><span>{priceText(i)}</span></p>)}</div>
+        ) : null; })}
+      </section>, document.body)}
       <PublishBar {...c} status={c.status} onSave={c.save} onPublish={c.publish} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input className="field max-w-xs" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -95,7 +114,7 @@ export function MenuPage() {
             <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label="Seç" />
             <div className="min-w-0 flex-1">
               <div className="font-semibold">{i.name} {!i.available && <span className="ml-2 rounded bg-red-600/20 px-2 text-sm">Tükendi</span>} {i.featured && <span className="ml-2 text-caramel">★</span>}</div>
-              <div className="truncate text-sm opacity-70">{i.price == null ? "Fiyat yok" : `${i.price} ₺`} · {data.categories.find((x) => x.id === i.category)?.name}</div>
+              <div className="truncate text-sm opacity-70">{priceText(i) || "Fiyat yok"} · {data.categories.find((x) => x.id === i.category)?.name}</div>
             </div>
             <Toggle checked={i.available} onChange={(v) => patchItem(i.id, { available: v })} label="Stokta" />
             <button className="btn-ghost !px-3" onClick={() => setEdit(i)} aria-label="Düzenle"><Pencil size={18} /></button>
@@ -105,9 +124,9 @@ export function MenuPage() {
         {!shown.length && <p className="opacity-60">Ürün bulunamadı.</p>}
       </div>
 
-      {edit && <ItemModal item={edit} cats={cats} onClose={() => setEdit(null)} onSave={(i) => saveItem(i.id ? i : { ...i, id: slug(i.name) || String(Date.now()) })} />}
+      {edit && <ItemModal item={edit} cats={cats} onClose={() => setEdit(null)} onSave={(i) => saveItem(i.id ? i : { ...i, id: freeId(i.name, data.items) })} />}
       {catEdit && <CatModal cat={catEdit} onClose={() => setCatEdit(null)} onSave={(x) => {
-        const nx = x.id ? x : { ...x, id: slug(x.name) };
+        const nx = x.id ? x : { ...x, id: freeId(x.name, data.categories) };
         c.update({ ...data, categories: data.categories.some((y) => y.id === nx.id) ? data.categories.map((y) => (y.id === nx.id ? nx : y)) : [...data.categories, nx] });
         setCatEdit(null);
       }} />}
@@ -128,7 +147,7 @@ function ItemModal({ item, cats, onClose, onSave }: { item: MenuItem; cats: Cate
   const [v, setV] = useState<MenuItem>(item);
   const set = (p: Partial<MenuItem>) => setV({ ...v, ...p });
   const toggle = (arr: string[] | undefined, x: string) => ((arr || []).includes(x) ? (arr || []).filter((y) => y !== x) : [...(arr || []), x]);
-  const sizes = ["Small", "Medium", "Large"] as const;
+  const sizes = Object.keys(SIZES) as (keyof typeof SIZES)[];
   return <Modal title={item.id ? "Ürünü düzenle" : "Yeni ürün"} onClose={onClose}><div className="space-y-4">
     <Field label="Ürün adı"><input className="field" value={v.name} onChange={(e) => set({ name: e.target.value })} autoFocus /></Field>
     <Field label="Açıklama"><textarea className="field" value={v.description || ""} onChange={(e) => set({ description: e.target.value })} /></Field>
@@ -138,12 +157,12 @@ function ItemModal({ item, cats, onClose, onSave }: { item: MenuItem; cats: Cate
     </div>
     <div><span className="label">Boyut seçenekleri ve fiyatları</span>
       <div className="grid grid-cols-3 gap-2">{sizes.map((s) => { const cur = v.sizes?.find((z) => z.name === s);
-        return <input key={s} className="field" type="number" placeholder={`${s} ₺`} value={cur?.price ?? ""} onChange={(e) => {
+        return <input key={s} className="field" type="number" placeholder={`${SIZES[s]} ₺`} value={cur?.price ?? ""} onChange={(e) => {
           const rest = (v.sizes || []).filter((z) => z.name !== s);
           set({ sizes: e.target.value === "" ? rest : [...rest, { name: s, price: Number(e.target.value) }] });
         }} />; })}</div></div>
     <div><span className="label">Etiketler</span><div className="flex flex-wrap gap-3">{TAGS.map((t) => <Toggle key={t} label={t} checked={(v.tags || []).includes(t)} onChange={() => set({ tags: toggle(v.tags, t) })} />)}</div></div>
-    <div><span className="label">Alerjenler</span><div className="flex flex-wrap gap-3">{ALLERGENS.map((t) => <Toggle key={t} label={t} checked={v.allergens.includes(t)} onChange={() => set({ allergens: toggle(v.allergens, t) })} />)}</div></div>
+    <div><span className="label">Alerjenler</span><div className="flex flex-wrap gap-3">{Object.entries(ALLERGENS).map(([t, label]) => <Toggle key={t} label={label} checked={(v.allergens || []).includes(t)} onChange={() => set({ allergens: toggle(v.allergens, t) })} />)}</div></div>
     <ImageField label="Görsel" value={v.image} onChange={(u) => set({ image: u, imageLarge: u })} />
     <Toggle label="Stokta var (kapalıysa sitede Tükendi görünür)" checked={v.available} onChange={(a) => set({ available: a })} />
     <Toggle label="Ana sayfada öne çıkar (en fazla 6)" checked={!!v.featured} onChange={(f) => set({ featured: f })} />

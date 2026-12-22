@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light dark; }
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
 body { @apply bg-cream text-espresso font-sans text-base antialiased; }
 .dark body { @apply bg-espresso text-cream; }
 h1, h2, h3 { @apply font-serif; }
@@ -15,4 +16,16 @@ h1, h2, h3 { @apply font-serif; }
   .field { @apply w-full rounded-xl border border-espresso/20 dark:border-cream/25 bg-white/70 dark:bg-white/5 px-4 py-3 min-h-[48px]; }
   .card { @apply rounded-2xl border border-espresso/10 dark:border-cream/15 bg-white/60 dark:bg-white/5 p-5; }
   .label { @apply mb-1 block text-sm font-medium opacity-80; }
+}
+
+/* "Menüyü yazdır": kâğıda yalnızca menü listesi çıkar */
+.print-menu { display: none; }
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  body:has(.print-menu) #root { display: none; }
+  .print-menu { display: block; font-size: 10.5pt; line-height: 1.35; }
+  .print-menu h1 { font-size: 24pt; }
+  .print-menu h2 { margin: 14pt 0 4pt; font-size: 15pt; break-after: avoid; }
+  .print-menu p { display: flex; justify-content: space-between; gap: 16pt; padding: 3pt 0; border-bottom: 1px solid #ddd; break-inside: avoid; }
+  .print-menu p span:last-child { white-space: nowrap; }
 }

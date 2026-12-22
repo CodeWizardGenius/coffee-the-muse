@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
-import { api, errorText } from "../api/client";
+import { api, errorText, mediaSrc } from "../api/client";
 import { toWebp } from "../lib/image";
 
 /** Dosya seçerek veya sürükleyip bırakarak yükler; görseller WebP'ye çevrilir. */
@@ -21,7 +21,7 @@ export function ImageField({ value, onChange, label }: { value?: string; onChang
     <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); send(e.dataTransfer.files[0]); }}>
       <span className="label">{label}</span>
       <div className="flex items-center gap-3 rounded-xl border border-dashed border-espresso/30 p-3 dark:border-cream/30">
-        {value && /\.(webp|jpg|png)/.test(value) && <img src={value.startsWith("http") ? value : undefined} alt="" className="h-14 w-14 rounded-lg object-cover" />}
+        {value && /\.(webp|jpe?g|png)(\?|$)/i.test(value) && <img src={mediaSrc(value)} alt="" className="h-14 w-14 rounded-lg object-cover" />}
         <button type="button" className="btn-ghost" disabled={busy} onClick={() => input.current?.click()}>
           <Upload size={18} /> {busy ? "Yükleniyor…" : "Fotoğraf seç ya da sürükle"}
         </button>

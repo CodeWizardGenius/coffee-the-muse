@@ -17,7 +17,10 @@ npm run electron:start     # derleyip masaüstü penceresinde açar
 npm run dist               # release\The Muse Yönetim Setup x.y.z.exe (NSIS, 64 bit)
 ```
 32 bit Windows 7 için: `npx electron-builder --win nsis --ia32`. `latest.yml` otomatik güncelleme için kullanılır.
-İkon henüz yok (varsayılan Electron ikonu); `electron/icon.png` (tepsi) ve `build/icon.ico` (installer) ekleyin.
+İkonlar `assets/icons/`ten üretilmiştir: `electron/icon.png` (pencere, tepsi), `build/icon.ico` (exe, kısayol, installer). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
+
+## Bildirimler
+Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
 ## Backend kurulumu (bir kez)
 1. `cd worker`; `wrangler secret put ADMIN_BOOTSTRAP_TOKEN` (uzun rastgele değer).
@@ -35,6 +38,6 @@ Electron 22'nin Chromium'u eskidir ve yama almaz; Windows 7 desteği için kabul
 ## Bilinen eksikler
 - Oturum belirteci `localStorage`/`sessionStorage`'da; Windows kimlik deposuna (keytar/safeStorage) taşınmalı.
 - Sürükle-bırak sıralama yerine yukarı/aşağı düğmeleri var.
-- CSV/Excel içe-dışa aktarma, canlı önizleme, görsel kırpma/döndürme, markalı PDF menü ve ikonlar yok. Menü PDF'i şimdilik yazdır → PDF olarak kaydet.
+- CSV/Excel içe-dışa aktarma, canlı önizleme, görsel kırpma/döndürme ve markalı PDF menü yok. Menü PDF'i yazdır → PDF olarak kaydet.
 - Tepsideki "Bakım modunu aç/kapat" Ayarlar ekranını açar; anahtar orada elle çevrilir.
-- Site (`index.html`, `menu.html`) henüz Worker'ın `/content/...` adreslerini okumuyor.
+- Paylaşım (Open Graph) başlığı ve görseli `index.html` içinde sabittir; uygulamadan değişmez.

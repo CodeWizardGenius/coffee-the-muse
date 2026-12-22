@@ -1,16 +1,17 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { PublishBar } from "../components/PublishBar";
 import { Field } from "../components/ui";
 import { ImageField } from "../components/ImageField";
+import { HERO, STORY } from "../lib/siteDefaults";
 import type { HeroDoc, StoryDoc } from "../api/types";
-
-const HERO: HeroDoc = { eyebrow: "", line1: "", line2: "", subtitle: "", loadingText: "Kahve hikâyemiz demleniyor…" };
 
 export function HomePage() {
   const hero = useContent<HeroDoc>("hero", HERO);
-  const story = useContent<StoryDoc>("story", { scenes: [] });
-  const h = hero.data, scenes = story.data.scenes;
+  const story = useContent<StoryDoc>("story", STORY);
+  const h = hero.data;
+  // Sitede beş sabit sahne var; eksik sahneler sitedeki metinle tamamlanır.
+  const scenes = STORY.scenes.map((s, i) => story.data.scenes[i] ?? s);
   const both = { status: hero.status, dirty: hero.dirty || story.dirty, loading: false, stale: hero.stale, message: hero.message || story.message, error: hero.error || story.error };
   const saveAll = () => { hero.save(); story.save(); };
   const publishAll = () => { hero.publish(); story.publish(); };
@@ -34,27 +35,25 @@ export function HomePage() {
           <ImageField label="Poster görseli" value={h.poster} onChange={(u) => hero.update({ ...h, poster: u })} />
         </div>
         <Field label="Yükleme ekranı metni"><input className="field" value={h.loadingText} onChange={(e) => hero.update({ ...h, loadingText: e.target.value })} /></Field>
-        <ImageField label="Logo" value={h.logo} onChange={(u) => hero.update({ ...h, logo: u })} />
       </div>
       <div className="card space-y-4">
-        <h2 className="text-xl">Hikâye sahneleri ({scenes.length}) — 3 ile 7 arası</h2>
+        <h2 className="text-xl">Hikâye sahneleri</h2>
+        <p className="opacity-70">Sitede beş sahne vardır. Başlıkta italik vurgu için kelimeyi yıldız arasına yazın: *çekirdekle*</p>
         {scenes.map((s, i) => (
           <div key={s.id} className="space-y-3 rounded-xl border border-espresso/10 p-4">
             <div className="flex items-center gap-2"><b>Sahne {i + 1}</b>
-              <button className="btn-ghost !px-3" onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
-              <button className="btn-ghost !px-3" onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-              <button className="btn-ghost ml-auto !px-3" disabled={scenes.length <= 3} onClick={() => story.update({ scenes: scenes.filter((_, n) => n !== i) })}><Trash2 size={18} /></button></div>
-            <Field label="Başlık"><input className="field" value={s.title} onChange={(e) => setScene(i, { title: e.target.value })} /></Field>
+              <button className="btn-ghost !px-3" aria-label="Yukarı" onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
+              <button className="btn-ghost !px-3" aria-label="Aşağı" onClick={() => move(i, 1)}><ArrowDown size={18} /></button></div>
+            <Field label="Küçük başlık"><input className="field" value={s.kicker || ""} onChange={(e) => setScene(i, { kicker: e.target.value })} /></Field>
+            <Field label="Başlık"><textarea className="field" rows={2} value={s.title} onChange={(e) => setScene(i, { title: e.target.value })} /></Field>
             <Field label="Kısa metin"><textarea className="field" value={s.text} onChange={(e) => setScene(i, { text: e.target.value })} /></Field>
-            <ImageField label="Görsel / video" value={s.media} onChange={(u) => setScene(i, { media: u })} />
+            <ImageField label="Görsel" value={s.media} onChange={(u) => setScene(i, { media: u })} />
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Buton metni (isteğe bağlı)"><input className="field" value={s.ctaText || ""} onChange={(e) => setScene(i, { ctaText: e.target.value })} /></Field>
               <Field label="Buton linki"><input className="field" value={s.ctaLink || ""} onChange={(e) => setScene(i, { ctaLink: e.target.value })} /></Field>
             </div>
           </div>
         ))}
-        <button className="btn-ghost" disabled={scenes.length >= 7} onClick={() => story.update({ scenes: [...scenes, { id: String(Date.now()), title: "", text: "" }] })}><Plus /> Sahne ekle</button>
-        {scenes.length < 3 && <p className="text-amber-700">Yayınlamadan önce en az 3 sahne olmalı.</p>}
       </div>
     </div>
   );

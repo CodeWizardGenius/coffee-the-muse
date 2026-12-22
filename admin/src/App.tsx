@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { Layout } from "./components/Layout";
+import { NotificationsProvider } from "./lib/notifications";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { MenuPage } from "./pages/MenuPage";
@@ -23,7 +24,7 @@ export function App() {
   const admin = user.role === "admin";
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>
         <Route index element={<Dashboard />} />
         <Route path="stok" element={<StockPage />} />
         <Route path="yorumlar" element={<ReviewsPage />} />

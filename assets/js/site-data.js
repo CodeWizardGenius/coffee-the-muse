@@ -67,10 +67,31 @@
     };
   };
 
+  // Haftalık saat; uygulamada "Kapalı" işaretlenen gün null döner.
+  const weeklyHours = (site, day) => {
+    const value = site.hours?.[day];
+    return value && !value.closed ? value : null;
+  };
+
+  const specialDay = (site, date) =>
+    (Array.isArray(site.specialDays) ? site.specialDays : []).find((entry) => entry?.date === date) || null;
+
+  // Özel gün (bayram, tatil) haftalık saatin önüne geçer.
+  const hoursOn = (site, date, day) => {
+    const special = specialDay(site, date);
+    if (!special) return weeklyHours(site, day);
+    return special.closed ? null : { open: special.open || "10:00", close: special.close || "18:00" };
+  };
+
+  const shiftDate = (date, days) => {
+    const next = new Date(`${date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + days);
+    return next.toISOString().slice(0, 10);
+  };
+
   const formatHours = (site) => {
-    const hours = site.hours || {};
     const entries = DAY_ORDER.map((day) => {
-      const value = hours[day];
+      const value = weeklyHours(site, day);
       return value && minutes(value.open) !== null && minutes(value.close) !== null
         ? { day, label: `${clock(value.open)}–${clock(value.close)}` }
         : { day, label: "Kapalı" };
@@ -104,16 +125,25 @@
       return {
         closed: true,
         closedToday: true,
+        message: site.closedMessage || "",
         text: site.closedMessage || "Bugün kapalıyız"
       };
     }
 
-    const today = hours[current.day];
+    // Panelden bugün için "açık" kararı verildiyse özel gün kapanışı uygulanmaz.
+    const openOverride = site.closedToday === false && site.closedDate === current.date;
+    const special = specialDay(site, current.date);
+    if (special?.closed && !openOverride) {
+      const label = String(special.label || "").trim();
+      return { closed: true, closedToday: true, message: label, text: label ? `Bugün kapalıyız · ${label}` : "Bugün kapalıyız" };
+    }
+
+    if (!DAY_KEYS.some((day) => minutes(hours[day]?.open) !== null)) return null;
+    const today = special?.closed ? weeklyHours(site, current.day) : hoursOn(site, current.date, current.day);
     const open = minutes(today?.open);
     const close = minutes(today?.close);
-    if (open === null || close === null) return null;
 
-    const isOpen = open <= close ? current.minute >= open && current.minute < close : current.minute >= open || current.minute < close;
+    const isOpen = open !== null && close !== null && (open <= close ? current.minute >= open && current.minute < close : current.minute >= open || current.minute < close);
 
     if (isOpen) {
       return {
@@ -127,7 +157,7 @@
     for (let offset = 0; offset < 8; offset += 1) {
       const dayIndex = (DAY_KEYS.indexOf(current.day) + offset) % 7;
       const day = DAY_KEYS[dayIndex];
-      const value = hours[day];
+      const value = hoursOn(site, shiftDate(current.date, offset), day);
       const nextOpen = minutes(value?.open);
       if (nextOpen === null) continue;
       if (offset === 0 && current.minute >= nextOpen) continue;
@@ -322,8 +352,8 @@
       node.hidden = !(status && status.closedToday);
     });
     $$("[data-site-closed-message]").forEach((node) => {
-      node.textContent = site.closedMessage || "";
-      node.hidden = !(status && status.closedToday && site.closedMessage);
+      node.textContent = status?.message || "";
+      node.hidden = !(status && status.closedToday && status.message);
     });
 
     $$("[data-site-phone]").forEach((node) => {
@@ -334,6 +364,14 @@
       node.hidden = false;
       node.href = `tel:${digits}`;
       if (!node.hasAttribute("data-site-keep-label")) node.textContent = phone;
+    });
+
+    const email = String(site.email || "").trim();
+    $$("[data-site-email]").forEach((node) => {
+      node.hidden = !/^[^\s@]+@[^\s@]+$/.test(email);
+      if (node.hidden) return;
+      node.href = `mailto:${email}`;
+      node.textContent = email;
     });
 
     $$("[data-site-contact-detail]").forEach((node) => {
@@ -500,10 +538,14 @@
     // böylece çok satırlı mesajlarda sabit üst öğeler kırpılmaz.
     const updateStatusOffset = () => {
       const offsetSource = $(".site-closed:not([hidden])") || $(".status-strip:not([hidden])");
+      const stripHeight = offsetSource ? offsetSource.offsetHeight : 0;
+      // Duyuru şeridi (uygulama → Duyurular) durum bandının hemen altında durur.
+      const banner = $(".site-banner");
+      if (banner) banner.style.top = `calc(var(--header-height) + ${stripHeight}px)`;
       // body üzerine yazılır: body:has(...) kuralı html'den gelen değeri gölgeler.
       document.body.style.setProperty(
         "--status-offset",
-        `${offsetSource ? offsetSource.offsetHeight : 0}px`
+        `${stripHeight + (banner ? banner.offsetHeight : 0)}px`
       );
     };
     updateStatusOffset();

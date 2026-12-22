@@ -6,7 +6,7 @@ import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 import { AdminDO, handleAdmin } from "./admin.js";
 import { checkNewReviews } from "./notify.js";
-import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation } from "./gbp.js";
+import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation, reviewsCacheKey } from "./gbp.js";
 
 export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO };
 
@@ -23,6 +23,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 const DEFAULT_PLACE_ID = "ChIJe3Ecpj6TtBQRd9V6GrX38vc";
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,120}$/;
 const REVIEWS_CACHE_TTL = 3600;
+// Google bir cevabı incelerken kısa tutulur; onaylanan cevap sitede gecikmeden görünür.
+const REVIEWS_PENDING_TTL = 300;
 const GBP_LOCATION_PATTERN = /^accounts\/\d{1,30}\/locations\/\d{1,30}$/;
 
 const relativeTr = (iso) => {
@@ -81,9 +83,9 @@ async function fetchBusinessReviews(env) {
 
     const reviews = (Array.isArray(data.reviews) ? data.reviews : [])
       .map((review) => {
-        const text = cleanGbpText(review.comment).slice(0, 600);
+        const text = cleanGbpText(review.comment).slice(0, 4096);
         const replyState = String(review.reviewReply?.reviewReplyState || "");
-        const replyText = cleanGbpText(review.reviewReply?.comment).slice(0, 600);
+        const replyText = cleanGbpText(review.reviewReply?.comment).slice(0, 4096);
         const reply = replyText && (!replyState || replyState === "APPROVED")
           ? { text: replyText, time: String(review.reviewReply.updateTime || ""), relative: relativeTr(review.reviewReply.updateTime) }
           : null;
@@ -105,6 +107,7 @@ async function fetchBusinessReviews(env) {
     const count = Number(data.totalSize);
     return {
       reviews,
+      pending: (data.reviews || []).some((review) => review.reviewReply?.reviewReplyState === "PENDING"),
       rating: Number.isFinite(rating) && rating > 0 ? rating : null,
       count: Number.isFinite(count) && count > 0 ? Math.round(count) : null
     };
@@ -635,7 +638,7 @@ export default {
           : DEFAULT_PLACE_ID;
 
         const cache = typeof caches !== "undefined" ? caches.default : null;
-        const cacheKey = new Request(`https://reviews-cache.invalid/v4/${placeId}`);
+        const cacheKey = reviewsCacheKey();
         if (cache) {
           try {
             const hit = await cache.match(cacheKey);
@@ -680,7 +683,7 @@ export default {
           .slice(0, 5)
           .map((review) => {
             const author = String(review.authorAttribution?.displayName || "Google kullanıcısı").slice(0, 80);
-            const text = String(review.text?.text || review.originalText?.text || "").slice(0, 600);
+            const text = String(review.text?.text || review.originalText?.text || "").slice(0, 4096);
             const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 0)));
             const uri = String(review.authorAttribution?.uri || "");
             return {
@@ -713,7 +716,7 @@ export default {
           headers: {
             ...JSON_HEADERS,
             ...headers,
-            "cache-control": `public, max-age=${REVIEWS_CACHE_TTL}`
+            "cache-control": `public, max-age=${business?.pending ? REVIEWS_PENDING_TTL : REVIEWS_CACHE_TTL}`
           }
         });
         if (cache) {

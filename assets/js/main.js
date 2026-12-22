@@ -583,7 +583,7 @@
   const lightboxClose = $("#lightbox-close");
   const lightboxPrev = $("#lightbox-prev");
   const lightboxNext = $("#lightbox-next");
-  const galleryItems = $$(".gallery__item");
+  let galleryItems = $$(".gallery__item");
   const lightboxPlaceholder =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
   let lightboxIndex = 0;
@@ -639,8 +639,14 @@
     lightbox.close();
   };
 
-  galleryItems.forEach((item, index) => {
-    item.addEventListener("click", () => openLightbox(index, item));
+  // Galeri uygulamadan yayınlanınca kareler yeniden çizilir; tıklama ızgaradan dinlenir.
+  $(".gallery__grid")?.addEventListener("click", (event) => {
+    const item = event.target.closest(".gallery__item");
+    if (item) openLightbox(galleryItems.indexOf(item), item);
+  });
+  document.addEventListener("muse:gallery-ready", () => {
+    galleryItems = $$(".gallery__item");
+    window.ScrollTrigger?.refresh();
   });
 
   lightboxClose?.addEventListener("click", closeLightbox);

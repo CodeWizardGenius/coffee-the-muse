@@ -42,3 +42,13 @@ window.MUSE_CONTENT = (function () {
     return cache[key];
   };
 })();
+
+/* Bugün geçerli duyurular (uygulama → Duyurular): aktif, başlamış ve bitmemiş olanlar. */
+window.MUSE_ANNOUNCEMENTS = function () {
+  return window.MUSE_CONTENT("announcements").then(function (doc) {
+    var today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+    return (doc && Array.isArray(doc.items) ? doc.items : []).filter(function (item) {
+      return item && item.active && (item.title || item.text) && (!item.start || item.start <= today) && (!item.end || item.end >= today);
+    });
+  });
+};

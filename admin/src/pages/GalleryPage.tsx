@@ -3,12 +3,13 @@ import { ArrowDown, ArrowUp, Trash2, Upload } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { PublishBar } from "../components/PublishBar";
 import { Toggle, confirmDelete } from "../components/ui";
-import { api, errorText } from "../api/client";
+import { api, errorText, mediaSrc } from "../api/client";
 import { toWebp } from "../lib/image";
+import { GALLERY } from "../lib/siteDefaults";
 import type { GalleryDoc } from "../api/types";
 
 export function GalleryPage() {
-  const c = useContent<GalleryDoc>("gallery", { items: [] });
+  const c = useContent<GalleryDoc>("gallery", GALLERY);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -43,8 +44,9 @@ export function GalleryPage() {
       <div className="grid gap-4 md:grid-cols-3">
         {items.map((p, i) => (
           <div key={p.id} className="card space-y-2">
-            <img src={p.src} alt={p.alt} className="h-40 w-full rounded-xl object-cover" />
+            <img src={mediaSrc(p.src)} alt={p.alt} className="h-40 w-full rounded-xl object-cover" />
             <input className={`field ${!p.alt.trim() ? "border-red-500" : ""}`} placeholder="Alt metin (zorunlu)" value={p.alt} onChange={(e) => set(p.id, { alt: e.target.value })} />
+            <input className="field" placeholder="Fotoğraf yazısı (isteğe bağlı)" value={p.caption || ""} onChange={(e) => set(p.id, { caption: e.target.value })} />
             <Toggle label="Sitede göster" checked={p.visible} onChange={(v) => set(p.id, { visible: v })} />
             <div className="flex gap-2">
               <button className="btn-ghost !px-3" onClick={() => move(i, -1)}><ArrowUp size={18} /></button>

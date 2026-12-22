@@ -10,7 +10,7 @@ export function AnnouncementsPage() {
   const c = useContent<AnnouncementsDoc>("announcements", { items: [] });
   const items = c.data.items;
   const set = (id: string, p: object) => c.update({ items: items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
   return (
     <div>
       <PublishBar {...c} onSave={c.save} onPublish={c.publish} />

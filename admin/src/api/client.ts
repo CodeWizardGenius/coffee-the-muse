@@ -1,5 +1,5 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
-import type { GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import type { TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
@@ -36,6 +36,8 @@ export const ERRORS: Record<string, string> = {
   google_not_configured: "Google hesabı henüz bağlanmadı. Yöneticiye söyleyin.",
   google_auth_failed: "Google bağlantısı yenilenemedi. Yöneticiye söyleyin.",
   google_forbidden: "Google bu işlem için izin vermedi (Business Profile erişimi onaylanmamış olabilir).",
+  google_not_found: "Bu yorum Google'da bulunamadı; silinmiş olabilir. Listeyi yenileyin.",
+  invalid_comment: "Cevap boş olamaz ve 4000 karakteri geçemez.",
   google_error: "Google şu an yanıt vermedi. Biraz sonra tekrar deneyin.",
   menu_not_published: "Önce Menü ekranından menüyü Yayınlayın.",
   empty_menu: "Gönderilecek ürün yok."
@@ -127,6 +129,8 @@ export const api = {
 
   notifyStatus: () => raw("GET", "/admin/notify/status") as Promise<{ configured: boolean }>,
   notifyTest: () => raw("POST", "/admin/notify/test", {}),
+  calls: () => raw("GET", "/admin/calls") as Promise<{ open: TableCall[] }>,
+  closeCall: (id: string) => raw("POST", "/admin/calls/close", { id }),
   reviews: () => raw("GET", "/admin/google/reviews") as Promise<{ rating: number | null; count: number | null; reviews: GReview[] }>,
   reply: (id: string, comment: string) => raw("PUT", "/admin/google/reviews/reply", { id, comment }),
   deleteReply: (id: string) => raw("DELETE", "/admin/google/reviews/reply", { id }),
@@ -156,3 +160,6 @@ export async function fetchSiteJson<T>(name: string): Promise<T> {
   await raw("PUT", `/admin/content/${key}`, { data: doc });
   return "Geri alındı (taslak olarak). İlgili ekrandan Yayınla'ya basın.";
 };
+
+/** Site içi yolları ("assets/…") önizleme için tam adrese çevirir. */
+export const mediaSrc = (value?: string) => (!value ? undefined : /^(https?:|blob:|data:)/.test(value) ? value : SITE_URL + value);

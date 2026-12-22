@@ -104,6 +104,25 @@
 
   const priceLabel = (price, currency = "TRY") => formatPrice(price, currency) || "Fiyat için sorunuz";
 
+  const SIZE_LABELS = { Small: "Küçük", Medium: "Orta", Large: "Büyük" };
+
+  // Boyut fiyatları: "Küçük ₺90 · Büyük ₺120"; boyut yoksa boş döner.
+  const sizesLabel = (item, currency = "TRY") =>
+    Object.keys(SIZE_LABELS)
+      .map((name) => {
+        const size = (item.sizes || []).find((entry) => entry?.name === name);
+        const price = formatPrice(size?.price, currency);
+        return price ? `${SIZE_LABELS[name]} ${price}` : "";
+      })
+      .filter(Boolean)
+      .join(" · ");
+
+  // Boyut fiyatı girilmişse o, yoksa tek fiyat; ikisi de yoksa "Fiyat için sorunuz".
+  const itemPrice = (item, currency = "TRY") => sizesLabel(item, currency) || formatPrice(item.price, currency);
+
+  const HIDDEN_TAGS = new Set(["Sıcak", "Soğuk"]); // zaten sıcaklık rozetiyle gösteriliyor
+  const itemTags = (item) => (item.tags || []).filter((tag) => tag && !HIDDEN_TAGS.has(tag));
+
   const allergenChips = (allergens = [], variant = "") =>
     allergens
       .filter((key) => ALLERGENS[key])
@@ -151,20 +170,38 @@
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
       fetchAvailability(),
-      fetchDailyOverride()
+      fetchDailyOverride(),
+      window.MUSE_ANNOUNCEMENTS ? window.MUSE_ANNOUNCEMENTS() : Promise.resolve([])
     ])
-      .then(([menu, daily, featured, availability, dailyOverride]) => {
+      .then(([menu, daily, featured, availability, dailyOverride, announcements]) => {
         // Uygulamadan gelen menüde "öne çıkar" işaretli ürünler ana sayfa kartlarını belirler (en fazla 6).
         if (menu && menu.__remote && menu.items.some((i) => i.featured)) {
           const picked = menu.items.filter((i) => i.featured && i.available !== false)
             .sort((a, b) => (a.featuredOrder || 99) - (b.featuredOrder || 99)).slice(0, 6);
           if (picked.length) featured = { ...(featured || {}), items: picked };
         }
+        // Öne çıkan seçilmediyse vitrin kartları yayınlanan menüdeki güncel ad, fiyat ve stokla çizilir.
+        if (menu?.__remote && featured?.items) {
+          featured = { ...featured, items: featured.items.flatMap((entry) => {
+            const current = menu.items.find((item) => item.id === entry.id);
+            return current ? [{ ...entry, ...current }] : [];
+          }) };
+        }
         if (availability) {
           menu = { ...menu, items: applyAvailability(menu.items, availability) };
           if (featured?.items) featured = { ...featured, items: applyAvailability(featured.items, availability) };
         }
         if (dailyOverride) daily = dailyOverride;
+        // Uygulamadaki duyurular; garson panelinden o gün için yazılan duyuru varsa önce o gelir.
+        // Üst şeritte gösterilenler masa sayfasında şerit olmadığı için orada da burada çıkar.
+        const hasStrip = Boolean(document.querySelector(".site-header"));
+        const notes = announcements.filter((item) => !item.banner || !hasStrip);
+        if (notes.length) {
+          const lines = notes.map((item) => [item.title, item.text].filter(Boolean).join(": "));
+          if (daily?.announcement?.active && daily.announcement.text) lines.unshift(daily.announcement.text);
+          const image = notes.map((item) => item.image).find((url) => /^https:\/\//.test(url || "")) || "";
+          daily = { ...(daily || {}), announcement: { active: true, text: lines.join(" · "), image } };
+        }
         state.menu = menu;
         state.daily = daily;
         state.featured = featured;
@@ -207,7 +244,7 @@
     container.innerHTML = items
       .map((item, index) => {
         const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
-        const price = formatPrice(item.price, currency);
+        const price = itemPrice(item, currency);
         const badges = [
           item.signature
             ? '<span class="menu-card__signature">Muse imzası</span>'
@@ -220,7 +257,7 @@
         return `<a class="menu-card-link" href="menu.html#item-${escapeHtml(item.id)}" data-track="menu_card">
           <article class="menu-card${item.available === false ? " is-soldout" : ""}">
             <div class="menu-card__media">
-              <img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
+              ${item.image ? `<img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">` : ""}
               <span class="menu-card__tag ${temperature.className}">${temperatureIcon(item.temperature)}${temperature.label}</span>
               <span class="menu-card__index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
               ${badges}
@@ -228,7 +265,7 @@
             <div class="menu-card__body">
               <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
               <p>${escapeHtml(item.description)}</p>
-              <p class="menu-card__meta">${escapeHtml(item.portion || "")} · ${escapeHtml(price || "Fiyat için sorunuz")}</p>
+              <p class="menu-card__meta">${escapeHtml([item.portion, price || "Fiyat için sorunuz"].filter(Boolean).join(" · "))}</p>
               ${allergenChips(item.allergens)}
             </div>
           </article>
@@ -260,14 +297,14 @@
         return `<div class="menu-category" id="${escapeHtml(category.id)}">
           <header class="menu-category__head">
             <span class="menu-category__num">${String(index + 1).padStart(2, "0")}</span>
-            <h2>${escapeHtml(category.title)} <em>${escapeHtml(category.accent)}</em></h2>
+            <h2>${escapeHtml(category.title || category.name)} <em>${escapeHtml(category.accent)}</em></h2>
             <p>${escapeHtml(category.description)}</p>
           </header>
           <div class="menu-items">
             ${items
               .map((item) => {
                 const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
-                const price = formatPrice(item.price, menu.currency);
+                const price = itemPrice(item, menu.currency);
                 const soldOut = item.available === false;
                 return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" data-allergens="${escapeHtml((item.allergens || []).join(" "))}" data-category="${escapeHtml(item.category)}">
                   <div class="menu-item__main">
@@ -278,6 +315,7 @@
                   </div>
                   <div class="menu-item__side">
                     ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
+                    ${itemTags(item).map((tag) => `<span class="menu-item__tag">${escapeHtml(tag)}</span>`).join("")}
                     <span class="menu-item__tag${temperature.className ? ` ${temperature.className.replace("menu-card__tag", "menu-item__tag")}` : ""}">${temperatureIcon(item.temperature)}${temperature.label}</span>
                     <span class="menu-item__price${price ? "" : " menu-item__price--ask"}">${escapeHtml(price || "Fiyat için sorunuz")}</span>
                     ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
@@ -351,6 +389,8 @@
 
       const parts = [];
       if (announcement) {
+        const image = daily.announcement.image;
+        if (image) parts.push(`<img class="daily-note__image" src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async">`);
         parts.push(`<p class="daily-note__announcement"><span aria-hidden="true">✦</span> ${escapeHtml(announcement)}</p>`);
       }
       if (item) {
@@ -468,6 +508,8 @@
     getFeatured,
     getSignatures,
     formatPrice,
+    itemPrice,
+    itemTags,
     priceLabel,
     escapeHtml,
     allergenChips

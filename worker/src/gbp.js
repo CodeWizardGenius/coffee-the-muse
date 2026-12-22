@@ -52,16 +52,48 @@ export const cleanGbpText = (value) => {
   return (translated > 0 ? text.slice(0, translated) : text.replace("(Translated by Google)", "")).trim();
 };
 
-export async function listReviews(env) {
-  const [data, summary] = await Promise.all([
-    call(env, "GET", (l) => `${REVIEWS_API}/${reviewLocation(l)}/reviews?pageSize=50&orderBy=updateTime%20desc`),
-    call(env, "GET", (l) => `${REVIEWS_API}/${reviewLocation(l)}/reviewSummary`).catch(() => ({}))]);
+/* Herkese açık GET /reviews önbelleği: cevap yazılınca/silinince temizlenir ki site beklemesin. */
+export const reviewsCacheKey = () => new Request("https://reviews-cache.invalid/v5");
+export const purgeReviewsCache = async () => {
+  try { await caches.default.delete(reviewsCacheKey()); } catch { /* önbellek yoksa sorun değil */ }
+};
+
+const httpsUrl = (value) => (/^https:\/\//.test(String(value || "")) ? String(value) : "");
+
+function toReview(r) {
+  const reply = r.reviewReply;
+  const state = String(reply?.reviewReplyState || "");
   return {
-    rating: Number(summary.averageRating) || null, count: Number(data.totalSize) || null,
-    reviews: (Array.isArray(data.reviews) ? data.reviews : []).map((r) => ({
-      id: String(r.name || ""), author: String(r.reviewer?.displayName || "Google kullanıcısı").slice(0, 80),
-      rating: Number(r.starRating) || 0, text: cleanGbpText(r.comment).slice(0, 1500), time: String(r.createTime || ""),
-      reply: r.reviewReply?.comment ? { text: cleanGbpText(r.reviewReply.comment).slice(0, 4096), time: String(r.reviewReply.updateTime || "") } : null })) };
+    id: String(r.name || ""), author: String(r.reviewer?.displayName || "Google kullanıcısı").slice(0, 80),
+    photo: httpsUrl(r.reviewer?.profilePhotoUri), url: httpsUrl(r.reviewReplyUrl),
+    media: (Array.isArray(r.reviewMediaItems) ? r.reviewMediaItems : [])
+      .map((m) => ({ thumb: httpsUrl(m.thumbnailUrl), video: httpsUrl(m.videoUrl) })).filter((m) => m.thumb).slice(0, 12),
+    rating: Number(r.starRating) || 0, text: cleanGbpText(r.comment).slice(0, 4096), time: String(r.createTime || ""),
+    reply: reply?.comment ? {
+      text: cleanGbpText(reply.comment).slice(0, 4096), time: String(reply.updateTime || ""),
+      // Google cevapları yayınlamadan önce denetler: pending | rejected | approved
+      state: state === "PENDING" ? "pending" : state === "REJECTED" ? "rejected" : "approved",
+      violation: state === "REJECTED" ? String(reply.policyViolation || "") : "" } : null };
+}
+
+/* Google sayfa başına en çok 50 yorum verir; maxPages kadar sayfa art arda okunur. */
+export async function listReviews(env, maxPages = 1) {
+  const readPages = async () => {
+    const reviews = []; let total = null, pageToken = "";
+    for (let page = 0; page < maxPages; page += 1) {
+      const next = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+      const data = await call(env, "GET", (l) => `${REVIEWS_API}/${reviewLocation(l)}/reviews?pageSize=50&orderBy=updateTime%20desc${next}`);
+      if (Array.isArray(data.reviews)) reviews.push(...data.reviews);
+      total = Number(data.totalSize) || total;
+      pageToken = String(data.nextPageToken || "");
+      if (!pageToken) break;
+    }
+    return { reviews, total };
+  };
+  const [{ reviews, total }, summary] = await Promise.all([
+    readPages(),
+    call(env, "GET", (l) => `${REVIEWS_API}/${reviewLocation(l)}/reviewSummary`).catch(() => ({}))]);
+  return { rating: Number(summary.averageRating) || null, count: total, reviews: reviews.map(toReview) };
 }
 
 export async function setReply(env, reviewName, comment) {

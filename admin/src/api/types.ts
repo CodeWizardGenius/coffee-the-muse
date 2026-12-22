@@ -22,16 +22,21 @@ export interface SiteDoc {
 }
 export interface Announcement { id: string; title: string; text: string; image?: string; start?: string; end?: string; banner: boolean; active: boolean }
 export interface AnnouncementsDoc { items: Announcement[] }
-export interface GalleryPhoto { id: string; src: string; alt: string; visible: boolean }
+export interface GalleryPhoto { id: string; src: string; alt: string; caption?: string; visible: boolean }
 export interface GalleryDoc { items: GalleryPhoto[] }
-export interface HeroDoc { eyebrow: string; line1: string; line2: string; subtitle: string; video?: string; poster?: string; loadingText: string; logo?: string }
-export interface Scene { id: string; title: string; text: string; media?: string; ctaText?: string; ctaLink?: string }
+export interface HeroDoc { eyebrow: string; line1: string; line2: string; subtitle: string; video?: string; poster?: string; loadingText: string }
+export interface Scene { id: string; kicker?: string; title: string; text: string; media?: string; ctaText?: string; ctaLink?: string }
 export interface StoryDoc { scenes: Scene[] }
-export interface SeoDoc { title: string; description: string; ogImage?: string }
+export interface SeoDoc { title: string; description: string }
 export interface MaintenanceDoc { enabled: boolean }
 
 export type ContentStatus = "draft" | "published" | "modified";
 export interface ContentRecord<T> { key: string; status: ContentStatus; draft: T | null; published: T | null; updated_at: number; updated_by: string }
 export interface AuditRow { id: number; ts: number; user_id: string; user_name: string; action: string; target: string; detail: string }
 export interface TrashRow { id: string; collection: string; label: string; payload: unknown; deleted_at: number; deleted_by: string }
-export interface GReview { id: string; author: string; rating: number; text: string; time: string; reply: { text: string; time: string } | null }
+export interface TableCall { id: string; masa: number; type: "waiter" | "bill"; createdAt: number }
+export interface GReview {
+  id: string; author: string; rating: number; text: string; time: string;
+  photo?: string; url?: string; media?: { thumb: string; video: string }[];
+  reply: { text: string; time: string; state?: "pending" | "rejected" | "approved"; violation?: string } | null;
+}

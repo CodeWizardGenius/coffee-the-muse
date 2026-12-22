@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, errorText, fetchSiteJson } from "../api/client";
 import type { MenuDoc } from "../api/types";
 
 /** Sade ekran: her ürün için tek dokunuşla VAR / TÜKENDİ. Dokunduğunuz anda sitede de değişir. */
 export function StockPage() {
-  const [menu, setMenu] = useState<MenuDoc | null>(null);
+  const [menu, setMenu] = useState<MenuDoc | null>(null); // sitede yayında olan menü
+  const live = useRef<MenuDoc | null>(null);
+  const draft = useRef<MenuDoc | null>(null); // Menü ekranında yarım kalan taslak: yayınlanmaz, korunur
+  const queue = useRef<Promise<unknown>>(Promise.resolve()); // hızlı dokunuşlar sırayla gider
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -13,17 +16,30 @@ export function StockPage() {
     (async () => {
       try {
         const rec = (await api.getContent<MenuDoc>("menu")).data.content;
-        setMenu(rec?.draft ?? rec?.published ?? (await fetchSiteJson<MenuDoc>("menu")));
+        live.current = rec?.published ?? (await fetchSiteJson<MenuDoc>("menu"));
+        draft.current = rec?.draft && rec.status !== "published" ? rec.draft : null;
+        setMenu(live.current);
       } catch (e) { setErr(errorText(e)); }
     })();
   }, []);
 
-  const toggle = async (id: string) => {
-    if (!menu) return;
-    const next = { ...menu, items: menu.items.map((i) => (i.id === id ? { ...i, available: !i.available } : i)) };
-    setMenu(next); setErr(""); setMsg("");
+  const toggle = (id: string) => {
+    if (!live.current) return;
+    const available = live.current.items.find((i) => i.id === id)?.available === false;
+    const apply = (m: MenuDoc): MenuDoc => ({ ...m, items: m.items.map((i) => (i.id === id ? { ...i, available } : i)) });
+    live.current = apply(live.current);
+    if (draft.current) draft.current = apply(draft.current);
+    setMenu(live.current); setErr(""); setMsg("");
+    const next = live.current, kept = draft.current;
+    queue.current = queue.current.then(() => send(next, kept));
+  };
+  const send = async (next: MenuDoc, kept: MenuDoc | null) => {
     try {
       const r: any = await api.publish("menu", next);
+      if (kept) {
+        try { await api.saveDraft("menu", kept); }
+        catch { setErr("Stok güncellendi ama Menü ekranındaki taslak geri yazılamadı. Bu ekrandan çıkmadan bir ürüne yeniden dokunun."); return; }
+      }
       setMsg(r?.queued ? "İnternet yok. Bağlantı gelince kaydedilecek." : "Kaydedildi, sitede güncellendi ✓");
     } catch (e) { setErr(errorText(e)); }
   };
@@ -38,7 +54,7 @@ export function StockPage() {
         {msg && <span className="text-green-700 dark:text-green-300">{msg}</span>}{err && <span className="text-red-600">{err}</span>}
       </div>
       {cats.map((c) => {
-        const items = menu!.items.filter((i) => i.category === c.id && (!q || i.name.toLowerCase().includes(q.toLowerCase())));
+        const items = menu!.items.filter((i) => i.category === c.id && (!q || i.name.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr"))));
         if (!items.length) return null;
         return (
           <section key={c.id}>
@@ -46,9 +62,9 @@ export function StockPage() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {items.map((i) => (
                 <button key={i.id} onClick={() => toggle(i.id)}
-                  className={`flex min-h-[72px] items-center justify-between rounded-2xl px-5 py-4 text-left text-xl font-semibold transition ${i.available ? "bg-green-600 text-white" : "bg-red-700 text-white"}`}>
+                  className={`flex min-h-[72px] items-center justify-between rounded-2xl px-5 py-4 text-left text-xl font-semibold transition ${i.available !== false ? "bg-green-600 text-white" : "bg-red-700 text-white"}`}>
                   <span>{i.name}</span>
-                  <span className="rounded-full bg-white/25 px-4 py-1 text-base">{i.available ? "VAR" : "TÜKENDİ"}</span>
+                  <span className="rounded-full bg-white/25 px-4 py-1 text-base">{i.available !== false ? "VAR" : "TÜKENDİ"}</span>
                 </button>
               ))}
             </div>
