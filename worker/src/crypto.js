@@ -85,6 +85,13 @@ function constantTimeEqualBytes(a, b) {
   return difference === 0;
 }
 
+// Masa çağrısı için günün 5 haneli kodu: işletme günü + gizli anahtardan türetilir.
+export async function presenceCode(secret, opsDay) {
+  if (!secret) throw new Error("missing_secret");
+  const signature = await crypto.subtle.sign("HMAC", await getHmacKey(secret), encoder.encode(`presence|${opsDay}`));
+  return String(new DataView(signature).getUint32(0) % 100000).padStart(5, "0");
+}
+
 export async function verifyPin(pin, storedHash) {
   if (typeof pin !== "string" || typeof storedHash !== "string") return false;
   const parts = storedHash.split("$");

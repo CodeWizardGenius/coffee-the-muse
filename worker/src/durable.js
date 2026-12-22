@@ -2,7 +2,7 @@
    Coffee The Muse — Durable Objects
    Kart, token, personel kilidi, masa sayacı ve yedek kod indeksi
    ========================================================= */
-import { verifyToken, verifyPin, dayKey, opsDayKey, addDays } from "./crypto.js";
+import { verifyToken, verifyPin, dayKey, opsDayKey, addDays, presenceCode } from "./crypto.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -464,8 +464,13 @@ const GLOBAL_REQUESTS_PER_MINUTE = 40;
 const REQUEST_RETENTION_DAYS = 120;
 const OPEN_REQUEST_EXPIRE_MS = 4 * 3600 * 1000;
 
+const PRESENCE_FAIL_WINDOW_MS = 15 * 60 * 1000;
+const PRESENCE_FAILS_PER_CLIENT = 10;
+const PRESENCE_FAILS_GLOBAL = 60;
+
 export const OPS_DEFAULT_SETTINGS = Object.freeze({
   requestsEnabled: true,
+  presenceRequired: true,
   cooldownSeconds: 120,
   dailyLimit: 20,
   resetHour: 4,
@@ -481,6 +486,7 @@ const clampInt = (value, min, max, fallback) => {
 export function sanitizeSettings(input = {}, base = OPS_DEFAULT_SETTINGS) {
   return {
     requestsEnabled: typeof input.requestsEnabled === "boolean" ? input.requestsEnabled : base.requestsEnabled,
+    presenceRequired: typeof input.presenceRequired === "boolean" ? input.presenceRequired : base.presenceRequired,
     cooldownSeconds: clampInt(input.cooldownSeconds, 30, 1800, base.cooldownSeconds),
     dailyLimit: clampInt(input.dailyLimit, 1, 200, base.dailyLimit),
     resetHour: clampInt(input.resetHour, 0, 23, base.resetHour),
@@ -514,6 +520,8 @@ export class OpsDO {
     `);
     this.sql.exec("CREATE INDEX IF NOT EXISTS requests_masa_type ON requests (masa, type, created_at)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS requests_status ON requests (status, created_at)");
+    // Hatalı kod denemeleri yalnızca bellekte tutulur; IP adresi diske yazılmaz.
+    this.presenceFails = [];
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS availability (
         item_id TEXT PRIMARY KEY,
@@ -591,6 +599,8 @@ export class OpsDO {
     switch (route) {
       case "POST /request":
         return this.createRequest(body);
+      case "POST /presence/code":
+        return this.checkPresenceCode(body);
       case "GET /requests":
         return this.listRequests();
       case "POST /requests/close":
@@ -627,6 +637,7 @@ export class OpsDO {
 
     const settings = this.settings();
     if (!settings.requestsEnabled) return fail("disabled", 403);
+    if (settings.presenceRequired && body.present !== true) return fail("presence_required", 403);
 
     const now = Date.now();
     const day = this.today(new Date(now));
@@ -675,7 +686,24 @@ export class OpsDO {
     return json({ ok: true, id, retryAfter: settings.cooldownSeconds });
   }
 
-  listRequests() {
+  /* Kafede olduğunu günün koduyla kanıtlama (konum izni vermeyenler için) */
+  async checkPresenceCode(body) {
+    const now = Date.now();
+    const client = String(body.client || "");
+    this.presenceFails = this.presenceFails.filter((entry) => entry.at > now - PRESENCE_FAIL_WINDOW_MS);
+    const own = this.presenceFails.filter((entry) => entry.client === client);
+    if (own.length >= PRESENCE_FAILS_PER_CLIENT || this.presenceFails.length >= PRESENCE_FAILS_GLOBAL) {
+      const oldest = (own.length >= PRESENCE_FAILS_PER_CLIENT ? own : this.presenceFails)[0].at;
+      return fail("locked", 429, { retryAfter: Math.max(1, Math.ceil((oldest + PRESENCE_FAIL_WINDOW_MS - now) / 1000)) });
+    }
+    if (String(body.code || "") !== (await presenceCode(this.env.STAMP_SECRET, this.opsDay()))) {
+      this.presenceFails.push({ client, at: now });
+      return fail("invalid_code", 403);
+    }
+    return json({ ok: true });
+  }
+
+  async listRequests() {
     const now = Date.now();
     const today = this.today(new Date(now));
     const weekStart = addDays(today, -6);
@@ -703,7 +731,9 @@ export class OpsDO {
       return result;
     };
 
-    return json({ ok: true, now, today, open, counts: { today: counts(today), week: counts(weekStart) } });
+    const settings = this.settings();
+    const code = settings.presenceRequired ? await presenceCode(this.env.STAMP_SECRET, this.opsDay()) : "";
+    return json({ ok: true, now, today, open, presenceCode: code, counts: { today: counts(today), week: counts(weekStart) } });
   }
 
   closeRequest(body) {
@@ -769,7 +799,8 @@ export class OpsDO {
       override: active,
       closedToday: active ? Boolean(stored.closed) : null,
       message: active ? String(stored.message || "") : "",
-      requestsEnabled: settings.requestsEnabled
+      requestsEnabled: settings.requestsEnabled,
+      presenceRequired: settings.presenceRequired
     };
   }
 

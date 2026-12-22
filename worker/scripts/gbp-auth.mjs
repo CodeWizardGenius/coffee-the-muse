@@ -14,6 +14,8 @@
  *   node scripts/gbp-auth.mjs
  * Birden fazla konum varsa listeden seçip yeniden çalıştırın:
  *   node scripts/gbp-auth.mjs --location accounts/123/locations/456
+ * OAuth istemcisi, API erişimi onaylı projeden farklıysa (wrangler.toml → GBP_QUOTA_PROJECT):
+ *   $env:GBP_QUOTA_PROJECT = "onayli-proje-kimligi"
  * Secret'ları kaydetmeden yalnızca denemek için: --dry-run
  */
 import http from "node:http";
@@ -29,6 +31,7 @@ const locationArg = args.includes("--location") ? args[args.indexOf("--location"
 
 const clientId = String(process.env.GBP_CLIENT_ID || "").trim();
 const clientSecret = String(process.env.GBP_CLIENT_SECRET || "").trim();
+const quotaProject = String(process.env.GBP_QUOTA_PROJECT || "").trim();
 if (!clientId || !clientSecret) {
   console.error("GBP_CLIENT_ID ve GBP_CLIENT_SECRET ortam değişkenlerini tanımlayın (bkz. worker/README.md).");
   process.exit(1);
@@ -62,7 +65,9 @@ const waitForCode = () =>
   });
 
 const getJson = async (url, token) => {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}`, ...(quotaProject ? { "x-goog-user-project": quotaProject } : {}) }
+  });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = body?.error?.message || response.statusText;
@@ -149,12 +154,12 @@ if (!/^accounts\/\d+\/locations\/\d+$/.test(location)) {
 }
 
 try {
-  const { reviews = [], totalReviewCount } = await getJson(
-    `https://mybusiness.googleapis.com/v4/${location}/reviews?pageSize=50`,
+  const { reviews = [], totalSize } = await getJson(
+    `https://businessprofilereviews.googleapis.com/v1alpha/${location.slice(location.indexOf("locations/"))}/reviews?pageSize=50`,
     tokens.access_token
   );
   const replied = reviews.filter((review) => review.reviewReply?.comment).length;
-  console.log(`✓ Yorumlar okunabiliyor: ${totalReviewCount ?? reviews.length} yorum, ${replied} tanesinde işletme cevabı var.`);
+  console.log(`✓ Yorumlar okunabiliyor: ${totalSize ?? reviews.length} yorum, ${replied} tanesinde işletme cevabı var.`);
 } catch (error) {
   console.error("Yorumlar okunamadı:", error.message);
   process.exit(1);

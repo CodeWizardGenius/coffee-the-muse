@@ -18,7 +18,8 @@
   <meta property="og:image" content="https://codewizardgenius.github.io/coffee-the-muse/assets/img/og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-96.png" sizes="96x96" type="image/png">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -36,13 +37,10 @@
   <a class="skip-link" href="#icerik">İçeriğe geç <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
 
   <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true" focusable="false">
-    <symbol id="muse-mark" viewBox="0 0 80 80" fill="none">
-      <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".28"/>
-      <circle cx="40" cy="40" r="33.5" stroke="#C08552" stroke-opacity=".7" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 5.5"/>
-      <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
-      <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
-      <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
-      <path d="M31.5 32c-3.2-3.8 3.2-5.6 0-9.5M40 32c-3.2-3.8 3.2-5.6 0-9.5M48.5 32c-3.2-3.8 3.2-5.6 0-9.5" stroke="#C08552" stroke-width="1.35" stroke-linecap="round"/>
+    <symbol id="muse-mark" viewBox="76 76 370 370" fill="none">
+      <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round"/>
+      <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="currentColor" stroke="currentColor" stroke-width="22" stroke-linejoin="round"/>
+      <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B"/>
     </symbol>
   </svg>
 
@@ -122,6 +120,13 @@
             </button>
           </div>
           <p class="masa-call__status" data-call-status role="status" aria-live="polite"></p>
+          <form class="masa-call__code" data-call-code hidden>
+            <label for="masa-code-menu">Bugünün kodu</label>
+            <div class="masa-call__code-row">
+              <input id="masa-code-menu" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" required>
+              <button type="submit">Onayla</button>
+            </div>
+          </form>
         </section>
 
         <p class="masa-order-note"><span aria-hidden="true">✦</span> <span data-order-note>Siparişinizi masada sözlü olarak verebilirsiniz. Güncel fiyatlar için personelimize danışın. Garson çağırma veya masadan ödeme yoktur.</span></p>
@@ -246,6 +251,13 @@
             </button>
           </div>
           <p class="masa-call__status" data-call-status role="status" aria-live="polite"></p>
+          <form class="masa-call__code" data-call-code hidden>
+            <label for="masa-code-yorum">Bugünün kodu</label>
+            <div class="masa-call__code-row">
+              <input id="masa-code-yorum" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" required>
+              <button type="submit">Onayla</button>
+            </div>
+          </form>
         </section>
 
         <div class="review-note">

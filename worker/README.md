@@ -37,6 +37,8 @@ Kodda geçen tüm `env.*` adları:
 - `STAMP_COOLDOWN_SECONDS`
 - `SESSION_TTL_SECONDS`
 - `TIME_ZONE`
+- `CAFE_LOCATION` (`enlem,boylam`) ve `CAFE_RADIUS_METERS` (masa çağrısı konum kontrolü)
+- `GBP_QUOTA_PROJECT` (isteğe bağlı; Business Profile API kotası kullanılacak Google Cloud projesi)
 
 **Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`.
 
@@ -349,12 +351,18 @@ Gün anahtarı Worker tarafından `TIME_ZONE` ile hesaplanır; istemciden tarih 
 
 Personel paneli (`panel.html`) bu uçla "Etkileşimler" tablosunu doldurur.
 
+### `POST /table/verify`
+
+Müşterinin kafede olduğunu doğrular. Gövde ya konum (`{ "masa": 5, "lat": 41.17, "lng": 27.49, "accuracy": 20 }`) ya da panelde görünen günün kodudur (`{ "masa": 5, "code": "01234" }`). Yanıt: bu masa için 1 saat geçerli `pass`. Konum saklanmaz. Tarayıcı konumu taklit edilebilir; bu kontrol kötüye kullanımı zorlaştırır, kesin kanıt değildir.
+
+Hatalar: `403 too_far` / `low_accuracy` / `invalid_code`, `429 locked` (15 dakikada istemci başına 10, toplam 60 hatalı kod).
+
 ### `POST /table/request`
 
 Müşteriye açık. Masa menüsünden (`?masa=N`) garson veya hesap çağrısı oluşturur. Kişisel veri tutmaz; yalnızca masa numarası (1–99), talep tipi (`waiter` | `bill`) ve zaman damgası saklanır.
 
 ```json
-{ "masa": 5, "type": "waiter" }
+{ "masa": 5, "type": "waiter", "pass": "<table/verify yanıtı>" }
 ```
 
 Yanıt: `{ "ok": true, "id": "<uuid>", "retryAfter": 120 }`
@@ -363,6 +371,7 @@ Hatalar:
 
 - `400 invalid_masa` / `invalid_type` / `invalid_body`
 - `403 disabled` (panelden kapatılmışsa)
+- `403 presence_required` (`presenceRequired` ayarı açıkken geçerli `pass` yoksa)
 - `429 cooldown` + `retryAfter` (aynı masa + tür için varsayılan 120 sn)
 - `429 daily_limit` (masa başına günde varsayılan 20)
 - `429 busy` (dakika başına genel üst sınır)
@@ -400,7 +409,7 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 
 ### `GET /panel/settings` ve `POST /panel/settings`
 
-`Authorization: Bearer <session>` gerekir (yoksa `401`). Panel operasyon ayarları: `requestsEnabled`, `cooldownSeconds` (30–1800), `dailyLimit` (1–200), `resetHour` (0–23), `soldoutMode` (`show` | `hide`).
+`Authorization: Bearer <session>` gerekir (yoksa `401`). Panel operasyon ayarları: `requestsEnabled`, `presenceRequired`, `cooldownSeconds` (30–1800), `dailyLimit` (1–200), `resetHour` (0–23), `soldoutMode` (`show` | `hide`).
 
 ### `GET /daily` ve `GET / POST /panel/daily`
 
@@ -415,12 +424,12 @@ Müşteriye açık (`cache-control: no-store`). Panelden yalnızca bugün için 
 
 Müşteriye açık. Google Places API (New) üzerinden işletmenin puanını, yorum sayısını ve en yeni 5 yorumu döner; yanıt 1 saat kenar önbellekte tutulur. `GOOGLE_PLACES_API_KEY` secret'ı yoksa `503 reviews_not_configured`, Google hata verirse `502 reviews_unavailable` döner; site bu durumda `data/site.json` içindeki el ile girilmiş `rating`/`reviewCount` değerlerini kullanır. Anahtar yalnızca Worker'da durur, tarayıcıya gönderilmez. Kurulum: Google Cloud Console'da **Places API (New)** etkinleştirilir, faturalandırma açılır, API anahtarı yalnızca Places API'ye kısıtlanır ve `wrangler secret put GOOGLE_PLACES_API_KEY` ile tanımlanıp `wrangler deploy` yapılır. `PLACE_ID` değişkeni verilirse varsayılan `ChIJe3Ecpj6TtBQRd9V6GrX38vc` yerine o kullanılır.
 
-**İşletme cevapları (Google Business Profile API).** Places API işletmenin yorumlara verdiği cevapları döndürmez. `GBP_*` secret'ları tanımlıysa Worker yorum listesini Business Profile API'den (`accounts/…/locations/…/reviews`) alır; her yoruma Google'da onaylanmış işletme cevabını `reply` olarak ekler (en yeni 5 yorum). Puan ve yorum sayısı yine Places API'den gelir; Places yoksa Business Profile değerleri kullanılır. Business Profile isteği başarısız olursa yanıt sessizce Places listesine (cevapsız) düşer. `source` alanı hangi kaynağın kullanıldığını gösterir (`business` / `places`).
+**İşletme cevapları (Google Business Profile API).** Places API işletmenin yorumlara verdiği cevapları döndürmez. `GBP_*` secret'ları tanımlıysa Worker yorum listesini Business Profile Reviews API'den (v1alpha, `locations/…/reviews`) alır; her yoruma Google'da onaylanmış işletme cevabını `reply` olarak ekler (en yeni 5 yorum). Puan ve yorum sayısı yine Places API'den gelir; Places yoksa Business Profile değerleri kullanılır. Business Profile isteği başarısız olursa yanıt sessizce Places listesine (cevapsız) düşer. `source` alanı hangi kaynağın kullanıldığını gösterir (`business` / `places`).
 
 Kurulum (bir kez):
 
 1. Places API'nin bulunduğu Google Cloud projesi için **Business Profile API erişimi** isteyin (Google Business Profile API "access request" formu). Onay gelene kadar API kotası 0'dır ve istekler başarısız olur.
-2. Onaydan sonra projede **My Business Account Management API**, **My Business Business Information API** ve **Google My Business API** etkinleştirin.
+2. Onaydan sonra projede **My Business Account Management API**, **My Business Business Information API** ve **Business Profile Reviews API** etkinleştirin. Google menü senkronu için ayrıca **Google My Business API** (v4) gerekir. OAuth istemcisi başka bir projedeyse onaylı projenin kimliğini `GBP_QUOTA_PROJECT` değişkenine yazın ve işletme hesabına o projede "Service Usage Consumer" (ya da Admin) rolü verin.
 3. **OAuth izin ekranı**: kullanıcı türü "External", kendi Google hesabınızı ekleyin, yayın durumunu **"In production"** yapın. "Testing" durumunda kalırsa yenileme anahtarı 7 gün sonra geçersiz olur ve cevaplar sitede kaybolur.
 4. **Kimlik bilgileri → OAuth istemci kimliği → "Desktop app"** oluşturun.
 5. `worker/` klasöründe (PowerShell):

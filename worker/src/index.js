@@ -6,6 +6,7 @@ import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 import { AdminDO, handleAdmin } from "./admin.js";
 import { checkNewReviews } from "./notify.js";
+import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation } from "./gbp.js";
 
 export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO };
 
@@ -23,17 +24,6 @@ const DEFAULT_PLACE_ID = "ChIJe3Ecpj6TtBQRd9V6GrX38vc";
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,120}$/;
 const REVIEWS_CACHE_TTL = 3600;
 const GBP_LOCATION_PATTERN = /^accounts\/\d{1,30}\/locations\/\d{1,30}$/;
-const GBP_STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
-
-/* Google, bazı yorumları "(Translated by Google) … (Original) …" biçiminde
-   döndürür; yalnızca yazarın kendi metnini göster. */
-const cleanGbpText = (value) => {
-  let text = String(value || "");
-  const original = text.indexOf("(Original)");
-  if (original !== -1) text = text.slice(original + "(Original)".length);
-  else text = text.replace(/^\(Translated by Google\)\s*/, "");
-  return text.trim();
-};
 
 const relativeTr = (iso) => {
   const time = Date.parse(iso);
@@ -79,12 +69,15 @@ async function fetchBusinessReviews(env) {
     const { access_token: accessToken } = await tokenResponse.json();
     if (!accessToken) return null;
 
-    const upstream = await fetch(
-      `https://mybusiness.googleapis.com/v4/${location}/reviews?pageSize=50&orderBy=updateTime%20desc`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
+    const base = `${REVIEWS_API}/${reviewLocation(location)}`;
+    const request = { headers: gbpHeaders(env, accessToken) };
+    const [upstream, summaryResponse] = await Promise.all([
+      fetch(`${base}/reviews?pageSize=50&orderBy=updateTime%20desc`, request),
+      fetch(`${base}/reviewSummary`, request)
+    ]);
     if (!upstream.ok) return null;
     const data = await upstream.json();
+    const summary = summaryResponse.ok ? await summaryResponse.json() : {};
 
     const reviews = (Array.isArray(data.reviews) ? data.reviews : [])
       .map((review) => {
@@ -95,9 +88,9 @@ async function fetchBusinessReviews(env) {
           ? { text: replyText, time: String(review.reviewReply.updateTime || ""), relative: relativeTr(review.reviewReply.updateTime) }
           : null;
         return {
-          author: String(review.reviewer?.isAnonymous ? "Google kullanıcısı" : review.reviewer?.displayName || "Google kullanıcısı").slice(0, 80),
+          author: String(review.reviewer?.displayName || "Google kullanıcısı").slice(0, 80),
           text,
-          rating: GBP_STARS[review.starRating] || 0,
+          rating: Number(review.starRating) || 0,
           time: String(review.createTime || ""),
           relative: relativeTr(review.createTime).slice(0, 40),
           uri: "",
@@ -108,8 +101,8 @@ async function fetchBusinessReviews(env) {
       .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
       .slice(0, 5);
 
-    const rating = Number(data.averageRating);
-    const count = Number(data.totalReviewCount);
+    const rating = Number(summary.averageRating);
+    const count = Number(data.totalSize);
     return {
       reviews,
       rating: Number.isFinite(rating) && rating > 0 ? rating : null,
@@ -119,6 +112,37 @@ async function fetchBusinessReviews(env) {
     return null;
   }
 }
+
+/* Masa çağrısı: müşterinin kafede olduğunun doğrulanması */
+const PRESENCE_TTL_SECONDS = 3600;
+const MAX_LOCATION_ACCURACY_M = 150;
+const MAX_ACCURACY_ALLOWANCE_M = 60;
+
+const distanceMeters = (lat1, lng1, lat2, lng2) => {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+  return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
+// null: kafede; aksi hâlde hata kodu. Konum yalnızca bu hesapta kullanılır, saklanmaz.
+const checkLocation = (env, body) => {
+  const cafe = String(env.CAFE_LOCATION || "").split(",").map(Number);
+  const { lat, lng, accuracy } = body;
+  if (cafe.length !== 2 || !cafe.every(Number.isFinite)) return "location_unavailable";
+  if (![lat, lng, accuracy].every((value) => typeof value === "number" && Number.isFinite(value))) return "invalid_location";
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || accuracy < 0) return "invalid_location";
+  if (accuracy > MAX_LOCATION_ACCURACY_M) return "low_accuracy";
+  const radius = Math.min(Math.max(Number(env.CAFE_RADIUS_METERS) || 100, 20), 1000);
+  const distance = distanceMeters(lat, lng, cafe[0], cafe[1]);
+  return distance <= radius + Math.min(accuracy, MAX_ACCURACY_ALLOWANCE_M) ? null : "too_far";
+};
+
+const hasPresence = async (env, pass, masa) => {
+  const payload = await verifyToken(env.SESSION_SECRET, pass);
+  return Boolean(payload && payload.v === 1 && payload.scope === "presence" && payload.masa === masa && Number(payload.exp) * 1000 > Date.now());
+};
 
 const parseOrigins = (env) =>
   String(env.ALLOWED_ORIGINS || env.SITE_ORIGIN || "")
@@ -245,6 +269,7 @@ export default {
             "/card/recover",
             "/scan",
             "/event",
+            "/table/verify",
             "/table/request",
             "/menu/availability",
             "/status",
@@ -529,6 +554,28 @@ export default {
       }
 
       /* ---------------- İşletme operasyonu: müşteriye açık ---------------- */
+      if (request.method === "POST" && url.pathname === "/table/verify") {
+        const body = await readBodyOr400(request);
+        if (!body) return fail("invalid_body", 400, headers);
+        const masa = Number(body.masa);
+        if (!Number.isInteger(masa) || masa < 1 || masa > 99) return fail("invalid_masa", 400, headers);
+
+        if (body.code !== undefined) {
+          const { data, status } = await callOps(env, "/presence/code", {
+            code: String(body.code).slice(0, 12),
+            client: request.headers.get("CF-Connecting-IP") || ""
+          });
+          if (status !== 200) return opsError(data, status, headers);
+        } else {
+          const error = checkLocation(env, body);
+          if (error) return fail(error, error === "invalid_location" ? 400 : 403, headers);
+        }
+
+        const exp = Math.floor(Date.now() / 1000) + PRESENCE_TTL_SECONDS;
+        const pass = await signToken(env.SESSION_SECRET, { v: 1, scope: "presence", masa, exp });
+        return respond({ ok: true, pass, expiresAt: exp * 1000 }, 200, headers);
+      }
+
       if (request.method === "POST" && url.pathname === "/table/request") {
         const body = await readBodyOr400(request);
         if (!body) return fail("invalid_body", 400, headers);
@@ -538,7 +585,7 @@ export default {
         if (!Number.isInteger(masa) || masa < 1 || masa > 99) return fail("invalid_masa", 400, headers);
         if (type !== "waiter" && type !== "bill") return fail("invalid_type", 400, headers);
 
-        const { data, status } = await callOps(env, "/request", { masa, type });
+        const { data, status } = await callOps(env, "/request", { masa, type, present: await hasPresence(env, body.pass, masa) });
         if (status !== 200) return opsError(data, status, headers);
         return respond({ ok: true, id: data.id, retryAfter: data.retryAfter }, 200, headers);
       }
@@ -587,11 +634,17 @@ export default {
           : DEFAULT_PLACE_ID;
 
         const cache = typeof caches !== "undefined" ? caches.default : null;
-        const cacheKey = new Request(`https://reviews-cache.invalid/v2/${placeId}`);
+        const cacheKey = new Request(`https://reviews-cache.invalid/v4/${placeId}`);
         if (cache) {
           try {
             const hit = await cache.match(cacheKey);
-            if (hit) return hit;
+            if (hit) {
+              // CORS başlıkları önbellekten değil, bu isteğin kaynağından gelir.
+              return new Response(hit.body, {
+                status: 200,
+                headers: { ...JSON_HEADERS, ...headers, "cache-control": `public, max-age=${REVIEWS_CACHE_TTL}` }
+              });
+            }
           } catch {
             /* önbellek yoksa doğrudan devam et */
           }

@@ -18,6 +18,11 @@ TOKEN_TTL_SECONDS = "45"
 STAMP_COOLDOWN_SECONDS = "600"
 SESSION_TTL_SECONDS = "28800"
 TIME_ZONE = "Europe/Istanbul"
+# Business Profile API erişimi onaylı Google Cloud projesi (kotası kullanılır)
+GBP_QUOTA_PROJECT = "cafe-mapping-app"
+# Masa çağrısı: kafenin konumu (data/site.json → coordinates) ve kabul edilen uzaklık (metre)
+CAFE_LOCATION = "41.171321,27.4963077"
+CAFE_RADIUS_METERS = "100"
 
 [[durable_objects.bindings]]
 name = "CARDS"

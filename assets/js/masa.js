@@ -876,20 +876,119 @@
     callTimers[type] = window.setInterval(update, 1000);
   };
 
-  const sendCall = async (type) => {
+  /* Kafede olma doğrulaması: önce konum, olmazsa personelin söylediği günün kodu.
+     Kararı Worker verir; başarılı olursa bu masa için 1 saatlik geçiş anahtarı döner. */
+  const passKey = `muse.presence.${masa}`;
+  let presenceRequired = true;
+  let pendingCall = "";
+
+  const readPass = () => {
+    try {
+      const saved = JSON.parse(safeStorage.get(passKey) || "null");
+      return saved && Number(saved.expiresAt) > Date.now() + 5000 ? String(saved.pass) : "";
+    } catch {
+      return "";
+    }
+  };
+
+  const verifyPresence = async (proof) => {
+    const result = await api("/table/verify", { method: "POST", body: JSON.stringify({ masa, ...proof }) });
+    if (!result.ok) return result.data?.error || "verify_failed";
+    safeStorage.set(passKey, JSON.stringify({ pass: result.data.pass, expiresAt: result.data.expiresAt }));
+    return "";
+  };
+
+  const getPosition = () =>
+    new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+      );
+    });
+
+  const showCodeForm = (visible) => {
+    $$("[data-call-code]").forEach((form) => {
+      form.hidden = !visible;
+      if (!visible) form.reset();
+    });
+  };
+
+  const verifyByLocation = async () => {
+    setCallStatus("Kafede olduğunuz doğrulanıyor. Telefonunuz konum izni isteyebilir; konumunuz kaydedilmez.");
+    const position = await getPosition();
+    const error = position ? await verifyPresence(position) : "no_location";
+    if (!error) return true;
+    setCallStatus(
+      error === "too_far"
+        ? "Kafede görünmüyorsunuz. Kafedeyseniz personelden bugünün kodunu isteyip girin."
+        : "Konumunuz doğrulanamadı. Personelden bugünün kodunu isteyip girin.",
+      true
+    );
+    showCodeForm(true);
+    return false;
+  };
+
+  const submitCode = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $("button", form);
+    const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+    if (code.length !== 5) {
+      setCallStatus("Kod 5 haneli olmalı.", true);
+      return;
+    }
+    button.disabled = true;
+    try {
+      const error = await verifyPresence({ code });
+      if (error) {
+        setCallStatus(
+          error === "locked"
+            ? "Çok fazla hatalı deneme yapıldı. Lütfen personele sözlü seslenin."
+            : error === "invalid_code"
+              ? "Kod hatalı. Personelden bugünün kodunu isteyin."
+              : "Kod doğrulanamadı. Tekrar deneyin veya personele sözlü seslenin.",
+          true
+        );
+        return;
+      }
+      showCodeForm(false);
+      if (pendingCall) await sendCall(pendingCall);
+    } catch {
+      setCallStatus("Bağlantı kurulamadı. Tekrar deneyin veya personele sözlü seslenin.", true);
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  const sendCall = async (type, retried = false) => {
     if (!masa || !worker) return;
+    pendingCall = type;
     $$(`[data-call-type="${type}"]`).forEach((button) => {
       button.disabled = true;
     });
-    setCallStatus("Gönderiliyor…");
 
     try {
+      if (presenceRequired && !readPass() && !(await verifyByLocation())) {
+        lockCallButton(type, 0);
+        return;
+      }
+      setCallStatus("Gönderiliyor…");
       const result = await api("/table/request", {
         method: "POST",
-        body: JSON.stringify({ masa, type })
+        body: JSON.stringify({ masa, type, pass: readPass() || undefined })
       });
 
+      if (result.data?.error === "presence_required" && !retried) {
+        presenceRequired = true;
+        safeStorage.remove(passKey);
+        await sendCall(type, true);
+        return;
+      }
+
       if (result.ok) {
+        showCodeForm(false);
         const until = Date.now() + Math.max(30, Number(result.data?.retryAfter) || 120) * 1000;
         safeStorage.set(callKey(type), String(until));
         lockCallButton(type, until);
@@ -934,6 +1033,7 @@
     }
     const status = window.MuseSite.getOverride?.();
     if (!status || status.requestsEnabled !== true) return;
+    presenceRequired = status.presenceRequired !== false;
 
     $$("[data-masa-call]").forEach((node) => {
       node.hidden = false;
@@ -952,6 +1052,7 @@
     $$("[data-call-type]").forEach((button) => {
       button.addEventListener("click", () => sendCall(button.dataset.callType));
     });
+    $$("[data-call-code]").forEach((form) => form.addEventListener("submit", submitCode));
   };
 
   /* -------------------------------------------------------

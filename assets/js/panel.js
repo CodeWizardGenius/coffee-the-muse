@@ -641,6 +641,8 @@
       ops.seen = new Set(open.map((call) => call.id));
       ops.open = open;
       renderCalls();
+      $("#calls-code-value").textContent = String(data.presenceCode || "");
+      $("#calls-code").hidden = !data.presenceCode;
 
       if (fresh.length) {
         const text = fresh
@@ -754,6 +756,7 @@
   const renderSettings = (settings) => {
     if (!settings) return;
     $("#set-requests").checked = Boolean(settings.requestsEnabled);
+    $("#set-presence").checked = settings.presenceRequired !== false;
     $("#set-cooldown").value = settings.cooldownSeconds;
     $("#set-limit").value = settings.dailyLimit;
     $("#set-reset").value = String(settings.resetHour);
@@ -776,6 +779,7 @@
     setMessage(out, "");
     const payload = {
       requestsEnabled: Boolean($("#set-requests")?.checked),
+      presenceRequired: Boolean($("#set-presence")?.checked),
       cooldownSeconds: Number($("#set-cooldown")?.value),
       dailyLimit: Number($("#set-limit")?.value),
       resetHour: Number($("#set-reset")?.value),

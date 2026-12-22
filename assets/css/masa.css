@@ -637,6 +637,57 @@
   color: #f2b8a6;
 }
 
+.masa-call__code {
+  margin-top: 0.8rem;
+}
+
+.masa-call__code[hidden] {
+  display: none;
+}
+
+.masa-call__code label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.masa-call__code-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.masa-call__code input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  color: var(--espresso);
+  background: var(--cream);
+  border: 1px solid var(--cream);
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+}
+
+.masa-call__code button {
+  min-height: 48px;
+  padding: 0 1.2rem;
+  color: var(--espresso);
+  background: var(--copper-light);
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.masa-call__code :is(input, button):focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
 @media (max-width: 360px) {
   .masa-call__actions {
     grid-template-columns: 1fr;
