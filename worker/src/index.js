@@ -610,7 +610,8 @@ export default {
             override: data.override,
             closedToday: data.closedToday,
             message: data.message,
-            requestsEnabled: data.requestsEnabled
+            requestsEnabled: data.requestsEnabled,
+            presenceRequired: data.presenceRequired
           },
           200,
           headers
