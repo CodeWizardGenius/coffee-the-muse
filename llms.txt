@@ -1,6 +1,6 @@
 # Coffee The Muse — Muratlı
 
-Coffee The Muse, Tekirdağ'ın Muratlı ilçesinde bulunan bir kahve dükkânıdır.
+Coffee The Muse, Tekirdağ'ın Muratlı ilçesinde bulunan bir kafe ve kahve dükkânıdır.
 Özenle seçilmiş çekirdekler, günlük demlemeler ve el yapımı tatlılar sunar.
 
 ## Temel bilgiler

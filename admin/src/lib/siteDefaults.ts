@@ -31,6 +31,6 @@ export const GALLERY: GalleryDoc = { items: [
 ] };
 
 export const SEO: SeoDoc = {
-  title: "Coffee The Muse Muratlı | Kahve & Tatlı",
-  description: "Coffee The Muse, Muratlı'nın ilham veren kahve durağı. Özenle seçilmiş çekirdekler, el yapımı tatlılar ve sakin bir mola. Muratlı / Tekirdağ."
+  title: "Coffee The Muse | Muratlı Kafe, Kahve ve Tatlı",
+  description: "Muratlı'da kafe arayanlar için Coffee The Muse: espresso, filtre kahve, soğuk kahveler ve el yapımı tatlılar. Erol Okyay Cd. No:50, her gün 10.00-00.00."
 };
