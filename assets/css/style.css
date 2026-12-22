@@ -4518,3 +4518,35 @@ body:has(.site-closed:not([hidden])) {
 .is-maintenance body {
   overflow: hidden;
 }
+
+/* Dar telefonlar: yazılar 11px kalır, üst çubuk sığsın diye aralıklar daralır */
+@media (max-width: 430px) {
+  .header__inner {
+    gap: 0.75rem;
+  }
+
+  .brand {
+    gap: 0.5rem;
+  }
+
+  .btn--header {
+    padding-inline: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .btn--header .arrow {
+    display: none;
+  }
+
+  .header__actions {
+    gap: 0.6rem;
+  }
+
+  .menu-toggle__label {
+    letter-spacing: 0.04em;
+  }
+
+  .menu-toggle__icon {
+    width: 20px;
+  }
+}
