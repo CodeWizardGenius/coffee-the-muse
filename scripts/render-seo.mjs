@@ -100,7 +100,7 @@ const schema = {
   description: site.description,
   url: siteUrl,
   image: `${siteUrl}assets/img/og-image.jpg`,
-  logo: `${siteUrl}assets/logo-mark.svg`,
+  logo: `${siteUrl}assets/icons/icon-512.png`,
   servesCuisine: ["Kahve", "Tatlı"],
   address: {
     "@type": "PostalAddress",

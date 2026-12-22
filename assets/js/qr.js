@@ -32,12 +32,10 @@
     return url.href;
   };
 
-  const LOGO = `<svg class="qr-card__logo" viewBox="0 0 80 80" fill="none" aria-hidden="true" focusable="false">
-      <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-opacity=".28"/>
-      <circle cx="40" cy="40" r="33.5" stroke="#C08552" stroke-opacity=".8" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 5.5"/>
-      <path d="M23 39h26v8.2c0 7.35-5.96 13.3-13.3 13.3S23 54.55 23 47.2V39Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M49 41.6h2.4a5.6 5.6 0 0 1 0 11.2H49" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M24.5 65.5h31" stroke="currentColor" stroke-width="1.8"/>
+  const LOGO = `<svg class="qr-card__logo" viewBox="76 76 370 370" fill="none" aria-hidden="true" focusable="false">
+      <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round"/>
+      <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="currentColor" stroke="currentColor" stroke-width="22" stroke-linejoin="round"/>
+      <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B"/>
     </svg>`;
 
   const makeCard = (masa, base) => {

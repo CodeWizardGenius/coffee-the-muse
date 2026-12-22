@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v34";
+const VERSION = "muse-v35";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -47,7 +47,9 @@ const CORE_ASSETS = [
   "./assets/icons/icon-source.svg",
   "./assets/icons/maskable-source.svg",
   "./assets/icons/apple-touch-icon.png",
+  "./assets/favicon.svg",
   "./assets/icons/favicon-32.png",
+  "./assets/icons/favicon-96.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/maskable-512.png",
