@@ -61,8 +61,15 @@ export function GoogleMenuPage() {
     setBusy(true); setErr(""); setMsg("");
     try {
       const r = await api.saveGoogleMenu(draft.menus, draft.version, force);
-      setDraft({ menus: copy(r.menu.menus), saved: r.menu.menus, version: r.version });
-      setMsg(`Google'a kaydedildi: ${r.items} ürün${before !== r.items ? ` (önceden ${before})` : ""} ✓ Haritalar'da görünmesi biraz sürebilir.`);
+      if (r.unsaved?.length) {
+        // Düzenleme ekranda kalsın ki yeniden denenebilsin
+        setDraft({ ...draft, saved: r.menu.menus, version: r.version });
+        const names = r.unsaved.slice(0, 5).join(", ") + (r.unsaved.length > 5 ? ` ve ${r.unsaved.length - 5} ürün daha` : "");
+        setErr(`Google isteği aldı ama şu ürünler Google'da hâlâ farklı: ${names}. Birkaç dakika sonra Yenile'ye basıp kontrol edin.`);
+      } else {
+        setDraft({ menus: copy(r.menu.menus), saved: r.menu.menus, version: r.version });
+        setMsg(`Google'a kaydedildi${r.unsaved ? " ve Google'dan geri okunarak doğrulandı" : ""}: ${r.items} ürün${before !== r.items ? ` (önceden ${before})` : ""} ✓ Haritalar ve Arama'da ne zaman görüneceğine Google karar verir.`);
+      }
     } catch (e) {
       if (e instanceof ApiError && e.code === "google_menu_changed" && (await ask("Google'daki menü siz bu ekranı açtıktan sonra değişmiş.\n\nYine de kaydederseniz sizin düzenlediğiniz hali geçerli olur, oradaki yeni değişiklik silinir.", "Yine de kaydet"))) return save(true);
       setErr(errorText(e));
@@ -120,7 +127,7 @@ export function GoogleMenuPage() {
 
       {draft && (
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-espresso/10 bg-cream/95 p-3 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
-          <span className="mr-auto pl-1">{dirty ? <b className="text-amber-700 dark:text-amber-300">Kaydedilmemiş değişiklik var</b> : `${count(menus)} ürün`}</span>
+          <span className="mr-auto pl-1">{dirty ? <b className="text-amber-700 dark:text-amber-300">Google'da olmayan değişiklikler var</b> : `${count(menus)} ürün`}</span>
           {dirty && <button className="btn-ghost" disabled={busy} onClick={async () => { if (await ask("Yaptığınız değişiklikler silinsin mi?", "Sil")) setDraft({ ...draft, menus: copy(draft.saved) }); }}><Undo2 size={18} /> Vazgeç</button>}
           <button className="btn-ghost" disabled={busy} onClick={() => setSection({ m: 0, s: null })}><Plus size={18} /> Kategori</button>
           <button className="btn-ghost" disabled={busy || !targets.length} onClick={() => { const [m, s] = targets[0].value.split(":").map(Number); setItem({ m, s, i: null }); }}><Plus size={18} /> Ürün</button>
@@ -163,6 +170,9 @@ export function GoogleMenuPage() {
   );
 }
 
+const fold = (v: string) => v.trim().toLocaleLowerCase("tr");
+const SendHint = () => <p className="text-sm opacity-70">Google'a gitmesi için ardından üstteki <b>Google'a kaydet</b> düğmesine basın.</p>;
+
 function ItemModal({ value, target, targets, onClose, onSave }: { value: GItem | null; target: string; targets: { value: string; label: string }[]; onClose: () => void; onSave: (target: string, v: GItem) => void }) {
   const old = value?.attributes?.price;
   const oldText = old ? String(priceValue(old)).replace(".", ",") : "";
@@ -193,7 +203,9 @@ function ItemModal({ value, target, targets, onClose, onSave }: { value: GItem |
           <Field label="Kategori"><select className="field" value={to} onChange={(e) => setTo(e.target.value)}>{targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
         </div>
         {!priceOk && <p className="font-semibold text-red-600 dark:text-red-400">Fiyatı yalnızca rakamla yazın. Örnek: 120 ya da 120,50</p>}
-        <button className="btn-primary" disabled={!name.trim() || !priceOk}>Tamam</button>
+        {!!description.trim() && fold(description) === fold(name) && <p className="text-amber-700 dark:text-amber-300">Açıklama ürün adıyla aynı. Google bunu Haritalar'da göstermeyebilir; içeriğini ya da özelliğini yazın.</p>}
+        <SendHint />
+        <button className="btn-primary" disabled={!name.trim() || !priceOk}>Listeye uygula</button>
       </form>
     </Modal>
   );
@@ -207,7 +219,8 @@ function SectionModal({ value, onClose, onSave }: { value: GSection | null; onCl
       <form onSubmit={(e) => { e.preventDefault(); onSave(name.trim(), description.trim()); }} className="space-y-4">
         <Field label="Kategori adı"><input className="field" autoFocus required maxLength={140} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Açıklama"><input className="field" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-        <button className="btn-primary" disabled={!name.trim()}>Tamam</button>
+        <SendHint />
+        <button className="btn-primary" disabled={!name.trim()}>Listeye uygula</button>
       </form>
     </Modal>
   );

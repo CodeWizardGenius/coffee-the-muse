@@ -139,7 +139,7 @@ export const api = {
   reply: (id: string, comment: string) => raw("PUT", "/admin/google/reviews/reply", { id, comment }),
   deleteReply: (id: string) => raw("DELETE", "/admin/google/reviews/reply", { id }),
   googleMenu: () => raw("GET", "/admin/google/menu") as Promise<GoogleMenuState>,
-  saveGoogleMenu: (menus: GMenu[], base: string, force = false) => raw("PUT", "/admin/google/menu", { menus, base, force }) as Promise<GoogleMenuState & { items: number }>,
+  saveGoogleMenu: (menus: GMenu[], base: string, force = false) => raw("PUT", "/admin/google/menu", { menus, base, force }) as Promise<GoogleMenuState & { items: number; unsaved?: string[] | null }>,
   syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
 
   /** Görsel yükleme: önce WebP'ye çevrilir ve küçültülür. */

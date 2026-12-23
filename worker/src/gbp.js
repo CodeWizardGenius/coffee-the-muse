@@ -151,12 +151,34 @@ export function cleanMenus(menus) {
   }).filter((m) => m.sections.length);
 }
 
+/* Müşterinin gördüğü bilgiler (kategori, ad, açıklama, fiyat). Google'ın kendi eklediği alanlar farka sayılmaz. */
+const visibleItems = (menus) => (menus || []).flatMap((m) => (m.sections || []).flatMap((s) => (s.items || []).map((i) => {
+  const text = (x) => [x.labels?.[0]?.displayName, x.labels?.[0]?.description].map((v) => String(v || "").trim());
+  const p = i.attributes?.price;
+  return { name: text(i)[0], key: JSON.stringify([text(s)[0], ...text(i), p ? [p.currencyCode, Number(p.units || 0), p.nanos || 0] : null]) };
+})));
+/* Gönderilenle Google'da duran arasında farklı kalan ürünlerin adları */
+export function menuDiff(sent, stored) {
+  const extra = (a, b) => { const left = visibleItems(b).map((i) => i.key);
+    return visibleItems(a).filter((i) => { const at = left.indexOf(i.key); if (at >= 0) left.splice(at, 1); return at < 0; }).map((i) => i.name); };
+  return [...new Set([...extra(sent, stored), ...extra(stored, sent)])];
+}
+
 /* base: ekranın açıldığı andaki sürüm. Google'daki menü o zamandan beri değiştiyse üzerine yazılmaz (force hariç). */
 export async function saveMenu(env, { menus, base, force }) {
   const clean = cleanMenus(menus);
   if (!force && (await getMenu(env)).version !== base) throw new GbpError("google_menu_changed", 409);
   const saved = await writeMenu(env, clean);
-  return { ...(await withVersion(saved.menus ?? clean)), items: countItems(clean) };
+  // Yazma yanıtı kanıt sayılmaz: menü Google'dan yeniden okunur. Hemen yansımadıysa bir kez daha bakılır.
+  let stored = null, unsaved = null;
+  for (const wait of [0, 2000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try { stored = (await readMenu(env)).menus || []; } catch { continue; }
+    unsaved = menuDiff(clean, stored);
+    if (!unsaved.length) break;
+  }
+  // unsaved: null = geri okunamadı, [] = doğrulandı, [adlar] = Google'da farklı duran ürünler
+  return { ...(await withVersion(stored ?? saved.menus ?? clean)), items: countItems(clean), unsaved };
 }
 const countItems = (menus) => menus.reduce((n, m) => n + m.sections.reduce((k, s) => k + s.items.length, 0), 0);
 
