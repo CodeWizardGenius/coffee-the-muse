@@ -42,6 +42,7 @@ export function GoogleMenuPage() {
   }, []);
   useEffect(() => {
     kept = dirty ? draft : null;
+    (window as any).__museGoogleMenuKept = dirty; // sayfadan çıkılsa da otomatik güncelleme beklesin
     const h = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);

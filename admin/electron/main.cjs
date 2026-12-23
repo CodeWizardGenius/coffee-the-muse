@@ -3,6 +3,7 @@ const { app, BrowserWindow, Tray, Menu, protocol, shell, nativeImage, ipcMain, d
 const path = require("path");
 const os = require("os");
 const fs = require("fs");
+const updates = require("./updater.cjs");
 
 const SITE = process.env.MUSE_SITE_URL || "https://codewizardgenius.github.io/coffee-the-muse/";
 const DEV_URL = process.env.MUSE_DEV_URL; // geliştirmede vite adresi
@@ -28,7 +29,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim",
+    width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim", show: !updates.startHidden(),
     backgroundColor: "#1E1410", icon: ICON,
     ...(CUSTOM_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#1E1410", symbolColor: "#F3EBDD", height: BAR_HEIGHT } } : {}),
     webPreferences: { additionalArguments: CUSTOM_BAR ? ["--muse-title-bar"] : [], backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
@@ -38,6 +39,7 @@ function createWindow() {
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
   // Kaydedilmemiş değişiklik varken Çıkış sessizce iptal olmasın, sorulsun
   win.webContents.on("will-prevent-unload", (e) => {
+    if (updates.isInstalling()) { e.preventDefault(); return; } // güncelleme zaten sordu
     win.show();
     const leave = dialog.showMessageBoxSync(win, {
       type: "question", title: "The Muse Yönetim", message: "Kaydedilmemiş değişiklikler var. Yine de çıkılsın mı?",
@@ -67,6 +69,7 @@ function createTray() {
     { label: "Siteyi aç", click: () => shell.openExternal(SITE) },
     { label: "Uygulamayı aç", click: showWindow },
     { label: "Bakım modunu aç/kapat", click: () => { showWindow(); win.webContents.send("toggle-maintenance"); } },
+    { label: `Güncellemeleri denetle (sürüm ${app.getVersion()})`, click: updates.checkNow },
     { type: "separator" },
     { label: "Çıkış", click: () => { app.isQuitting = true; app.quit(); } }
   ]));
@@ -83,12 +86,7 @@ app.whenReady().then(() => {
   });
   createWindow();
   createTray();
-  if (app.isPackaged) {
-    try {
-      const { autoUpdater } = require("electron-updater");
-      autoUpdater.checkForUpdatesAndNotify().catch(() => {});
-    } catch { /* güncelleyici yapılandırılmamış */ }
-  }
+  updates.start(() => win);
 });
 
 app.on("window-all-closed", () => { if (process.platform !== "darwin" && app.isQuitting) app.quit(); });

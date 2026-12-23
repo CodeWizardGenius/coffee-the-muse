@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { TitleBar } from "./components/TitleBar";
 import { Dialogs } from "./lib/dialog";
+import { UpdateBar } from "./lib/update";
 import { Layout } from "./components/Layout";
 import { NotificationsProvider } from "./lib/notifications";
 import { Login } from "./pages/Login";
@@ -23,6 +24,7 @@ export function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       <TitleBar />
+      <UpdateBar />
       <div className="min-h-0 flex-1"><Screens /></div>
       <Dialogs />
     </div>

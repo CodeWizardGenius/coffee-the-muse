@@ -14,9 +14,8 @@ npm run electron:start     # derleyip masaüstü penceresinde açar
 
 ## Installer
 ```powershell
-npm run dist               # release\The Muse Yönetim Setup x.y.z.exe (NSIS, 64 bit)
+npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 bit)
 ```
-32 bit Windows 7 için: `npx electron-builder --win nsis --ia32`. `latest.yml` otomatik güncelleme için kullanılır.
 İkonlar `assets/icons/`ten üretilmiştir: `electron/icon.png` (pencere, tepsi), `build/icon.ico` (exe, kısayol, installer). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
 
 ## Bildirimler
@@ -30,7 +29,20 @@ Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada 
 5. İlk yönetici: `POST {WORKER}/admin/bootstrap` gövde `{ "token": "...", "email": "...", "password": "en az 10 karakter", "name": "..." }`.
 
 ## Otomatik güncelleme
-`package.json > build.publish` GitHub Releases'e bakar. `npm run dist` çıktısını (`.exe`, `.blockmap`, `latest.yml`) bir release'e yükleyin. İmzasız uygulamada Windows SmartScreen uyarı gösterebilir.
+Kurulu uygulama açılışta ve 2 saatte bir GitHub Releases'e bakar; oradaki sürüm numarası daha büyükse arka planda indirir, kurulum ekranı göstermeden kurar ve yeniden açılır (`electron/updater.cjs`). Kurulum şu anlarda yapılır:
+- üstteki "Yeni sürüm hazır" şeridinde **Şimdi güncelle**'ye basınca,
+- tepsi > Çıkış ile kapatınca (sonraki açılış yeni sürümdür),
+- bilgisayar 10 dakika boşta kalınca. Kaydedilmemiş iş, açık pencere ya da "Beni hatırla" seçilmemiş oturum varsa beklenir.
+
+Elle bakmak için: tepsi > Güncellemeleri denetle.
+
+### Yeni sürüm yayınlama
+```powershell
+npm version patch --no-git-tag-version   # 0.1.9 -> 0.1.10
+# değişiklikleri commit edip push'layın
+npm run release                          # derler ve GitHub Releases'e yükler (gh ile giriş yapılmış olmalı)
+```
+Sürüm numarası artmadan yayınlanan değişiklik bilgisayarlara ulaşmaz. Depo herkese açık olduğundan kurulum dosyası da herkese açıktır. Uygulama imzasızdır: ilk elle kurulumda SmartScreen uyarabilir. Güncellemede yalnızca dosyanın `latest.yml`'deki özeti (sha512) doğrulanır, yani güvenlik GitHub hesabının güvenliğine bağlıdır.
 
 ## Güvenlik notu
 Electron 22'nin Chromium'u eskidir ve yama almaz; Windows 7 desteği için kabul edilen bir ödünleşimdir. Uygulama yalnızca kendi Worker'ınıza bağlanır, dış sayfaları uygulama içinde açmaz (tarayıcıya yönlendirir), `contextIsolation` ve `sandbox` açıktır.

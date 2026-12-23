@@ -20,7 +20,7 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-cream p-6 text-espresso dark:bg-espresso dark:text-cream">
+      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-cream p-6 text-espresso dark:bg-espresso dark:text-cream">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-2xl">{title}</h2>
           <button className="btn-ghost !px-3" onClick={onClose} aria-label="Kapat"><X /></button>

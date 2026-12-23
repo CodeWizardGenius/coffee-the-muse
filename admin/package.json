@@ -1,7 +1,7 @@
 {
   "name": "muse-admin",
   "private": true,
-  "version": "0.1.7",
+  "version": "0.1.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "electron:dev": "set MUSE_DEV_URL=http://localhost:1420&& electron .",
     "electron:start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis --ia32 --x64",
+    "release": "npm run dist && node scripts/release.mjs",
     "pack": "npm run build && electron-builder --dir --x64"
   },
   "dependencies": {
@@ -53,7 +54,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "muse-admin-setup-${version}.${ext}"
     },
     "publish": [
       {
