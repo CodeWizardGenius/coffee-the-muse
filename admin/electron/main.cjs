@@ -28,13 +28,15 @@ let win, tray;
 if (!app.requestSingleInstanceLock()) app.quit();
 
 function createWindow() {
+  const view = updates.startView();
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim", show: !updates.startHidden(),
+    width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim", show: view === "normal",
     backgroundColor: "#1E1410", icon: ICON,
     ...(CUSTOM_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#1E1410", symbolColor: "#F3EBDD", height: BAR_HEIGHT } } : {}),
     webPreferences: { additionalArguments: CUSTOM_BAR ? ["--muse-title-bar"] : [], backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(false);
+  if (view === "minimized") win.minimize();
   // Çarpıya basınca tepsiye iner; masa çağrıları duyulmaya devam eder. Kapatmak için tepsi > Çıkış.
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
   // Kaydedilmemiş değişiklik varken Çıkış sessizce iptal olmasın, sorulsun
@@ -84,9 +86,9 @@ app.whenReady().then(() => {
     const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
     callback(file.startsWith(DIST) ? { path: file } : { error: -6 }); // dist dışına çıkışı engelle
   });
+  updates.start(() => win); // preload.cjs bunun kanallarını kullanır, pencereden önce başlar
   createWindow();
   createTray();
-  updates.start(() => win);
 });
 
 app.on("window-all-closed", () => { if (process.platform !== "darwin" && app.isQuitting) app.quit(); });

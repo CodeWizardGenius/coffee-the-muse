@@ -1,4 +1,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
+// Otomatik güncellemeden önce açık olan geçici oturum (updater.cjs > takeSession)
+const session = ipcRenderer.sendSync("update-session");
+if (session) sessionStorage.setItem("muse-admin-token", session);
+
 contextBridge.exposeInMainWorld("muse", {
   titleBar: process.argv.includes("--muse-title-bar"),
   showWindow: () => ipcRenderer.send("show-window"),

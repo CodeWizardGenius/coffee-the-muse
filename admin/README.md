@@ -29,10 +29,11 @@ Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada 
 5. İlk yönetici: `POST {WORKER}/admin/bootstrap` gövde `{ "token": "...", "email": "...", "password": "en az 10 karakter", "name": "..." }`.
 
 ## Otomatik güncelleme
-Kurulu uygulama açılışta ve 2 saatte bir GitHub Releases'e bakar; oradaki sürüm numarası daha büyükse arka planda indirir, kurulum ekranı göstermeden kurar ve yeniden açılır (`electron/updater.cjs`). Kurulum şu anlarda yapılır:
-- üstteki "Yeni sürüm hazır" şeridinde **Şimdi güncelle**'ye basınca,
-- tepsi > Çıkış ile kapatınca (sonraki açılış yeni sürümdür),
-- bilgisayar 10 dakika boşta kalınca. Kaydedilmemiş iş, açık pencere ya da "Beni hatırla" seçilmemiş oturum varsa beklenir.
+Kurulu uygulama açılışta, uykudan uyanınca ve 30 dakikada bir GitHub Releases'e bakar; oradaki sürüm numarası daha büyükse arka planda indirir, kurulum ekranı göstermeden kurar ve yeniden açılır (`electron/updater.cjs`). Hiçbir düğmeye basmak gerekmez: bilgisayar 1 dakika kullanılmayınca ya da pencere 1 dakikadır tepsideyken/küçültülmüşken kurulur.
+- Kaydedilmemiş iş, açık iletişim kutusu ya da son 10 dakikada yazılmış bir şey varsa beklenir.
+- "Beni hatırla" seçilmemiş oturum da güncellemeden sonra açık kalır (Windows hesabına bağlı şifreyle bir kereliğine saklanır).
+- Beklemeden kurmak için üstteki şeritte **Şimdi güncelle**'ye basılır; tepsi > Çıkış da kurar.
+- Kurulamayan sürüm 24 saat sonra yeniden denenir.
 
 Elle bakmak için: tepsi > Güncellemeleri denetle.
 
