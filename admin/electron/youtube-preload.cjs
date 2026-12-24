@@ -1,4 +1,4 @@
-// YouTube reklam engelleme. Yalnızca YouTube sayfasında çalışır ve sayfaya hiçbir köprü açmaz.
+// YouTube reklam engelleme ve video biçimi. Yalnızca YouTube sayfasında çalışır ve sayfaya hiçbir köprü açmaz.
 // YouTube sayfa yapısını değiştirirse bozulabilir; bakılacak ilk yer burasıdır.
 const { webFrame } = require("electron");
 
@@ -22,6 +22,14 @@ function cleanPlayer() {
   JSON.parse = function (...args) { return clean(parse.apply(this, args)); };
   const json = Response.prototype.json;
   Response.prototype.json = function () { return json.call(this).then(clean); };
+
+  // YouTube yeni tarayıcıya AV1/VP9 gönderir; eski bilgisayarlar bunları işlemciyle çözmek zorunda kalır.
+  // H.264 hemen hepsinde donanımla çözülür (en çok 1080p).
+  const heavy = /av01|vp0?9/i;
+  const supported = MediaSource.isTypeSupported;
+  MediaSource.isTypeSupported = function (type) { return !heavy.test(type) && supported.call(this, type); };
+  const canPlay = HTMLMediaElement.prototype.canPlayType;
+  HTMLMediaElement.prototype.canPlayType = function (type) { return heavy.test(type) ? "" : canPlay.call(this, type); };
 
   // Yine de bir reklam başlarsa atla
   setInterval(() => {

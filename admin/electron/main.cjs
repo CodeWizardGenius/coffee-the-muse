@@ -74,6 +74,7 @@ function createTray() {
     { label: "Uygulamayı aç", click: showWindow },
     { label: "Bakım modunu aç/kapat", click: () => { showWindow(); win.webContents.send("toggle-maintenance"); } },
     { label: `Güncellemeleri denetle (sürüm ${app.getVersion()})`, click: updates.checkNow },
+    { label: "YouTube hata kaydı", click: youtube.showLog },
     { type: "separator" },
     { label: "Çıkış", click: () => { app.isQuitting = true; app.quit(); } }
   ]));

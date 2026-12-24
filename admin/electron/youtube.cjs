@@ -1,6 +1,8 @@
 // Uygulama içindeki YouTube (src/components/YouTube.tsx > <webview>). Yönetim arayüzünden yalıtılmıştır: kendi oturumu vardır,
 // Node'a ve window.muse köprüsüne erişemez, yalnızca YouTube ile Google giriş sayfalarına gidebilir.
-const { session, shell } = require("electron");
+const { app, dialog, net, session, shell } = require("electron");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const PARTITION = "persist:youtube"; // YouTube.tsx ile aynı
@@ -30,6 +32,15 @@ function setup() {
   ses.setPermissionCheckHandler((_wc, p) => permitted(p));
   ses.on("will-download", (e) => e.preventDefault());
   ses.webRequest.onBeforeRequest({ urls: AD_URLS }, (_d, done) => done({ cancel: true }));
+  // Hata kaydı için: YouTube'un tarayıcı doğrulaması yanıt aldı mı, bilgisayarın saati doğru mu?
+  const CHECK_URLS = { urls: ["*://www.google.com/js/*", "*://*.youtube.com/youtubei/v1/att/*"] };
+  const note = (text) => { checks = [...checks, text].slice(-6); };
+  ses.webRequest.onCompleted(CHECK_URLS, (d) => {
+    const date = !d.fromCache && Date.parse(Object.entries(d.responseHeaders ?? {}).find(([k]) => k.toLowerCase() === "date")?.[1]?.[0]);
+    note(`${parse(d.url).pathname.slice(0, 20)} ${d.statusCode}${date ? ` (saat farkı ${Math.round((Date.now() - date) / 1000)} sn)` : ""}`);
+  });
+  ses.webRequest.onErrorOccurred(CHECK_URLS, (d) => note(`${parse(d.url).pathname.slice(0, 20)} ${d.error}`));
+  setInterval(watch, 5000);
 }
 
 /** Pencereye yalnızca YouTube gömülebilir; güvenlik ayarlarını sayfa değil burası belirler. */
@@ -43,7 +54,7 @@ function guard(win) {
     });
   });
   win.webContents.on("did-attach-webview", (_e, wc) => {
-    guest = wc;
+    guest = wc; last = null; since = 0; tries = 0; checks = []; cancelRetry();
     wc.once("destroyed", () => { if (guest === wc) guest = null; });
     wc.setWindowOpenHandler(({ url }) => {
       // youtube.com/redirect: video açıklamalarındaki dış bağlantılar
@@ -58,19 +69,97 @@ function guard(win) {
   });
 }
 
-/** Sesli bir şey çalıyorsa (yükleniyor olsa da) kaldığı yerden açacak adres, çalmıyorsa null. */
-async function playing() {
+/** Oynatıcının durumu. url: sesli bir şey çalıyorsa (yükleniyor olsa da) kaldığı yerden açacak adres.
+    broken: YouTube'un geçici oynatıcı hatası; silinmiş ya da engellenmiş videolarda status "OK" olmaz. */
+async function read() {
   if (!guest || guest.isDestroyed()) return null;
-  const read = guest.executeJavaScript(`(() => {
+  const state = guest.executeJavaScript(`(() => {
+    const player = document.querySelector("#movie_player");
+    const box = [...document.querySelectorAll(".ytp-error")].find((e) => e.offsetHeight > 0);
     const v = [...document.querySelectorAll("video")].find((v) => !v.paused && !v.ended && !v.muted && v.currentSrc);
-    if (!v) return null;
-    const u = new URL(location.pathname === "/watch" ? location.href : document.querySelector("#movie_player")?.getVideoUrl?.() || location.href);
-    if (u.pathname === "/watch" && isFinite(v.duration)) u.searchParams.set("t", Math.floor(v.currentTime) + "s"); else u.searchParams.delete("t");
-    return u.href;
+    let url = null, info = "";
+    if (v) {
+      const u = new URL(location.pathname === "/watch" ? location.href : player?.getVideoUrl?.() || location.href);
+      if (u.pathname === "/watch" && isFinite(v.duration)) u.searchParams.set("t", Math.floor(v.currentTime) + "s"); else u.searchParams.delete("t");
+      url = u.href;
+    }
+    if (box) try { const n = player.getStatsForNerds(); info = [n.codecs, n.resolution, n.debug_info].join(" | "); } catch {}
+    return { url, error: box ? box.innerText.trim() : "", info, page: location.href,
+      broken: !!box && location.pathname === "/watch" && player?.getPlayerResponse?.()?.playabilityStatus?.status === "OK" };
   })()`).catch(() => null);
-  // Sayfa donduysa cevap hiç gelmez; güncellemeyi sonsuza kadar bekletmesin
-  const url = await Promise.race([read, new Promise((r) => setTimeout(r, 3000, null))]);
-  return typeof url === "string" && allowed(url) ? url : null;
+  // Sayfa donduysa cevap hiç gelmez; bekleyen işler (güncelleme) sonsuza kadar durmasın
+  const s = await Promise.race([state, new Promise((r) => setTimeout(r, 3000, null))]);
+  if (s?.url && !allowed(s.url)) s.url = null;
+  return s;
 }
 
-module.exports = { setup, guard, playing, allowed };
+/* YouTube bazen çalan videoyu "Bir hata oluştu. Yenileyin…" diyerek keser (tarayıcı doğrulaması tamamlanmazsa yaklaşık 45 saniye sonra).
+   Video kaldığı yerden yeniden açılır; düzelmiyorsa ısrar edilmez. */
+const RETRY_DELAYS = [0, 30 * 1000, 2 * 60 * 1000];
+const HEALTHY_AFTER = 5 * 60 * 1000; // bu kadar sorunsuz çalınca deneme hakkı yenilenir
+let last = null, since = 0, tries = 0, pending = null, watching = false;
+let checks = []; // YouTube doğrulama isteklerinin sonuçları, hata kaydı için
+
+const videoId = (url) => parse(url)?.searchParams.get("v");
+const cancelRetry = () => { clearTimeout(pending); pending = null; };
+
+async function watch() {
+  if (watching) return;
+  watching = true;
+  try {
+    const s = await read();
+    if (!s) return;
+    if (pending && videoId(s.page) !== videoId(last)) cancelRetry(); // kullanıcı başka videoya geçti
+    if (s.url) {
+      if (videoId(s.url) !== videoId(last)) tries = 0;
+      since ||= Date.now();
+      if (Date.now() - since > HEALTHY_AFTER) tries = 0;
+      last = s.url;
+      return;
+    }
+    const played = since ? Math.round((Date.now() - since) / 1000) : 0;
+    if (!s.error) { if (!pending) since = 0; return; }
+    if (pending || !since) return; // çalarken kesilmediyse karışma
+    since = 0;
+    const retry = s.broken && videoId(s.page) === videoId(last) && tries < RETRY_DELAYS.length && net.isOnline();
+    log(s, played, retry);
+    if (!retry) return;
+    const wc = guest;
+    pending = setTimeout(() => {
+      pending = null;
+      if (wc !== guest || wc.isDestroyed()) return;
+      checks = [];
+      wc.loadURL(last).catch(() => {});
+    }, RETRY_DELAYS[tries++]);
+  } finally { watching = false; }
+}
+
+/** Kaldığı yerden açacak adres; hatadan sonra yeniden açılmayı bekleyen video da çalıyor sayılır. */
+const playing = async () => (pending ? last : (await read())?.url ?? null);
+
+const LOG = () => path.join(app.getPath("userData"), "youtube-hata.txt");
+
+/** Yalnızca bu bilgisayarda durur, hiçbir yere gönderilmez. */
+function log(s, played, retry) {
+  const gpu = app.getGPUFeatureStatus();
+  const entry = [
+    `${new Date().toLocaleString("tr-TR")} | sürüm ${app.getVersion()} | Windows ${os.release()} ${process.arch}`,
+    `  hata: ${s.error.replace(/\s+/g, " ")}`,
+    `  video: ${videoId(s.page)} | ${played} sn çaldı | deneme ${tries + 1}: ${retry ? "yeniden açılacak" : "yeniden açılmadı"}`,
+    `  oynatıcı: ${s.info}`,
+    `  bilgisayar: ${os.cpus()[0]?.model.trim()} x${os.cpus().length} | boş bellek ${Math.round(os.freemem() / 1e6)} MB | video çözme ${gpu.video_decode} | çizim ${gpu.gpu_compositing}`,
+    `  doğrulama: ${checks.join(", ") || "istek yok"}`
+  ].join("\r\n");
+  try {
+    let old = ""; try { old = fs.readFileSync(LOG(), "utf8"); } catch { /* ilk kayıt */ }
+    fs.writeFileSync(LOG(), [entry, ...old.split("\r\n\r\n").filter(Boolean)].slice(0, 50).join("\r\n\r\n"));
+  } catch { /* kayıt tutulamasa da oynatma sürsün */ }
+}
+
+/** Tepsi > YouTube hata kaydı */
+function showLog() {
+  if (fs.existsSync(LOG())) shell.showItemInFolder(LOG());
+  else dialog.showMessageBox({ type: "info", title: "The Muse Yönetim", message: "Kayıtlı YouTube hatası yok.", buttons: ["Tamam"], noLink: true });
+}
+
+module.exports = { setup, guard, playing, showLog };

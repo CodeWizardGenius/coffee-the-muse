@@ -34,7 +34,9 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 ## YouTube
 Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka sayfaya geçilince ya da pencere tepsiye inince çalmaya devam eder; masa çağrısı zili çalarken video yaklaşık 2 saniye susar. Uygulamadan çıkış yapılınca (oturum kapatılınca) durur.
 - **Yalıtım** (`electron/youtube.cjs`): kendi oturumu (`persist:youtube`) vardır; Node'a, `window.muse` köprüsüne ve yönetim oturumuna erişemez. Yalnızca YouTube ve Google giriş sayfaları açılır, diğer bağlantılar tarayıcıya gider. İndirme, kamera, mikrofon ve bildirim izinleri kapalıdır.
-- **Reklam engelleme** (`electron/youtube-preload.cjs`): video reklamları oynatıcıya gelen veriden ayıklanır, sayfadaki reklam kutuları gizlenir, reklam sunucularına giden istekler kesilir. Reklamı atlanan video birkaç saniye geç başlayabilir.
+- **Reklam engelleme** (`electron/youtube-preload.cjs`): video reklamları oynatıcıya gelen veriden ayıklanır, sayfadaki reklam kutuları gizlenir, reklam sunucularına giden istekler kesilir. Reklamı ayıklanan videoyu YouTube çoğunlukla 6-20 saniye bekletir; bu, engellemenin bedelidir ve uygulamadan kaldırılamaz.
+- **Video biçimi**: eski bilgisayarlar zorlanmasın diye AV1/VP9 yerine H.264 istenir (en çok 1080p).
+- **"Bir hata oluştu. Yenileyin veya daha sonra tekrar deneyin."**: YouTube, tarayıcı doğrulaması tamamlanmayan videoyu yaklaşık 45 saniye sonra böyle keser; reklam engelleme kapalıyken de olabilir. Uygulama videoyu kaldığı yerden yeniden açar (hemen, 30 saniye ve 2 dakika sonra; en çok 3 deneme). Ayrıntılar tepsi > **YouTube hata kaydı** dosyasındadır; dosya yalnızca o bilgisayarda durur.
 - Reklam engellemek YouTube'un kullanım şartlarına aykırıdır; YouTube sayfasını değiştirince bozulabilir ya da YouTube oynatmayı durdurabilir. Resmî reklamsız seçenek YouTube Premium'dur.
 
 ## Backend kurulumu (bir kez)
