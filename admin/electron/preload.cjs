@@ -4,6 +4,7 @@ const session = ipcRenderer.sendSync("update-session");
 if (session) sessionStorage.setItem("muse-admin-token", session);
 
 contextBridge.exposeInMainWorld("muse", {
+  youtube: ipcRenderer.sendSync("update-youtube"),
   titleBar: process.argv.includes("--muse-title-bar"),
   showWindow: () => ipcRenderer.send("show-window"),
   attention: () => ipcRenderer.send("attention"),

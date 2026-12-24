@@ -47,6 +47,8 @@ function Screens() {
         <Route path="anasayfa" element={<HomePage />} />
         <Route path="galeri" element={<GalleryPage />} />
         <Route path="duyurular" element={<AnnouncementsPage />} />
+        {/* İçeriği sayfa değişince kapanmasın diye Layout.tsx içindedir */}
+        <Route path="youtube" element={null} />
         <Route path="cop" element={<TrashPage />} />
         {admin && <Route path="isletme" element={<BusinessPage />} />}
         {admin && <Route path="ayarlar" element={<SettingsPage />} />}

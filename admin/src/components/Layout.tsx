@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageSquare, MapPin, BarChart3, Coffee, Home, Image, Megaphone, Store, Search, Users, History, Trash2, Settings, Menu as MenuIcon, LogOut, WifiOff, Moon, Sun, ExternalLink } from "lucide-react";
+import { CheckCircle2, MessageSquare, MapPin, BarChart3, Coffee, Home, Image, Megaphone, Store, Search, Users, History, Trash2, Settings, Menu as MenuIcon, LogOut, WifiOff, Moon, Sun, ExternalLink, Youtube as YoutubeIcon } from "lucide-react";
 import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
 import { NotificationBell } from "./NotificationBell";
+import { hasResume, YouTube } from "./YouTube";
 import { queueSize, SITE_URL } from "../api/client";
 
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
   { to: "/anasayfa", label: "Ana Sayfa", icon: Home },
   { to: "/galeri", label: "Galeri", icon: Image },
   { to: "/duyurular", label: "Duyurular", icon: Megaphone },
+  { to: "/youtube", label: "YouTube", icon: YoutubeIcon },
   { to: "/isletme", label: "İşletme Bilgileri", icon: Store, admin: true },
   { to: "/ayarlar", label: "SEO ve Ayarlar", icon: Settings, admin: true },
   { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true },
@@ -31,6 +33,9 @@ export function Layout() {
   const [open, setOpen] = useState(() => matchMedia(WIDE).matches);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
+  const onYouTube = pathname === "/youtube";
+  const [youTubeOpen, setYouTubeOpen] = useState(hasResume);
+  useEffect(() => { if (onYouTube) setYouTubeOpen(true); }, [onYouTube]);
   const [online, setOnline] = useState(navigator.onLine);
   const [dark, setDark] = useState(() => localStorage.getItem("muse-theme") ? localStorage.getItem("muse-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
   const search = useRef<HTMLInputElement>(null);
@@ -99,7 +104,10 @@ export function Layout() {
           <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{user?.role === "admin" ? "Yönetici" : "Editör"}</div></div>
           <button className="btn-ghost !px-3" onClick={logout} aria-label="Çıkış"><LogOut /></button>
         </div></header>
-        <main ref={main} className="min-h-0 flex-1 overflow-auto px-6 pb-10"><div className="page"><Outlet /></div></main>
+        <div className="relative min-h-0 flex-1">
+          <main ref={main} className="h-full overflow-auto px-6 pb-10"><div className="page"><Outlet /></div></main>
+          {youTubeOpen && <YouTube visible={onYouTube} />}
+        </div>
       </div>
     </div>
   );

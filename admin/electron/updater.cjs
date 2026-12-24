@@ -1,5 +1,6 @@
 // Otomatik güncelleme: GitHub Releases'teki sürüm daha yeniyse arka planda indirir ve kurulum ekranı göstermeden kurar.
 // Kurulum kendiliğinden yapılır: bilgisayar ya da pencere 1 dakikadır kullanılmıyorsa ve yarım iş yoksa.
+// YouTube çalıyorsa durması beklenir, ama en çok 12 saat; kurulunca kaldığı yerden devam eder.
 // Beklemek istemeyen "Şimdi güncelle"ye basar; tepsi > Çıkış da kurar.
 const { app, dialog, ipcMain, powerMonitor, safeStorage } = require("electron");
 const fs = require("fs");
@@ -8,15 +9,18 @@ const path = require("path");
 const CHECK_EVERY = 30 * 60 * 1000;
 const AWAY_SECONDS = 60;
 const RETRY_AFTER = 24 * 60 * 60 * 1000; // kurulamayan sürüm bu kadar sonra yeniden denenir
-const SESSION_VALID = 10 * 60 * 1000;
-// { version: denenen sürüm, at: ne zaman, view: pencere "hidden" / "minimized" miydi, session: şifreli geçici oturum }
+const PLAYING_WAIT = 12 * 60 * 60 * 1000;
+const PLAYING_GAP = 60 * 1000; // iki şarkı arasındaki boşluk "durdu" sayılmasın
+const RESTORE_VALID = 10 * 60 * 1000;
+// { version: denenen sürüm, at: ne zaman, view: pencere "hidden" / "minimized" miydi, session: şifreli geçici oturum, youtube: çalan videonun adresi }
 const MARK = () => path.join(app.getPath("userData"), "update.json");
 
 const readMark = () => { try { return JSON.parse(fs.readFileSync(MARK(), "utf8")); } catch { return {}; } };
 
 let updater = null, ready = null, installing = false, busy = false;
 let awaySince = 0; // pencere tepsiye indiğinden ya da küçültüldüğünden beri
-let window = () => null;
+let readyAt = 0, playedAt = 0;
+let window = () => null, playing = async () => null;
 
 const writeMark = (mark) => { try { fs.writeFileSync(MARK(), JSON.stringify(mark)); return true; } catch { return false; } };
 
@@ -28,11 +32,16 @@ function startView() {
   return mark.version === app.getVersion() ? view : "normal";
 }
 
-/** "Beni hatırla" seçilmemiş oturum pencere kapanınca silinir; güncelleme yüzünden düşmesin diye bir kereliğine geri verilir. */
+/** Güncellemeden önce saklanan bilgiyi bir kereliğine geri verir. */
+function take(key) {
+  const { [key]: value, ...mark } = readMark();
+  return value && writeMark(mark) && Date.now() - mark.at <= RESTORE_VALID ? value : null;
+}
+
+/** "Beni hatırla" seçilmemiş oturum pencere kapanınca silinir; güncelleme yüzünden düşmesin diye geri verilir. */
 function takeSession() {
-  const { session, ...mark } = readMark();
+  const session = take("session");
   if (!session) return null;
-  if (!writeMark(mark) || Date.now() - mark.at > SESSION_VALID) return null;
   try { return safeStorage.decryptString(Buffer.from(session, "base64")); } catch { return null; }
 }
 
@@ -43,6 +52,8 @@ async function install(automatic) {
   const mark = { version: ready, at: Date.now() };
   if (win && !win.isVisible()) mark.view = "hidden";
   else if (win?.isMinimized()) mark.view = "minimized";
+  const video = await playing();
+  if (video) mark.youtube = video;
   let kept = true;
   try {
     const token = await win?.webContents.executeJavaScript('sessionStorage.getItem("muse-admin-token")');
@@ -57,6 +68,7 @@ async function installWhenAway() {
   const win = window();
   if (!win) return;
   if (win.isVisible() && !win.isMinimized()) awaySince = 0; else awaySince ||= Date.now();
+  if (await playing()) playedAt = Date.now();
   if (!ready || installing) return;
   const away = awaySince && Date.now() - awaySince >= AWAY_SECONDS * 1000;
   if (!away && powerMonitor.getSystemIdleTime() < AWAY_SECONDS) return;
@@ -64,7 +76,9 @@ async function installWhenAway() {
   if (mark.version === ready && Date.now() - mark.at < RETRY_AFTER) return; // az önce denendi ve kurulamadı
   // Yarım iş varsa bekle (src/lib/update.tsx)
   const canRestart = await win.webContents.executeJavaScript("window.__museCanRestart?.() === true").catch(() => false);
-  if (canRestart) install(true);
+  if (!canRestart) return;
+  if (Date.now() - playedAt < PLAYING_GAP && Date.now() - readyAt < PLAYING_WAIT) return;
+  install(true);
 }
 
 async function check() {
@@ -76,16 +90,19 @@ async function check() {
   } finally { busy = false; }
 }
 
-function start(windowGetter) {
-  window = windowGetter;
+function start(windowGetter, playingGetter) {
+  window = windowGetter; playing = playingGetter;
+  // Yalnızca yönetim penceresi; gömülü YouTube sayfası bu kanalları kullanamaz
+  const own = (e) => e.sender === window()?.webContents;
   ipcMain.handle("update-ready", () => ready);
-  ipcMain.on("update-install", () => install(false));
-  ipcMain.on("update-session", (e) => { e.returnValue = takeSession(); });
+  ipcMain.on("update-install", (e) => { if (own(e)) install(false); });
+  ipcMain.on("update-session", (e) => { e.returnValue = own(e) ? takeSession() : null; });
+  ipcMain.on("update-youtube", (e) => { e.returnValue = own(e) ? take("youtube") : null; });
   if (!app.isPackaged) return;
   updater = require("electron-updater").autoUpdater;
   updater.autoDownload = true;
   updater.autoInstallOnAppQuit = true;
-  updater.on("update-downloaded", ({ version }) => { ready = version; window()?.webContents.send("update-ready", version); });
+  updater.on("update-downloaded", ({ version }) => { ready = version; readyAt = Date.now(); window()?.webContents.send("update-ready", version); });
   updater.on("error", (e) => { installing = false; console.error("Güncelleme:", e?.message); });
   const quiet = () => check().catch(() => {}); // internet yoksa sonraki denetimde yeniden denenir
   quiet();

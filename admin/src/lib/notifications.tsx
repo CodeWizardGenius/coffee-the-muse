@@ -22,6 +22,7 @@ export async function ring(kind: "call" | "review") {
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") await audio.resume();
+    if (kind === "call") window.dispatchEvent(new Event("muse-ring")); // YouTube çalıyorsa zil duyulsun
     const notes = kind === "call" ? [784, 1046, 1318, 784, 1046, 1318] : [659, 880];
     const peak = kind === "call" ? 0.4 : 0.22;
     notes.forEach((freq, n) => {

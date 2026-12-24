@@ -21,6 +21,12 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
+## YouTube
+Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka sayfaya geçilince ya da pencere tepsiye inince çalmaya devam eder; masa çağrısı zili çalarken video yaklaşık 2 saniye susar. Uygulamadan çıkış yapılınca (oturum kapatılınca) durur.
+- **Yalıtım** (`electron/youtube.cjs`): kendi oturumu (`persist:youtube`) vardır; Node'a, `window.muse` köprüsüne ve yönetim oturumuna erişemez. Yalnızca YouTube ve Google giriş sayfaları açılır, diğer bağlantılar tarayıcıya gider. İndirme, kamera, mikrofon ve bildirim izinleri kapalıdır.
+- **Reklam engelleme** (`electron/youtube-preload.cjs`): video reklamları oynatıcıya gelen veriden ayıklanır, sayfadaki reklam kutuları gizlenir, reklam sunucularına giden istekler kesilir. Reklamı atlanan video birkaç saniye geç başlayabilir.
+- Reklam engellemek YouTube'un kullanım şartlarına aykırıdır; YouTube sayfasını değiştirince bozulabilir ya da YouTube oynatmayı durdurabilir. Resmî reklamsız seçenek YouTube Premium'dur.
+
 ## Backend kurulumu (bir kez)
 1. `cd worker`; `wrangler secret put ADMIN_BOOTSTRAP_TOKEN` (uzun rastgele değer).
 2. `wrangler r2 bucket create muse-media`, sonra `wrangler.toml`'daki `[[r2_buckets]]` satırlarının `#` işaretini kaldırın.
@@ -32,6 +38,7 @@ Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada 
 Kurulu uygulama açılışta, uykudan uyanınca ve 30 dakikada bir GitHub Releases'e bakar; oradaki sürüm numarası daha büyükse arka planda indirir, kurulum ekranı göstermeden kurar ve yeniden açılır (`electron/updater.cjs`). Hiçbir düğmeye basmak gerekmez: bilgisayar 1 dakika kullanılmayınca ya da pencere 1 dakikadır tepsideyken/küçültülmüşken kurulur.
 - Kaydedilmemiş iş, açık iletişim kutusu ya da son 10 dakikada yazılmış bir şey varsa beklenir.
 - "Beni hatırla" seçilmemiş oturum da güncellemeden sonra açık kalır (Windows hesabına bağlı şifreyle bir kereliğine saklanır).
+- YouTube çalıyorsa durması (1 dakika sessizlik) beklenir. Hiç durmazsa en çok 12 saat sonra kurulur ve video kaldığı yerden devam eder.
 - Beklemeden kurmak için üstteki şeritte **Şimdi güncelle**'ye basılır; tepsi > Çıkış da kurar.
 - Kurulamayan sürüm 24 saat sonra yeniden denenir.
 
@@ -46,7 +53,7 @@ npm run release                          # derler ve GitHub Releases'e yükler (
 Sürüm numarası artmadan yayınlanan değişiklik bilgisayarlara ulaşmaz. Depo herkese açık olduğundan kurulum dosyası da herkese açıktır. Uygulama imzasızdır: ilk elle kurulumda SmartScreen uyarabilir. Güncellemede yalnızca dosyanın `latest.yml`'deki özeti (sha512) doğrulanır, yani güvenlik GitHub hesabının güvenliğine bağlıdır.
 
 ## Güvenlik notu
-Electron 22'nin Chromium'u eskidir ve yama almaz; Windows 7 desteği için kabul edilen bir ödünleşimdir. Uygulama yalnızca kendi Worker'ınıza bağlanır, dış sayfaları uygulama içinde açmaz (tarayıcıya yönlendirir), `contextIsolation` ve `sandbox` açıktır.
+Electron 22'nin Chromium'u eskidir ve yama almaz; Windows 7 desteği için kabul edilen bir ödünleşimdir. Yönetim arayüzü yalnızca kendi Worker'ınıza bağlanır. Uygulama içinde açılan tek dış site YouTube'dur (yukarıdaki yalıtımla); eski Chromium yüzünden oradaki risk güncel bir tarayıcıdan yüksektir. Diğer dış sayfalar tarayıcıya yönlendirilir, `contextIsolation` ve `sandbox` açıktır.
 
 ## Bilinen eksikler
 - Oturum belirteci `localStorage`/`sessionStorage`'da; Windows kimlik deposuna (keytar/safeStorage) taşınmalı.
