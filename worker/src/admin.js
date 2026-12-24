@@ -326,6 +326,14 @@ export async function handleAdmin(request, env, url, respond, headers) {
         ...headers, "content-type": object.httpMetadata?.contentType || "application/octet-stream",
         "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
     }
+    /* Kasa ürün fotoğrafı: <img> oturum başlığı gönderemez; adres rastgeledir ve yalnızca oturumlu istekte verilir */
+    const photo = path.match(/^\/pos-image\/([0-9a-f-]{36})$/);
+    if (method === "GET" && photo && env.POS) {
+      const res = await env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/image/${photo[1]}`);
+      if (!res.ok) return bad("not_found", 404);
+      return new Response(res.body, { headers: { ...headers, "content-type": "image/webp",
+        "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } });
+    }
     if (!path.startsWith("/admin/")) return null;
 
     /* ---- İlk yönetici (yalnızca hiç kullanıcı yokken, ADMIN_BOOTSTRAP_TOKEN ile) ---- */
@@ -449,7 +457,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if (!Object.hasOwn(POS_OPS, op)) return bad("not_found", 404);
       if (POS_OPS[op]) { const denied = requireAdmin(); if (denied) return denied; }
       if (!env.POS) return bad("pos_not_configured", 503);
-      const body = await readBody(request, 65536);
+      const body = await readBody(request, op === "image" ? 300 * 1024 : 65536);
       const res = await env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body, actor: actor.name || actor.email }) });
       const { audit, ...data } = await res.json();

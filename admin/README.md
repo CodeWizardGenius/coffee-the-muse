@@ -27,6 +27,8 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 - Mali fiş kesmez, yazarkasaya ya da kart cihazına bağlanmaz; ödemenin yalnızca kaydını tutar.
 - İnternet gerekir. Bağlantı koparsa sipariş kuyruğa alınmaz, "Yeniden gönder" ile aynı kimlikle yinelenir ve iki kez yazılmaz.
 - Tutarlar kuruş cinsinden tam sayıdır. Gün 04.00'te değişir.
+- **Muse Kart**: adisyona müşterinin sitedeki sadakat kartı bağlanır (QR okuyucu, 8 haneli kart numarası ya da yedek kod). Adisyon kapanınca damga kazandıran her ürün 1 damga olur, 9 damgada bir kahve ikram edilir, artan damga kartta kalır. Damga ve ikramın doğrusu adisyondur: geri alınan satışın damgası da geri alınır. Karta ulaşılamazsa sunucu 5 dakikada bir yeniden dener. **Müşteri Devamlılığı** sayfası geliş sıklığını gösterir; ad ve telefon tutulmaz.
+- Ürün fotoğrafları kasanın kendi deposundadır (400 piksellik kare WebP), siteye çıkmaz. **Toplu fotoğraf** dosyaları adına göre eşleştirir: "Latte.jpg" → Latte. Fotoğrafı olmayan üründe kategori simgesi görünür.
 - Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
 
 ## YouTube

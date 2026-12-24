@@ -39,7 +39,7 @@ export function PosReportPage() {
       {!r ? !err && <p>Yükleniyor…</p> : <>
         <div className="grid gap-4 md:grid-cols-4">
           <Stat value={tl(r.total)} label="Satış" /><Stat value={String(r.count)} label="Adisyon" />
-          <Stat value={tl(r.count ? Math.round(r.total / r.count) : 0)} label="Ortalama adisyon" /><Stat value={tl(r.discount)} label="İndirim ve ikram" />
+          <Stat value={tl(r.count ? Math.round(r.total / r.count) : 0)} label="Ortalama adisyon" /><Stat value={tl(r.discount + (r.reward ?? 0))} label="İndirim ve ikram" />
         </div>
         {r.openCount > 0 && <p className="card">Şu an <b>{r.openCount}</b> açık adisyon var, kalan <b>{tl(r.openDue)}</b>. Kapanınca rapora girer.</p>}
         <div className="grid gap-4 md:grid-cols-2">

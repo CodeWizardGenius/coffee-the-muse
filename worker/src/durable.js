@@ -64,6 +64,17 @@ export class CardDO {
         used_at INTEGER NOT NULL
       )
     `);
+    // Kasadaki adisyon başına kazanılan damga ve kullanılan ikram (ref: adisyon kimliği)
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS pos_refs (
+        ref TEXT PRIMARY KEY,
+        earned INTEGER NOT NULL,
+        redeemed INTEGER NOT NULL
+      )
+    `);
+    if (!this.sql.exec("PRAGMA table_info(history)").toArray().some((column) => column.name === "ref")) {
+      this.sql.exec("ALTER TABLE history ADD COLUMN ref TEXT NOT NULL DEFAULT ''");
+    }
     this.sql.exec("INSERT OR IGNORE INTO card (id, created_at) VALUES (1, ?)", Date.now());
 
     this.queue = Promise.resolve();
@@ -82,14 +93,16 @@ export class CardDO {
   state() {
     const row = this.sql.exec("SELECT * FROM card WHERE id = 1").toArray()[0];
     const history = this.sql.exec("SELECT ts, type FROM history ORDER BY id DESC LIMIT 50").toArray();
-    const stamps = Number(row?.stamps) || 0;
+    // Kasadan bir seferde birden çok damga gelebilir; 9'u aşan kısım ikramdan sonra karta kalır.
+    const balance = Number(row?.stamps) || 0;
 
     return {
       ok: true,
       cardId: row?.card_id || null,
-      stamps,
+      stamps: Math.min(9, Math.max(0, balance)),
+      balance,
       goal: 9,
-      rewardReady: stamps >= 9,
+      rewardReady: balance >= 9,
       totalStamps: Number(row?.total_stamps) || 0,
       totalRedeemed: Number(row?.total_redeemed) || 0,
       lastStampAt: Number(row?.last_stamp_at) || 0,
@@ -132,7 +145,50 @@ export class CardDO {
       return this.redeem();
     }
 
+    // Yalnızca PosDO çağırır; index.js bu yolu dışarı açmaz.
+    if (request.method === "POST" && url.pathname === "/pos-sync") {
+      return this.posSync(body);
+    }
+
     return fail("not_found", 404);
+  }
+
+  /* Bir adisyonun karta etkisini MUTLAK değerle yazar: aynı istek yinelenirse hiçbir şey değişmez,
+     adisyon geri alınırsa 0/0 gönderilir. check: yeni ikram için yeterli damga aranır. */
+  posSync(body) {
+    const ref = String(body.ref || "");
+    const earned = Number(body.earned);
+    const redeemed = Number(body.redeemed);
+    if (!UUID_PATTERN.test(ref) || !Number.isInteger(earned) || earned < 0 || !(redeemed === 0 || redeemed === 1)) {
+      return fail("invalid_request", 400);
+    }
+
+    return this.ctx.storage.transactionSync(() => {
+      const old = this.sql.exec("SELECT earned, redeemed FROM pos_refs WHERE ref = ?", ref).toArray()[0] || { earned: 0, redeemed: 0 };
+      const addEarned = earned - Number(old.earned);
+      const addRedeemed = redeemed - Number(old.redeemed);
+      if (!addEarned && !addRedeemed) return json(this.state());
+
+      const balance = Number(this.sql.exec("SELECT stamps FROM card WHERE id = 1").toArray()[0]?.stamps) || 0;
+      if (body.check && addRedeemed > 0 && balance < 9) return fail("reward_not_ready", 409);
+
+      const now = Date.now();
+      this.sql.exec(
+        `UPDATE card SET stamps = stamps + ?, total_stamps = total_stamps + ?, total_redeemed = total_redeemed + ?,
+         last_stamp_at = CASE WHEN ? > 0 THEN ? ELSE last_stamp_at END WHERE id = 1`,
+        addEarned - 9 * addRedeemed, addEarned, addRedeemed, addEarned, now
+      );
+      if (addEarned) {
+        this.sql.exec("DELETE FROM history WHERE ref = ? AND type = 'stamp'", ref);
+        for (let i = 0; i < Math.min(earned, 50); i += 1) this.sql.exec("INSERT INTO history (ts, type, ref) VALUES (?, 'stamp', ?)", now, ref);
+      }
+      if (addRedeemed > 0) this.sql.exec("INSERT INTO history (ts, type, ref) VALUES (?, 'redeem', ?)", now, ref);
+      if (addRedeemed < 0) this.sql.exec("DELETE FROM history WHERE ref = ? AND type = 'redeem'", ref);
+
+      if (earned || redeemed) this.sql.exec("INSERT INTO pos_refs (ref, earned, redeemed) VALUES (?, ?, ?) ON CONFLICT(ref) DO UPDATE SET earned = excluded.earned, redeemed = excluded.redeemed", ref, earned, redeemed);
+      else this.sql.exec("DELETE FROM pos_refs WHERE ref = ?", ref);
+      return json(this.state());
+    });
   }
 
   async stamp(body) {
@@ -203,7 +259,7 @@ export class CardDO {
 
     const now = Date.now();
     this.sql.exec(
-      "UPDATE card SET stamps = 0, total_redeemed = total_redeemed + 1 WHERE id = 1"
+      "UPDATE card SET stamps = stamps - 9, total_redeemed = total_redeemed + 1 WHERE id = 1"
     );
     this.sql.exec("INSERT INTO history (ts, type) VALUES (?, 'redeem')", now);
 
@@ -921,6 +977,7 @@ export class IndexDO {
         created_at INTEGER NOT NULL
       )
     `);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS codes_card ON codes (card_id)");
   }
 
   async fetch(request) {
@@ -960,6 +1017,27 @@ export class IndexDO {
         return fail("code_taken", 409);
       }
       return json({ ok: true });
+    }
+
+    /* Kasa: okutulan QR (kart kimliği), kartın üstündeki 8 haneli numara ya da yedek kod */
+    if (request.method === "POST" && url.pathname === "/find") {
+      const query = normalizeCode(body.query);
+      const hex = String(body.query || "").slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, "");
+      let rows = [];
+      if (/^[0-9a-f]{32}$/.test(hex)) {
+        const id = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+        rows = this.sql.exec("SELECT DISTINCT card_id FROM codes WHERE card_id = ?", id).toArray();
+      } else {
+        if (/^[0-9a-f]{8}$/.test(hex)) {
+          rows = this.sql.exec("SELECT DISTINCT card_id FROM codes WHERE card_id >= ? AND card_id < ? LIMIT 2", hex, `${hex}g`).toArray();
+        }
+        if (!rows.length && CODE_PATTERN.test(query)) {
+          rows = this.sql.exec("SELECT card_id FROM codes WHERE code = ?", query).toArray();
+        }
+      }
+      if (rows.length > 1) return fail("card_ambiguous", 409);
+      if (!rows.length) return fail("card_not_found", 404);
+      return json({ ok: true, cardId: rows[0].card_id });
     }
 
     if (request.method === "POST" && url.pathname === "/resolve") {

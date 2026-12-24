@@ -54,7 +54,15 @@ export const ERRORS: Record<string, string> = {
   paid_exceeds_total: "Alınan ödeme yeni toplamı aşıyor. Önce kalanı kapatın ya da daha az değiştirin.",
   amount_exceeds_due: "Tutar kalandan fazla. Başka bir cihazda ödeme alınmış olabilir.",
   table_busy: "Bu masada açık adisyon var.",
-  table_missing: "Masa bulunamadı."
+  table_missing: "Masa bulunamadı.",
+  invalid_image: "Fotoğraf okunamadı. Başka bir dosya deneyin.",
+  card_not_found: "Kart bulunamadı. Numarayı kontrol edin; müşteri kartını internete bağlıyken bir kez açmış olmalı.",
+  card_ambiguous: "Bu numara birden fazla karta uyuyor. QR kodu okutun ya da yedek kodu yazın.",
+  card_unavailable: "Karta şu an ulaşılamıyor. Biraz sonra tekrar deneyin.",
+  card_missing: "Önce müşterinin kartını ekleyin.",
+  reward_not_ready: "Kartta ikram için yeterli damga yok; ikram başka yerde kullanılmış olabilir.",
+  reward_line_missing: "İkram için adisyonda bir kahve olmalı.",
+  merge_two_cards: "İki adisyonda da Muse Kart var. Birinden kartı kaldırıp yeniden birleştirin."
 };
 export const errorText = (e: unknown) =>
   e instanceof ApiError ? ERRORS[e.code] || `İşlem başarısız (${e.code}).` : "Bağlantı kurulamadı.";
@@ -154,6 +162,8 @@ export const api = {
 
   /** Kasa işlemleri (worker/src/pos.js). Çevrimdışı kuyruğa ALINMAZ: ödeme sonradan sessizce yazılmasın. */
   pos: <T = any,>(op: string, body: unknown = {}) => raw("POST", `/admin/pos/${op}`, body) as Promise<T>,
+
+  posImage: (id: string) => `${API_URL}/pos-image/${id}`,
 
   /** Görsel yükleme: önce WebP'ye çevrilir ve küçültülür. */
   upload: async (file: Blob) => (await raw("POST", "/admin/upload", file, { headers: { "content-type": file.type } })) as { url: string }

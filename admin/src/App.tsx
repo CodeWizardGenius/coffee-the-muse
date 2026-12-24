@@ -22,6 +22,7 @@ import { TrashPage } from "./pages/TrashPage";
 import { PosPage } from "./pages/PosPage";
 import { PosProductsPage } from "./pages/PosProductsPage";
 import { PosReportPage } from "./pages/PosReportPage";
+import { PosCustomersPage } from "./pages/PosCustomersPage";
 
 export function App() {
   return (
@@ -46,6 +47,7 @@ function Screens() {
         <Route path="masalar" element={<PosPage />} />
         <Route path="kasa-urunleri" element={<PosProductsPage />} />
         {admin && <Route path="rapor" element={<PosReportPage />} />}
+        {admin && <Route path="musteriler" element={<PosCustomersPage />} />}
         <Route path="stok" element={<StockPage />} />
         <Route path="yorumlar" element={<ReviewsPage />} />
         <Route path="google-menu" element={<GoogleMenuPage />} />

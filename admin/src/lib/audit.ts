@@ -8,7 +8,8 @@ const ACTIONS: Record<string, string> = {
   "google.yorum-cevabı": "Google yorumuna cevap yazdı", "google.cevap-sil": "Google yorum cevabını sildi",
   "google.menü-gönder": "Sitedeki menüyü Google'a gönderdi", "google.menü-düzenle": "Google menüsünü düzenledi",
   "kasa.qty": "Adisyonda adet azalttı", "kasa.discount": "Adisyona indirim yaptı", "kasa.move": "Masayı taşıdı", "kasa.undo": "Kapanan adisyonu geri aldı",
-  "kasa.product": "Kasa ürününü değiştirdi", "kasa.table": "Masa listesini değiştirdi"
+  "kasa.product": "Kasa ürününü değiştirdi", "kasa.table": "Masa listesini değiştirdi",
+  "kasa.reward": "Muse Kart ikramı", "kasa.quick": "Muse Kart ikramı"
 };
 export const actionText = (r: AuditRow) => ACTIONS[r.action] ?? r.action;
 

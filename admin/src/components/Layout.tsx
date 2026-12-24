@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageSquare, MapPin, BarChart3, Coffee, Home, Image, Megaphone, Store, Search, Users, History, Trash2, Settings, Menu as MenuIcon, LogOut, WifiOff, Moon, Sun, ExternalLink, Youtube as YoutubeIcon, Armchair, Tags, Receipt } from "lucide-react";
+import { CheckCircle2, MessageSquare, MapPin, BarChart3, Coffee, Home, Image, Megaphone, Store, Search, Users, History, Trash2, Settings, Menu as MenuIcon, LogOut, WifiOff, Moon, Sun, ExternalLink, Youtube as YoutubeIcon, Armchair, Tags, Receipt, HeartHandshake } from "lucide-react";
 import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
 import { NotificationBell } from "./NotificationBell";
@@ -12,6 +12,7 @@ const NAV = [
   { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair },
   { to: "/kasa-urunleri", label: "Kasa Ürünleri", icon: Tags },
   { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true },
+  { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true },
   { to: "/stok", label: "Var / Tükendi", icon: CheckCircle2 },
   { to: "/yorumlar", label: "Google Yorumlar", icon: MessageSquare },
   { to: "/menu", label: "Menü (fiyat, ürün)", icon: Coffee },
