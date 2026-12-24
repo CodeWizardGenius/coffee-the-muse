@@ -5,10 +5,11 @@
 import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 import { AdminDO, handleAdmin } from "./admin.js";
+import { PosDO } from "./pos.js";
 import { checkNewReviews } from "./notify.js";
 import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation, reviewsCacheKey } from "./gbp.js";
 
-export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO };
+export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO, PosDO };
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",

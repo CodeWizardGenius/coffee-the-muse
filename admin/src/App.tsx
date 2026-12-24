@@ -19,6 +19,9 @@ import { StockPage } from "./pages/StockPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { GoogleMenuPage } from "./pages/GoogleMenuPage";
 import { TrashPage } from "./pages/TrashPage";
+import { PosPage } from "./pages/PosPage";
+import { PosProductsPage } from "./pages/PosProductsPage";
+import { PosReportPage } from "./pages/PosReportPage";
 
 export function App() {
   return (
@@ -40,6 +43,9 @@ function Screens() {
     <Routes>
       <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>
         <Route index element={<Dashboard />} />
+        <Route path="masalar" element={<PosPage />} />
+        <Route path="kasa-urunleri" element={<PosProductsPage />} />
+        {admin && <Route path="rapor" element={<PosReportPage />} />}
         <Route path="stok" element={<StockPage />} />
         <Route path="yorumlar" element={<ReviewsPage />} />
         <Route path="google-menu" element={<GoogleMenuPage />} />

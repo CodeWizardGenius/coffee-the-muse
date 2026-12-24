@@ -44,7 +44,17 @@ export const ERRORS: Record<string, string> = {
   google_menu_changed: "Google'daki menü siz açtıktan sonra değişmiş.",
   invalid_menu: "Menüde eksik ya da çok uzun bir bilgi var. Ad ve fiyatları kontrol edin.",
   menu_not_published: "Önce Menü ekranından menüyü Yayınlayın.",
-  empty_menu: "Gönderilecek ürün yok."
+  empty_menu: "Gönderilecek ürün yok.",
+  pos_not_configured: "Kasa sunucuda henüz kurulmadı.",
+  order_closed: "Bu adisyon başka bir cihazda kapatılmış.",
+  order_changed: "Adisyon başka bir cihazda değişmiş. Güncel hâline bakıp yeniden deneyin.",
+  product_missing: "Ürün kasadan silinmiş.",
+  product_unavailable: "Sepetteki bir ürün tükendi olarak işaretlenmiş. Ürünü çıkarıp yeniden deneyin.",
+  price_changed: "Fiyat değişmiş. Masalar'a dönüp satışı yeniden girin.",
+  paid_exceeds_total: "Alınan ödeme yeni toplamı aşıyor. Önce kalanı kapatın ya da daha az değiştirin.",
+  amount_exceeds_due: "Tutar kalandan fazla. Başka bir cihazda ödeme alınmış olabilir.",
+  table_busy: "Bu masada açık adisyon var.",
+  table_missing: "Masa bulunamadı."
 };
 export const errorText = (e: unknown) =>
   e instanceof ApiError ? ERRORS[e.code] || `İşlem başarısız (${e.code}).` : "Bağlantı kurulamadı.";
@@ -141,6 +151,9 @@ export const api = {
   googleMenu: () => raw("GET", "/admin/google/menu") as Promise<GoogleMenuState>,
   saveGoogleMenu: (menus: GMenu[], base: string, force = false) => raw("PUT", "/admin/google/menu", { menus, base, force }) as Promise<GoogleMenuState & { items: number; unsaved?: string[] | null }>,
   syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
+
+  /** Kasa işlemleri (worker/src/pos.js). Çevrimdışı kuyruğa ALINMAZ: ödeme sonradan sessizce yazılmasın. */
+  pos: <T = any,>(op: string, body: unknown = {}) => raw("POST", `/admin/pos/${op}`, body) as Promise<T>,
 
   /** Görsel yükleme: önce WebP'ye çevrilir ve küçültülür. */
   upload: async (file: Blob) => (await raw("POST", "/admin/upload", file, { headers: { "content-type": file.type } })) as { url: string }

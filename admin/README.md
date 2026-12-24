@@ -21,6 +21,14 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
+## Kasa (masa, adisyon, ödeme, rapor)
+SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürünleri**, **Satış Raporu** (yalnızca yönetici). Sunucu tarafı `worker/src/pos.js` (`PosDO`), ilk masa ve ürün listesi `worker/src/pos-seed.js` içindedir; liste yalnızca ilk açılışta bir kez yüklenir.
+- SuitablePOS ile bağlantısı yoktur: birinde girilen sipariş diğerinde görünmez. Sitedeki menüden de bağımsızdır.
+- Mali fiş kesmez, yazarkasaya ya da kart cihazına bağlanmaz; ödemenin yalnızca kaydını tutar.
+- İnternet gerekir. Bağlantı koparsa sipariş kuyruğa alınmaz, "Yeniden gönder" ile aynı kimlikle yinelenir ve iki kez yazılmaz.
+- Tutarlar kuruş cinsinden tam sayıdır. Gün 04.00'te değişir.
+- Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
+
 ## YouTube
 Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka sayfaya geçilince ya da pencere tepsiye inince çalmaya devam eder; masa çağrısı zili çalarken video yaklaşık 2 saniye susar. Uygulamadan çıkış yapılınca (oturum kapatılınca) durur.
 - **Yalıtım** (`electron/youtube.cjs`): kendi oturumu (`persist:youtube`) vardır; Node'a, `window.muse` köprüsüne ve yönetim oturumuna erişemez. Yalnızca YouTube ve Google giriş sayfaları açılır, diğer bağlantılar tarayıcıya gider. İndirme, kamera, mikrofon ve bildirim izinleri kapalıdır.

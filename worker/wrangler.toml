@@ -52,6 +52,10 @@ class_name = "OpsDO"
 name = "ADMIN"
 class_name = "AdminDO"
 
+[[durable_objects.bindings]]
+name = "POS"
+class_name = "PosDO"
+
 # Medya yükleme: önce `wrangler r2 bucket create muse-media` çalıştırın, sonra satırların başındaki # işaretini kaldırın.
 # [[r2_buckets]]
 # binding = "MEDIA"
@@ -68,3 +72,7 @@ new_sqlite_classes = ["OpsDO"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["AdminDO"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["PosDO"]

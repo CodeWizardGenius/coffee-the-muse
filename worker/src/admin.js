@@ -7,6 +7,7 @@
 import { signToken, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
 import { sendWhatsApp, whatsappConfigured } from "./notify.js";
 import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu, saveMenu } from "./gbp.js";
+import { POS_OPS } from "./pos.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const enc = new TextEncoder();
@@ -440,6 +441,20 @@ export async function handleAdmin(request, env, url, respond, headers) {
       const data = await res.json();
       if (!res.ok) return bad(String(data.error || "ops_error"), res.status);
       return out(method === "GET" ? { ok: true, now: data.now, open: data.open } : { ok: true });
+    }
+
+    /* Kasa: masa, adisyon, ödeme (yönetici ve editör); rapor, fiyat ve geri alma yalnızca yönetici */
+    if (method === "POST" && path.startsWith("/admin/pos/")) {
+      const op = path.slice("/admin/pos/".length);
+      if (!Object.hasOwn(POS_OPS, op)) return bad("not_found", 404);
+      if (POS_OPS[op]) { const denied = requireAdmin(); if (denied) return denied; }
+      if (!env.POS) return bad("pos_not_configured", 503);
+      const body = await readBody(request, 65536);
+      const res = await env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body, actor: actor.name || actor.email }) });
+      const { audit, ...data } = await res.json();
+      if (res.ok && audit) await callAdmin(env, "auditAdd", { actor, action: `kasa.${op}`, target: "kasa", detail: audit });
+      return out(data, res.status);
     }
 
     /* Google Business Profile: yorum cevapları ve menü (yönetici ve editör) */

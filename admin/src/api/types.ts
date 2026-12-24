@@ -48,3 +48,22 @@ export interface GItem { labels: GLabel[]; attributes?: { price?: GPrice; [k: st
 export interface GSection { labels: GLabel[]; items?: GItem[]; [k: string]: unknown }
 export interface GMenu { labels: GLabel[]; sections?: GSection[]; [k: string]: unknown }
 export interface GoogleMenuState { menu: { menus: GMenu[] }; version: string }
+
+/** Kasa. Bütün tutarlar kuruştur. */
+export type PayMethod = "cash" | "card" | "other";
+export interface PosTable { id: string; name: string; area: string }
+export interface PosProduct { id: string; name: string; category: string; price: number; available: boolean }
+export interface PosLine { id: string; productId: string; name: string; category: string; price: number; qty: number; note: string; createdAt: number; createdBy: string }
+export interface PosPayment { id: string; method: PayMethod; amount: number; ts: number; createdBy: string }
+export interface PosOrder {
+  id: string; tableId: string | null; tableName: string; status: "open" | "paid" | "cancelled" | "merged"; guests: number; note: string;
+  discountKind: "pct" | "tl"; discountValue: number; openedAt: number; openedBy: string; closedAt: number; closedBy: string; day: string;
+  lines: PosLine[]; payments: PosPayment[]; subtotal: number; discount: number; total: number; paid: number; due: number;
+}
+export interface PosState { day: string; tables: PosTable[]; products: PosProduct[]; open: PosOrder[] }
+export interface PosReport {
+  from: string; to: string; count: number; guests: number; subtotal: number; discount: number; total: number;
+  methods: { method: PayMethod; amount: number; n: number }[]; products: { name: string; category: string; qty: number; amount: number }[];
+  hours: Record<string, number>; days: Record<string, number>; openCount: number; openDue: number;
+  orders: { id: string; tableName: string; total: number; discount: number; closedAt: number; closedBy: string; methods: PayMethod[]; items: string }[];
+}
