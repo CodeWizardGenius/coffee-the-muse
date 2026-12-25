@@ -25,8 +25,8 @@ let guest = null;
 /** Uygulama hazır olunca bir kez. */
 function setup() {
   const ses = session.fromPartition(PARTITION);
-  // YouTube'a uygulama adı ve Electron sürümü gönderilmez
-  ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, "").replace(/(like Gecko\)).*?(?= Chrome\/)/, "$1"), "tr-TR,tr,en-US,en");
+  // Tarayıcı kimliğine dokunulmaz, yalnızca dil eklenir: uygulama adı gizlenince YouTube, Windows 7'de videoyu yaklaşık 45 saniyede bir kesiyordu.
+  ses.setUserAgent(ses.getUserAgent(), "tr-TR,tr,en-US,en");
   const permitted = (p) => p === "fullscreen" || p === "clipboard-sanitized-write";
   ses.setPermissionRequestHandler((_wc, p, done) => done(permitted(p)));
   ses.setPermissionCheckHandler((_wc, p) => permitted(p));

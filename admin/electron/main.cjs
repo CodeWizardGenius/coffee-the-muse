@@ -69,6 +69,14 @@ ipcMain.on("show-window", showWindow);
 ipcMain.on("attention", () => { if (win && !win.isFocused()) { if (!win.isVisible()) win.showInactive(); win.flashFrame(true); } });
 app.on("before-quit", () => { app.isQuitting = true; });
 
+// Windows kapanırken önce yardımcı süreçleri (ses, çizim, sayfa) bu kodla kapatır, ana sürece en son haber verir. Ana süreç o arada
+// çizim sürecini yeniden açmaya çalışıp çöküyor, hata penceresi de Windows 7'nin kapanmasını bekletiyordu. Bu yüzden ilk işarette çıkılır.
+// Çıkış kodu 1: electron-updater, inmiş güncellemeyi bilgisayar kapanırken kurmaya başlamasın.
+const WINDOWS_ENDING = 0x40010004;
+const leaveWithWindows = ({ exitCode }) => { if (process.platform === "win32" && exitCode === WINDOWS_ENDING) app.exit(1); };
+app.on("child-process-gone", (_e, d) => leaveWithWindows(d));
+app.on("render-process-gone", (_e, _wc, d) => leaveWithWindows(d));
+
 function createTray() {
   tray = new Tray(fs.existsSync(ICON) ? nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }) : nativeImage.createEmpty());
   tray.setToolTip("The Muse Yönetim");
