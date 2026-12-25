@@ -52,6 +52,12 @@ async function checkPassword(password, stored) {
   }
 }
 
+/* Parola kodu, üretildiği andaki parolaya bağlanır: parola değişince eski kodların hepsi geçersiz olur */
+async function passwordMark(stored) {
+  if (!stored) return 0;
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`setpw:${stored}`))));
+}
+
 /* =========================================================
    AdminDO — tek örnek ("main"), senkron SQLite işlemleri
    ========================================================= */
@@ -164,7 +170,10 @@ export class AdminDO {
     return { ok: true };
   }
 
-  op_setPassword({ id, passHash, actor }) {
+  op_setPassword({ id, passHash, previous, actor }) {
+    // Aynı kodla eşzamanlı iki istek gelirse yalnızca ilki geçer
+    const row = this.sql.exec("SELECT pass_hash FROM users WHERE id = ?", id).toArray()[0];
+    if (!row || (row.pass_hash || null) !== (previous || null)) throw Object.assign(new Error("invalid_token"), { code: "invalid_token", status: 400 });
     this.sql.exec("UPDATE users SET pass_hash = ?, fails = 0, locked_until = 0, updated_at = ? WHERE id = ?",
       passHash, this.now(), id);
     this.log(actor || { id }, "kullanıcı.şifre", id);
@@ -386,9 +395,10 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if (String(body.password || "").length < 10) return bad("weak_password");
       const user = (await callAdmin(env, "getUser", { id: payload.uid })).data.row;
       if (!user || !user.active) return bad("invalid_token", 400);
-      if (Number(payload.pv || 0) !== (user.pass_hash ? 1 : 0)) return bad("invalid_token", 400); // tek kullanımlık
-      await callAdmin(env, "setPassword", { id: user.id, passHash: await hashPassword(String(body.password)), actor: user });
-      return out({ ok: true });
+      if ((payload.pv || 0) !== await passwordMark(user.pass_hash)) return bad("invalid_token", 400); // tek kullanımlık
+      const saved = await callAdmin(env, "setPassword", {
+        id: user.id, passHash: await hashPassword(String(body.password)), previous: user.pass_hash, actor: user });
+      return out(saved.data, saved.status);
     }
 
     /* ---- Buradan sonrası oturum ister ---- */
@@ -544,7 +554,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
         const user = (await callAdmin(env, "getUser", { id: userMatch[1] })).data.row;
         if (!user) return bad("not_found", 404);
         const setupToken = await signToken(env.SESSION_SECRET, {
-          v: 1, scope: "setpw", uid: user.id, pv: user.pass_hash ? 1 : 0, exp: Math.floor(Date.now() / 1000) + 2 * 86400 });
+          v: 1, scope: "setpw", uid: user.id, pv: await passwordMark(user.pass_hash), exp: Math.floor(Date.now() / 1000) + 2 * 86400 });
         await callAdmin(env, "auditAdd", { actor, action: "kullanıcı.sıfırlama", target: user.email });
         return out({ ok: true, setupToken });
       }
