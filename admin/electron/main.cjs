@@ -24,8 +24,8 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // Bu yüzden Windows 10 öncesinde Chromium'un içindeki kök listesi kullanılır; Windows 10/11 kendi güncel listesinde kalır.
 if (process.platform === "win32" && Number(os.release().split(".")[0]) < 10) app.commandLine.appendSwitch("enable-features", "ChromeRootStoreUsed");
 
-// Windows 10/11: başlık çubuğunu uygulama çizer, pencere düğmeleri aynı renkte üstüne gelir. Eski Windows'ta standart çerçeve kalır.
-const CUSTOM_BAR = process.platform === "win32" && Number(os.release().split(".")[0]) >= 10;
+// Başlık çubuğunu uygulama çizer, pencere düğmeleri aynı renkte üstüne gelir (Windows 7 dahil).
+const CUSTOM_BAR = process.platform === "win32";
 const BAR_HEIGHT = 36; // src/index.css > .title-bar ile aynı
 
 let win, tray;

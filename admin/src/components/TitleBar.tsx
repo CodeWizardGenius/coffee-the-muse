@@ -1,5 +1,5 @@
 /** Uygulamanın kendi başlık çubuğu: sürüklenir, çift tıklayınca büyür. Küçült/büyüt/kapat düğmelerini
-    Windows aynı renkte üstüne çizer (electron/main.cjs > titleBarOverlay). Windows 7/8'de ve tarayıcıda görünmez. */
+    Windows aynı renkte üstüne çizer (electron/main.cjs > titleBarOverlay). Tarayıcıda görünmez. */
 export function TitleBar() {
   if (!(window as any).muse?.titleBar) return null;
   return (
