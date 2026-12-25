@@ -1,4 +1,4 @@
-import { Armchair, BarChart3, CheckCircle2, Coffee, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageSquare, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
+import { Armchair, BarChart3, CheckCircle2, Coffee, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageSquare, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
 export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
@@ -17,6 +17,7 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
   { title: "İnternet sitesi", pages: [
     { to: "/stok", label: "Var / Tükendi", icon: CheckCircle2, words: "stok bitti" },
     { to: "/menu", label: "Site Menüsü", icon: Coffee, words: "ürün fiyat zam kategori yazdır" },
+    { to: "/qr", label: "Menü QR Kodları", icon: QrCode, words: "karekod masa kartı yazdır" },
     { to: "/anasayfa", label: "Ana Sayfa", icon: Home, words: "açılış video hikâye" },
     { to: "/galeri", label: "Galeri", icon: Image, words: "fotoğraf" },
     { to: "/duyurular", label: "Duyurular", icon: Megaphone, words: "kampanya şerit" }

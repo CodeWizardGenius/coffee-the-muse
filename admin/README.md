@@ -31,6 +31,12 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 - Ürün fotoğrafları kasanın kendi deposundadır (400 piksellik kare WebP), siteye çıkmaz. **Toplu fotoğraf** dosyaları adına göre eşleştirir: "Latte.jpg" → Latte. Fotoğrafı olmayan üründe kategori simgesi görünür.
 - Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
 
+## Menü QR kodları
+**Menü QR Kodları** sayfası sitedeki menüyü açan kartları A4'e 4 küçük ya da 1 büyük olarak yazdırır, kodu PNG olarak kaydeder. QR yalnızca adresi taşır; menü değişince yeniden basılmaz.
+- **Masalar için**: `masa.html?masa=N` (N 1-99). Garson çağrısı bu numarayla gelir. Kasadaki masa adlarıyla (Bahçe 1, Cam 2…) bağı yoktur; yalnızca ilk açılıştaki kart sayısı kasadaki masa sayısından alınır.
+- **Genel menü**: `menu.html`.
+- `public/qrcode.min.js`, sitedeki `assets/js/vendor/qrcode.min.js` ile aynı dosyadır. Modül olarak çalışmadığı için `index.html`'den yüklenir.
+
 ## YouTube
 Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka sayfaya geçilince ya da pencere tepsiye inince çalmaya devam eder; masa çağrısı zili çalarken video yaklaşık 2 saniye susar. Uygulamadan çıkış yapılınca (oturum kapatılınca) durur.
 - **Yalıtım** (`electron/youtube.cjs`): kendi oturumu (`persist:youtube`) vardır; Node'a, `window.muse` köprüsüne ve yönetim oturumuna erişemez. Yalnızca YouTube ve Google giriş sayfaları açılır, diğer bağlantılar tarayıcıya gider. İndirme, kamera, mikrofon ve bildirim izinleri kapalıdır.

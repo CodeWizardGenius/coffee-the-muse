@@ -8,6 +8,7 @@ import { NotificationsProvider } from "./lib/notifications";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { MenuPage } from "./pages/MenuPage";
+import { QrPage } from "./pages/QrPage";
 import { HomePage } from "./pages/HomePage";
 import { GalleryPage } from "./pages/GalleryPage";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage";
@@ -52,6 +53,7 @@ function Screens() {
         <Route path="yorumlar" element={<ReviewsPage />} />
         <Route path="google-menu" element={<GoogleMenuPage />} />
         <Route path="menu" element={<MenuPage />} />
+        <Route path="qr" element={<QrPage />} />
         <Route path="anasayfa" element={<HomePage />} />
         <Route path="galeri" element={<GalleryPage />} />
         <Route path="duyurular" element={<AnnouncementsPage />} />
