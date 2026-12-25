@@ -20,6 +20,9 @@ const ICON = path.join(__dirname, "icon.png");
 app.setAppUserModelId("tr.coffeethemuse.admin");
 // Zil, pencereye hiç tıklanmamışken de çalabilsin
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+// Güncellemesiz Windows 7 sunucunun sertifika kökünü (ISRG Root X1) tanımaz, kök listesini de yenileyemez: uygulama hiç bağlanamaz.
+// Bu yüzden Windows 10 öncesinde Chromium'un içindeki kök listesi kullanılır; Windows 10/11 kendi güncel listesinde kalır.
+if (process.platform === "win32" && Number(os.release().split(".")[0]) < 10) app.commandLine.appendSwitch("enable-features", "ChromeRootStoreUsed");
 
 // Windows 10/11: başlık çubuğunu uygulama çizer, pencere düğmeleri aynı renkte üstüne gelir. Eski Windows'ta standart çerçeve kalır.
 const CUSTOM_BAR = process.platform === "win32" && Number(os.release().split(".")[0]) >= 10;

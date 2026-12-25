@@ -67,6 +67,8 @@ Sürüm numarası artmadan yayınlanan değişiklik bilgisayarlara ulaşmaz. Dep
 ## Güvenlik notu
 Electron 22'nin Chromium'u eskidir ve yama almaz; Windows 7 desteği için kabul edilen bir ödünleşimdir. Yönetim arayüzü yalnızca kendi Worker'ınıza bağlanır. Uygulama içinde açılan tek dış site YouTube'dur (yukarıdaki yalıtımla); eski Chromium yüzünden oradaki risk güncel bir tarayıcıdan yüksektir. Diğer dış sayfalar tarayıcıya yönlendirilir, `contextIsolation` ve `sandbox` açıktır.
 
+Windows 10 öncesinde sunucu sertifikaları Windows'un değil, Electron'un içindeki kök listesiyle doğrulanır (`electron/main.cjs`, `ChromeRootStoreUsed`): güncellemesiz Windows 7 bugünkü kökleri tanımaz ve uygulama hiç bağlanamazdı. Bu liste Electron 22 ile donmuştur; sunucu ileride bambaşka bir köke geçerse eski Windows'ta bağlantı yeniden kesilebilir.
+
 ## Bilinen eksikler
 - Oturum belirteci `localStorage`/`sessionStorage`'da; Windows kimlik deposuna (keytar/safeStorage) taşınmalı.
 - Sürükle-bırak sıralama yerine yukarı/aşağı düğmeleri var.
