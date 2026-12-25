@@ -1,67 +1,109 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Upload, Megaphone, ExternalLink } from "lucide-react";
-import { api, fetchSiteJson, SITE_URL } from "../api/client";
+import { Armchair, CheckCircle2, ChevronRight, Coffee, HandPlatter, Image, Megaphone, MessageSquare, ReceiptText, type LucideIcon } from "lucide-react";
+import { api, errorText, fetchSiteJson } from "../api/client";
 import { useAuth } from "../lib/auth";
-import { fmtDate } from "../components/ui";
-import { actionText, actorText, CONTENT_NAMES, targetText } from "../lib/audit";
-import type { AuditRow, MenuDoc, SiteDoc, User } from "../api/types";
+import { callText, useNotifications } from "../lib/notifications";
+import { openState } from "../lib/hours";
+import { tl } from "../lib/pos";
+import { Notice, PageHead, Pill, fmtDate } from "../components/ui";
+import { actionText, actorText, targetText } from "../lib/audit";
+import { Bars, dayName, shift } from "./PosReportPage";
+import type { AuditRow, MenuDoc, PosReport, PosState, SiteDoc, User } from "../api/types";
 
-const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-
+const REFRESH_MS = 60000;
 /** Yayındaki içerik; uygulamadan yayın yapılmadıysa sitenin kendi verisi. */
 const live = async <T,>(key: string) => (await api.getContent<T>(key)).data.content?.published ?? fetchSiteJson<T>(key);
 
 export function Dashboard() {
   const { user } = useAuth();
+  const admin = user?.role === "admin";
+  const { calls, waiting, closeCall } = useNotifications();
   const [menu, setMenu] = useState<MenuDoc | null>(null);
   const [site, setSite] = useState<SiteDoc | null>(null);
+  const [till, setTill] = useState<PosState | null>(null);
+  const [week, setWeek] = useState<PosReport | null>(null);
   const [log, setLog] = useState<AuditRow[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [recent, setRecent] = useState<{ key: string; updated_at: number; updated_by: string }[]>([]);
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
 
   useEffect(() => {
     live<MenuDoc>("menu").then(setMenu).catch(() => {});
-    if (user?.role === "admin") {
+    if (admin) {
       live<SiteDoc>("site").then(setSite).catch(() => {});
       api.users().then((r) => setUsers(r.users)).catch(() => {});
-      api.audit({}).then((r) => setLog(r.items.slice(0, 10))).catch(() => {});
+      api.audit({}).then((r) => setLog(r.items.filter((x) => x.action !== "giriş").slice(0, 7))).catch(() => {});
     }
-    api.listContent().then((r) => setRecent(r.data.items.sort((a, b) => b.updated_at - a.updated_at).slice(0, 5))).catch(() => {});
-  }, [user]);
+    const load = async () => {
+      try {
+        const s = await api.pos<PosState>("state"); setTill(s);
+        if (admin) setWeek(await api.pos<PosReport>("report", { from: shift(s.day, -6), to: s.day }));
+      } catch { /* bağlantı uyarısı üstte görünür, kutular son bilgiyi gösterir */ }
+    };
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    return () => clearInterval(t);
+  }, [admin]);
 
-  const items = menu?.items ?? [];
-  const today = site?.hours?.[DAYS[new Date().getDay()]];
-  const now = new Date().toTimeString().slice(0, 5);
-  const isOpen = today && !today.closed && now >= today.open && (today.close === "24:00" || today.close <= today.open || now < today.close);
+  const done = async (id: string) => {
+    setBusy(id); setErr("");
+    try { await closeCall(id); } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
+  };
+  const tables = till?.open.filter((o) => o.tableId) ?? [];
+  const out = menu?.items.filter((i) => i.available === false) ?? [];
+  const state = site && openState(site);
 
   return (
     <div className="space-y-6 pt-6">
-      <h1 className="text-3xl">Merhaba {user?.name || ""} ☕</h1>
-      <div className="grid gap-4 md:grid-cols-4">
-        <div className="card"><div className="text-4xl font-serif">{menu ? items.length : "…"}</div>Toplam ürün</div>
-        <div className="card"><div className="text-4xl font-serif">{items.filter((i) => i.available !== false).length} / {items.filter((i) => i.available === false).length}</div>Aktif / pasif</div>
-        {site && <div className="card"><div className="text-xl font-serif">{today ? (today.closed ? "Bugün kapalı" : `${today.open} – ${today.close}`) : "—"}</div>Bugünün saatleri</div>}
-        {site && <div className="card"><div className={`text-2xl font-serif ${isOpen ? "text-green-600" : "text-red-600"}`}>{isOpen ? "Şu an açık" : "Şu an kapalı"}</div>Durum</div>}
+      <PageHead title={`Merhaba${user?.name ? ` ${user.name}` : ""} ☕`} sub={new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}>
+        {state && <div className="flex items-center gap-3"><Pill tone={state.open ? "ok" : "bad"}>{state.open ? "Şu an açık" : "Şu an kapalı"}</Pill><span className="font-semibold">{state.label}</span></div>}
+      </PageHead>
+      {err && <Notice error>{err}</Notice>}
+
+      {calls.length > 0 && <section aria-label="Masa çağrıları" className="grid gap-3 md:grid-cols-2">
+        {calls.map((c) => <div key={c.id} className="flex items-center gap-4 rounded-2xl bg-caramel p-4 text-espresso">
+          {c.type === "bill" ? <ReceiptText size={28} className="shrink-0" /> : <HandPlatter size={28} className="shrink-0" />}
+          <div className="min-w-0 flex-1"><b className="text-xl">Masa {c.masa}</b><div>{callText(c)}</div></div>
+          <button className="btn bg-espresso text-cream hover:brightness-125" disabled={busy === c.id} onClick={() => done(c.id)}>Tamam</button>
+        </div>)}
+      </section>}
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
+        {admin && <Tile to="/rapor" value={week ? tl(week.days[week.to] ?? 0) : "…"} label="Bugünkü satış" sub={week ? `7 günde ${tl(week.total)}` : ""} />}
+        <Tile to="/masalar" value={till ? String(tables.length) : "…"} label="Dolu masa" sub={tables.length ? `Kalan ${tl(tables.reduce((n, o) => n + o.due, 0))}` : till ? "Bütün masalar boş" : ""} />
+        <Tile to="/yorumlar" value={waiting === null ? "…" : String(waiting)} label="Cevap bekleyen yorum" sub={waiting === 0 ? "Hepsi cevaplandı" : ""} />
+        <Tile to="/stok" value={menu ? String(out.length) : "…"} label="Sitede tükenen ürün" sub={out.length ? out.slice(0, 3).map((i) => i.name).join(", ") : menu ? "Hepsi var" : ""} />
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Link className="btn-primary" to="/stok">Var / Tükendi</Link>
-        <Link className="btn-primary" to="/yorumlar">Google yorumlarına cevap ver</Link>
-        <Link className="btn-ghost" to="/menu?yeni=1"><Plus /> Yeni ürün ekle</Link>
-        <Link className="btn-ghost" to="/galeri"><Upload /> Fotoğraf yükle</Link>
-        <Link className="btn-ghost" to="/duyurular"><Megaphone /> Duyuru yayınla</Link>
-        <a className="btn-ghost" href={SITE_URL} target="_blank" rel="noreferrer"><ExternalLink /> Siteyi görüntüle ↗</a>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="card"><h2 className="mb-3 text-xl">Son güncellenen içerikler</h2>
-          {recent.map((r) => <div key={r.key} className="flex flex-wrap justify-between gap-x-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span>{CONTENT_NAMES[r.key] ?? r.key}</span><span className="min-w-0 text-sm opacity-70">{r.updated_by} · {fmtDate(r.updated_at)}</span></div>)}
-          {!recent.length && <p className="opacity-60">Henüz kayıt yok.</p>}
-        </div>
-        {user?.role === "admin" && <div className="card"><h2 className="mb-3 text-xl">Son değişiklikler</h2>
-          {log.map((r) => <div key={r.id} className="border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div><b>{actorText(r, users)}</b> · {actionText(r)}</div>{targetText(r) && <div className="line-clamp-2 text-sm opacity-70">{targetText(r)}</div>}<div className="text-xs opacity-60">{fmtDate(r.ts)}</div></div>)}
-          {!log.length && <p className="opacity-60">Henüz kayıt yok.</p>}
-        </div>}
-      </div>
+
+      <section><h2 className="mb-3 text-xl">Hızlı işlemler</h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-3">
+          <Action to="/masalar" icon={Armchair} title="Sipariş al" text="Masalar ve hızlı satış" />
+          <Action to="/stok" icon={CheckCircle2} title="Ürün tükendi" text="Sitede Tükendi yap" />
+          <Action to="/menu" icon={Coffee} title="Sitede fiyat değiştir" text="Ürünler ve kategoriler" />
+          <Action to="/yorumlar" icon={MessageSquare} title="Yorumlara cevap ver" text="Google yorumları" />
+          <Action to="/galeri" icon={Image} title="Fotoğraf ekle" text="Sitedeki galeri" />
+          <Action to="/duyurular?yeni=1" icon={Megaphone} title="Duyuru yaz" text="Kampanya, tatil, etkinlik" />
+        </div></section>
+
+      {admin && <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card"><h2 className="mb-3 text-xl">Son 7 günün satışı</h2>
+          {week ? <Bars rows={Array.from({ length: 7 }, (_, i) => shift(week.to, i - 6)).map((d) => [dayName(d), week.days[d] ?? 0])} /> : <p className="opacity-70">Yükleniyor…</p>}</section>
+        <section className="card"><div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl">Son işlemler</h2><Link className="text-sm font-semibold underline underline-offset-4" to="/gecmis">Tümü</Link></div>
+          {log.map((r) => <div key={r.id} className="flex gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div className="min-w-0 flex-1"><b>{actorText(r, users)}</b> · {actionText(r)}{targetText(r) && <div className="truncate text-sm opacity-70">{targetText(r)}</div>}</div><span className="shrink-0 text-sm opacity-60">{fmtDate(r.ts)}</span></div>)}
+          {!log.length && <p className="opacity-70">Henüz kayıt yok.</p>}</section>
+      </div>}
     </div>
   );
 }
+
+const Tile = ({ to, value, label, sub }: { to: string; value: string; label: string; sub: string }) => (
+  <Link to={to} className="card transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
+    <div className="font-serif text-4xl">{value}</div><div className="mt-1 font-semibold">{label}</div><div className="min-h-[1.25rem] truncate text-sm opacity-70">{sub}</div>
+  </Link>
+);
+const Action = ({ to, icon: Icon, title, text }: { to: string; icon: LucideIcon; title: string; text: string }) => (
+  <Link to={to} className="card flex items-center gap-3 !p-3 transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-caramel/25"><Icon size={24} /></span>
+    <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block truncate text-sm opacity-70">{text}</span></span><ChevronRight size={18} className="opacity-50" />
+  </Link>
+);

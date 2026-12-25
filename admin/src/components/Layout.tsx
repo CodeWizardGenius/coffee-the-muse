@@ -1,32 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageSquare, MapPin, BarChart3, Coffee, Home, Image, Megaphone, Store, Search, Users, History, Trash2, Settings, Menu as MenuIcon, LogOut, WifiOff, Moon, Sun, ExternalLink, Youtube as YoutubeIcon, Armchair, Tags, Receipt, HeartHandshake } from "lucide-react";
+import { ExternalLink, LogOut, Menu as MenuIcon, Moon, Settings, Sun, Trash2, WifiOff } from "lucide-react";
 import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
+import { useNotifications } from "../lib/notifications";
+import { GROUPS, SETTINGS, type Page } from "./nav";
 import { NotificationBell } from "./NotificationBell";
+import { QuickFind } from "./QuickFind";
 import { hasResume, YouTube } from "./YouTube";
 import { queueSize, SITE_URL } from "../api/client";
-
-const NAV = [
-  { to: "/", label: "Gösterge Paneli", icon: BarChart3, end: true },
-  { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair },
-  { to: "/kasa-urunleri", label: "Kasa Ürünleri", icon: Tags },
-  { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true },
-  { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true },
-  { to: "/stok", label: "Var / Tükendi", icon: CheckCircle2 },
-  { to: "/yorumlar", label: "Google Yorumlar", icon: MessageSquare },
-  { to: "/menu", label: "Menü (fiyat, ürün)", icon: Coffee },
-  { to: "/google-menu", label: "Google'daki Menü", icon: MapPin },
-  { to: "/anasayfa", label: "Ana Sayfa", icon: Home },
-  { to: "/galeri", label: "Galeri", icon: Image },
-  { to: "/duyurular", label: "Duyurular", icon: Megaphone },
-  { to: "/youtube", label: "YouTube", icon: YoutubeIcon },
-  { to: "/isletme", label: "İşletme Bilgileri", icon: Store, admin: true },
-  { to: "/ayarlar", label: "SEO ve Ayarlar", icon: Settings, admin: true },
-  { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true },
-  { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true },
-  { to: "/cop", label: "Çöp Kutusu", icon: Trash2 }
-];
 
 // Dar pencerede yan menü kendiliğinden simgelere iner, genişleyince açılır.
 const WIDE = "(min-width: 1100px)";
@@ -42,7 +24,20 @@ export function Layout() {
   useEffect(() => { if (onYouTube) setYouTubeOpen(true); }, [onYouTube]);
   const [online, setOnline] = useState(navigator.onLine);
   const [dark, setDark] = useState(() => localStorage.getItem("muse-theme") ? localStorage.getItem("muse-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
-  const search = useRef<HTMLInputElement>(null);
+  const { waiting } = useNotifications();
+  const admin = user?.role === "admin";
+  const settings = useMemo(() => SETTINGS.filter((p) => !p.admin || admin), [admin]);
+  const groups = useMemo(() => {
+    const allowed = GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => !p.admin || admin) }));
+    const last: Page = admin ? { to: settings[0].to, label: "Ayarlar", icon: Settings } : { to: "/cop", label: "Çöp Kutusu", icon: Trash2 };
+    return allowed.map((g, i) => (i === allowed.length - 1 ? { ...g, pages: [...g.pages, last] } : g));
+  }, [admin, settings]);
+  const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => !p.admin || admin), [admin]);
+  const inSettings = settings.some((p) => p.to === pathname);
+  const badge: Record<string, number | null> = { "/yorumlar": waiting };
+  /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
+  const go = async (to: string) => { if (to.split("?")[0] === pathname || (await confirmLeave())) nav(to); };
+  const goRef = useRef(go); goRef.current = go;
 
   useEffect(() => {
     const wide = matchMedia(WIDE);
@@ -53,7 +48,7 @@ export function Layout() {
   useEffect(() => { main.current?.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
   // Tepsi menüsü "Bakım modunu aç/kapat": Ayarlar ekranına götürür (yetki sunucuda kontrol edilir)
-  useEffect(() => (window as any).muse?.onToggleMaintenance?.(() => nav("/ayarlar")), [nav]);
+  useEffect(() => (window as any).muse?.onToggleMaintenance?.(() => goRef.current("/ayarlar")), []);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
     window.addEventListener("online", on); window.addEventListener("offline", off);
@@ -61,18 +56,11 @@ export function Layout() {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === "s") { e.preventDefault(); window.dispatchEvent(new Event("muse-save")); }
-      if (k === "n") { e.preventDefault(); nav("/menu?yeni=1"); }
-      if (k === "k") { e.preventDefault(); search.current?.focus(); }
+      if (k === "n") { e.preventDefault(); if (!document.querySelector('[aria-modal="true"]')) goRef.current("/menu?yeni=1"); }
     };
     window.addEventListener("keydown", keys);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", keys); };
-  }, [nav]);
-
-  const guard = async (e: React.MouseEvent, to: string) => {
-    if (!(window as any).__museDirty) return;
-    e.preventDefault();
-    if (await confirmLeave()) nav(to);
-  };
+  }, []);
 
   return (
     <div className="flex h-full">
@@ -82,12 +70,21 @@ export function Layout() {
           {open && <span className="flex-1 whitespace-nowrap font-serif text-xl">The Muse</span>}
           <button className="flex h-12 w-12 items-center justify-center rounded-xl hover:bg-white/10" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Menüyü daralt" : "Menüyü genişlet"}><MenuIcon /></button>
         </div>
-        <nav className="space-y-1">
-          {NAV.filter((n) => !n.admin || user?.role === "admin").map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} onClick={(e) => guard(e, to)} title={label}
-              className={({ isActive }) => `flex min-h-[48px] items-center gap-3 rounded-xl px-3 ${open ? "" : "justify-center"} ${isActive ? "bg-caramel text-espresso" : "hover:bg-white/10"}`}>
-              <Icon size={22} className="shrink-0" /> {open && <span>{label}</span>}
-            </NavLink>
+        <nav aria-label="Sayfalar">
+          {groups.map((g) => (
+            <div key={g.title}>
+              {g.title && (open ? <div className="nav-title">{g.title}</div> : <hr className="mx-3 my-2 border-cream/15" />)}
+              {g.pages.map(({ to, label, icon: Icon }) => {
+                const on = to === pathname || (inSettings && label === "Ayarlar"), n = badge[to];
+                return (
+                  <NavLink key={to} to={to} onClick={(e) => { e.preventDefault(); go(to); }} title={open ? undefined : label} aria-label={`${label}${n ? `, ${n} bekliyor` : ""}`} aria-current={on ? "page" : undefined}
+                    className={`nav-item relative ${open ? "" : "justify-center"} ${on ? "nav-item-on" : ""}`}>
+                    <Icon size={21} className="shrink-0" /> {open && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                    {!!n && <span className={`flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-xs font-bold ${on ? "bg-espresso text-cream" : "bg-caramel text-espresso"} ${open ? "" : "absolute right-1 top-0"}`}>{n > 99 ? "99+" : n}</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
           ))}
         </nav>
       </aside>
@@ -98,18 +95,20 @@ export function Layout() {
           </div>
         )}
         <header className="app-header shrink-0 border-b border-espresso/10 pl-6 py-3 dark:border-cream/15"><div className="page flex items-center gap-4">
-          <div className="relative mr-auto min-w-0 max-w-md flex-1">
-            <Search className="absolute left-3 top-3.5 opacity-50" size={20} />
-            <input ref={search} className="field pl-10" placeholder="Ara… (Ctrl+K)" onKeyDown={(e) => { if (e.key === "Enter") nav(`/menu?ara=${encodeURIComponent((e.target as HTMLInputElement).value)}`); }} />
-          </div>
-          <a className="btn-ghost" href={SITE_URL} target="_blank" rel="noreferrer"><ExternalLink size={18} /> Siteyi görüntüle</a>
+          <QuickFind pages={allPages} go={go} />
+          <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>
           <NotificationBell />
-          <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label="Tema">{dark ? <Sun /> : <Moon />}</button>
+          <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>
           <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{user?.role === "admin" ? "Yönetici" : "Editör"}</div></div>
-          <button className="btn-ghost !px-3" onClick={logout} aria-label="Çıkış"><LogOut /></button>
+          <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>
         </div></header>
         <div className="relative min-h-0 flex-1">
-          <main ref={main} className="h-full overflow-auto px-6 pb-10"><div className="page"><Outlet /></div></main>
+          <main ref={main} className="h-full overflow-auto px-6 pb-10"><div className="page">
+            {inSettings && settings.length > 1 && <nav aria-label="Ayarlar" className="flex flex-wrap gap-x-6 border-b border-espresso/15 pt-2 dark:border-cream/15">
+              {settings.map(({ to, label, icon: Icon }) => <button key={to} aria-current={to === pathname ? "page" : undefined} className={`tab !text-base ${to === pathname ? "tab-on" : ""}`} onClick={() => go(to)}><Icon size={18} /> {label}</button>)}
+            </nav>}
+            <Outlet />
+          </div></main>
           {youTubeOpen && <YouTube visible={onYouTube} />}
         </div>
       </div>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, RefreshCw, Save, Trash2, Undo2, UploadCloud } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, Pencil, Plus, RefreshCw, Save, Trash2, Undo2, UploadCloud } from "lucide-react";
 import { api, ApiError, errorText } from "../api/client";
-import { Field, Modal } from "../components/ui";
+import { Empty, Field, Loading, Modal, Notice, Pill, SearchBox } from "../components/ui";
 import { ask } from "../lib/dialog";
+import { has } from "../lib/pos";
 import type { GItem, GLabel, GMenu, GPrice, GSection, MenuDoc } from "../api/types";
 
 type Draft = { menus: GMenu[]; saved: GMenu[]; version: string };
@@ -27,6 +28,7 @@ export function GoogleMenuPage() {
   const [draft, setDraft] = useState<Draft | null>(kept);
   const [item, setItem] = useState<ItemEdit | null>(null);
   const [section, setSection] = useState<SectionEdit | null>(null);
+  const [q, setQ] = useState("");
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const dirty = !!draft && JSON.stringify(draft.menus) !== JSON.stringify(draft.saved);
 
@@ -115,53 +117,64 @@ export function GoogleMenuPage() {
   const menus = draft?.menus ?? [];
   const targets = menus.flatMap((m, mi) => (m.sections ?? []).map((s, si) => ({ value: `${mi}:${si}`, label: menus.length > 1 ? `${nameOf(m)} › ${nameOf(s)}` : nameOf(s) })));
 
+  const hit = (i: GItem) => has(`${nameOf(i)} ${i.labels?.[0]?.description ?? ""}`, q);
+  const first = () => { const [m, s] = targets[0].value.split(":").map(Number); setItem({ m, s, i: null }); };
+  const reread = async () => { if (!dirty || (await ask("Kaydedilmemiş değişiklikler silinip menü Google'dan yeniden okunsun mu?", "Yeniden oku"))) { setMsg(""); load(); } };
+
   return (
-    <div className="space-y-4 pt-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl">Google'daki menü</h1>
-        <button className="btn-ghost" disabled={busy} onClick={async () => { if (!dirty || (await ask("Kaydedilmemiş değişiklikler silinip menü Google'dan yeniden okunsun mu?", "Yeniden oku"))) { setMsg(""); load(); } }}><RefreshCw size={18} /> Yenile</button>
-      </div>
-      <p className="opacity-80">Buradaki düzenlemeler yalnızca Google Haritalar ve Arama'daki menünüzü değiştirir, sitedeki menü aynı kalır.</p>
-      {msg && <p role="status" className="font-semibold text-green-700 dark:text-green-300">{msg}</p>}
-      {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
-
-      {draft && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-espresso/10 bg-cream/95 p-3 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
-          <span className="mr-auto pl-1">{dirty ? <b className="text-amber-700 dark:text-amber-300">Google'da olmayan değişiklikler var</b> : `${count(menus)} ürün`}</span>
-          {dirty && <button className="btn-ghost" disabled={busy} onClick={async () => { if (await ask("Yaptığınız değişiklikler silinsin mi?", "Sil")) setDraft({ ...draft, menus: copy(draft.saved) }); }}><Undo2 size={18} /> Vazgeç</button>}
-          <button className="btn-ghost" disabled={busy} onClick={() => setSection({ m: 0, s: null })}><Plus size={18} /> Kategori</button>
-          <button className="btn-ghost" disabled={busy || !targets.length} onClick={() => { const [m, s] = targets[0].value.split(":").map(Number); setItem({ m, s, i: null }); }}><Plus size={18} /> Ürün</button>
-          <button className="btn-primary" disabled={busy || !dirty} onClick={() => save()}><Save size={18} /> {busy ? "Bekleyin…" : "Google'a kaydet"}</button>
-        </div>
-      )}
-
-      {!draft && <div className="card">{busy ? "Google'daki menü okunuyor…" : "Menü okunamadığı için düzenleme kapalı. Yenile'ye basıp tekrar deneyin."}</div>}
-      {draft && !targets.length && <div className="card opacity-80">Google'da henüz menü yok. "Kategori" ile başlayın ya da aşağıdan sitedeki menüyü gönderin.</div>}
-      {menus.map((m, mi) => (m.sections ?? []).map((s, si) => (
-        <section key={`${mi}:${si}`} className="card" aria-label={nameOf(s)}>
-          <div className="mb-2 flex items-center gap-2">
-            <div className="min-w-0 flex-1"><h2 className="text-xl">{menus.length > 1 ? `${nameOf(m)} › ` : ""}{nameOf(s)}</h2>{s.labels?.[0]?.description && <p className="text-sm opacity-70">{s.labels[0].description}</p>}</div>
-            <button className="btn-ghost !px-3" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: null })} aria-label={`${nameOf(s)} kategorisine ürün ekle`}><Plus size={18} /></button>
-            <button className="btn-ghost !px-3" disabled={busy} onClick={() => setSection({ m: mi, s: si })} aria-label={`${nameOf(s)} kategorisini düzenle`}><Pencil size={18} /></button>
-            <button className="btn-ghost !px-3" disabled={busy} onClick={() => removeSection(mi, si, s)} aria-label={`${nameOf(s)} kategorisini sil`}><Trash2 size={18} /></button>
+    <div>
+      <div className="sticky top-0 z-20 -mx-6 mb-5 border-b border-espresso/10 bg-cream/95 px-6 py-3 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-3xl">Google'daki Menü</h1>
+          {draft && (dirty ? <Pill tone="wait"><Clock size={14} /> Google'a kaydedilmedi</Pill> : <Pill tone="ok"><CheckCircle2 size={14} /> Google ile aynı</Pill>)}
+          <div className="ml-auto flex gap-3">
+            {dirty ? <button className="btn-ghost" disabled={busy} onClick={async () => { if (draft && (await ask("Yaptığınız değişiklikler silinsin mi?", "Sil"))) setDraft({ ...draft, menus: copy(draft.saved) }); }}><Undo2 size={18} /> Vazgeç</button>
+              : <button className="btn-ghost" disabled={busy} onClick={reread}><RefreshCw size={18} className={busy ? "animate-spin" : ""} /> Yenile</button>}
+            <button className="btn-primary" disabled={busy || !dirty} onClick={() => save()}><Save size={18} /> {busy ? "Bekleyin…" : "Google'a kaydet"}</button>
           </div>
-          {(s.items ?? []).map((i, ii) => (
-            <div key={ii} className="flex items-center gap-2 border-t border-espresso/10 py-2 dark:border-cream/10">
-              <div className="min-w-0 flex-1"><div className="font-semibold">{nameOf(i)}</div>{i.labels?.[0]?.description && <div className="truncate text-sm opacity-70">{i.labels[0].description}</div>}</div>
-              <span className={`whitespace-nowrap ${i.attributes?.price ? "" : "text-sm opacity-60"}`}>{priceText(i.attributes?.price)}</span>
-              <button className="btn-ghost !px-3" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: ii })} aria-label={`${nameOf(i)} düzenle`}><Pencil size={18} /></button>
-              <button className="btn-ghost !px-3" disabled={busy} onClick={() => removeItem(mi, si, ii, nameOf(i))} aria-label={`${nameOf(i)} sil`}><Trash2 size={18} /></button>
+        </div>
+      </div>
+      <div className="space-y-4">
+      <p className="opacity-80">Google Haritalar ve Arama'da görünen menü. Sitedeki menü ve kasa buradan değişmez.</p>
+      {msg && <Notice>{msg}</Notice>}
+      {err && <Notice error>{err}</Notice>}
+
+      {!draft && (busy ? <Loading text="Google'daki menü okunuyor…" /> : <div className="card space-y-4"><p className="text-lg"><b>Menü okunamadı.</b> Google'daki menü yanlışlıkla değişmesin diye düzenleme kapalı.</p><button className="btn-primary" onClick={load}><RefreshCw size={18} /> Yeniden dene</button></div>)}
+      {draft && <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={q} onChange={setQ} placeholder={`${count(menus)} ürün içinde ara…`} />
+        <button className="btn-ghost" disabled={busy} onClick={() => setSection({ m: 0, s: null })}><Plus size={18} /> Yeni kategori</button>
+        <button className="btn-primary" disabled={busy || !targets.length} onClick={first}><Plus size={18} /> Yeni ürün</button>
+      </div>}
+      {draft && !targets.length && <Empty icon={MapPin} title="Google'da henüz menü yok" text="Yeni kategori ile başlayın ya da aşağıdan sitedeki menüyü gönderin." />}
+      {menus.map((m, mi) => (m.sections ?? []).map((s, si) => {
+        const rows = (s.items ?? []).map((i, ii) => ({ i, ii })).filter((r) => hit(r.i));
+        if (q.trim() && !rows.length) return null;
+        return <section key={`${mi}:${si}`} className="card !py-3" aria-label={nameOf(s)}>
+          <div className="flex items-center gap-2 pb-2">
+            <div className="min-w-0 flex-1"><h2 className="text-xl">{menus.length > 1 ? `${nameOf(m)} › ` : ""}{nameOf(s)} <span className="font-sans text-sm opacity-60">{s.items?.length ?? 0} ürün</span></h2>{s.labels?.[0]?.description && <p className="text-sm opacity-70">{s.labels[0].description}</p>}</div>
+            <button className="btn-ghost !min-h-[44px] !px-3 !py-2" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: null })} aria-label={`${nameOf(s)} kategorisine ürün ekle`}><Plus size={18} /> Ürün</button>
+            <button className="btn-ghost !min-h-[44px] !px-3 !py-2" disabled={busy} onClick={() => setSection({ m: mi, s: si })} aria-label={`${nameOf(s)} kategorisini düzenle`} title="Kategoriyi düzenle"><Pencil size={18} /></button>
+            <button className="btn-ghost !min-h-[44px] !px-3 !py-2" disabled={busy} onClick={() => removeSection(mi, si, s)} aria-label={`${nameOf(s)} kategorisini sil`} title="Kategoriyi sil"><Trash2 size={18} /></button>
+          </div>
+          {rows.map(({ i, ii }) => (
+            <div key={ii} className="flex items-center gap-2 border-t border-espresso/10 py-1.5 dark:border-cream/10">
+              <button className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-left hover:bg-caramel/15" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: ii })} aria-label={`${nameOf(i)} düzenle`}>
+                <span className="min-w-0 flex-1"><b>{nameOf(i)}</b><span className="block truncate text-sm opacity-70">{i.labels?.[0]?.description || "Açıklama yok"}</span></span>
+                {i.attributes?.price ? <b className="whitespace-nowrap text-lg">{priceText(i.attributes.price)}</b> : <Pill tone="wait">Fiyat yok</Pill>}<Pencil size={16} className="shrink-0 opacity-50" aria-hidden="true" />
+              </button>
+              <button className="btn-ghost !min-h-[44px] !px-3 !py-2" disabled={busy} onClick={() => removeItem(mi, si, ii, nameOf(i))} aria-label={`${nameOf(i)} sil`}><Trash2 size={18} /></button>
             </div>
           ))}
-          {!s.items?.length && <p className="text-sm text-amber-700 dark:text-amber-300">Bu kategori boş. Ürün eklemezseniz Google'a gönderilmez.</p>}
-        </section>
-      )))}
+          {!s.items?.length && <p className="border-t border-espresso/10 py-3 text-amber-700 dark:border-cream/10 dark:text-amber-300">Bu kategori boş. Ürün eklemezseniz Google'a gönderilmez.</p>}
+        </section>;
+      }))}
 
-      <div className="card space-y-3">
-        <h2 className="text-xl">Sitedeki menüyü olduğu gibi gönder</h2>
-        <p className="opacity-80">Google'daki menünün tamamını <b>Menü</b> ekranında yayınladığınız menüyle değiştirir. Tükenmiş ürünler gönderilmez.</p>
-        <button className="btn-ghost" disabled={busy || !site} onClick={sync}><UploadCloud /> Sitedeki menüyü Google'a gönder</button>
-        {!site && <p className="text-amber-700 dark:text-amber-300">Önce Menü ekranından menüyü Yayınlayın.</p>}
+      <section className="card flex flex-wrap items-center gap-4">
+        <div className="min-w-[16rem] flex-1"><h2 className="text-xl">Sitedeki menüyü Google'a kopyala</h2>
+          <p className="opacity-80">Google'daki menünün tamamı, <b>Site Menüsü</b>'nde yayınladığınız menüyle değişir. Tükenmiş ürünler gönderilmez.</p>
+          {!site && <p className="text-amber-700 dark:text-amber-300">Önce Site Menüsü'nü yayınlayın.</p>}</div>
+        <button className="btn-ghost" disabled={busy || !site} onClick={sync}><UploadCloud size={20} /> Kopyala</button>
+      </section>
       </div>
 
       {item && <ItemModal value={item.i === null ? null : menus[item.m].sections![item.s].items![item.i]} target={`${item.m}:${item.s}`} targets={targets} onClose={() => setItem(null)} onSave={(t, v) => saveItem(item, t, v)} />}

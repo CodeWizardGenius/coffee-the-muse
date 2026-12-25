@@ -1,77 +1,105 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, Coffee, SearchX } from "lucide-react";
 import { api, errorText, fetchSiteJson } from "../api/client";
+import { Chip, Empty, Loading, Notice, PageHead, SearchBox } from "../components/ui";
+import { Thumb } from "../components/Thumb";
+import { has } from "../lib/pos";
 import type { MenuDoc } from "../api/types";
+
+const isOut = (i: { available?: boolean }) => i.available === false;
 
 /** Sade ekran: her ürün için tek dokunuşla VAR / TÜKENDİ. Dokunduğunuz anda sitede de değişir. */
 export function StockPage() {
-  const [menu, setMenu] = useState<MenuDoc | null>(null); // sitede yayında olan menü
-  const live = useRef<MenuDoc | null>(null);
-  const draft = useRef<MenuDoc | null>(null); // Menü ekranında yarım kalan taslak: yayınlanmaz, korunur
+  const [menu, setMenu] = useState<MenuDoc | null>(null); // ekranda görünen
+  const live = useRef<MenuDoc | null>(null); // sitede yayında olan
+  const draft = useRef<MenuDoc | null>(null); // Site Menüsü'nde yarım kalan taslak: yayınlanmaz, korunur
   const queue = useRef<Promise<unknown>>(Promise.resolve()); // hızlı dokunuşlar sırayla gider
+  const pending = useRef(0);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState("");
+  const [onlyOut, setOnlyOut] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const rec = (await api.getContent<MenuDoc>("menu")).data.content;
-        live.current = rec?.published ?? (await fetchSiteJson<MenuDoc>("menu"));
-        draft.current = rec?.draft && rec.status !== "published" ? rec.draft : null;
-        setMenu(live.current);
-      } catch (e) { setErr(errorText(e)); }
-    })();
-  }, []);
+  /** Sunucudaki son hâli alır; böylece başka bilgisayarda yapılan fiyat değişikliği ezilmez. */
+  const refresh = async () => {
+    const { data, stale } = await api.getContent<MenuDoc>("menu");
+    if (stale && live.current) return; // bağlantı yok: burada yapılan son hâlden devam
+    const rec = data.content;
+    if (rec || !live.current) {
+      live.current = rec?.published ?? (await fetchSiteJson<MenuDoc>("menu"));
+      draft.current = rec?.draft && rec.status !== "published" ? rec.draft : null;
+    }
+  };
+  const load = () => refresh().then(() => setMenu(live.current));
+  useEffect(() => { load().catch((e) => setErr(errorText(e))); }, []);
 
   const toggle = (id: string) => {
-    if (!live.current) return;
-    const available = live.current.items.find((i) => i.id === id)?.available === false;
+    if (!menu) return;
+    const available = isOut(menu.items.find((i) => i.id === id)!);
     const apply = (m: MenuDoc): MenuDoc => ({ ...m, items: m.items.map((i) => (i.id === id ? { ...i, available } : i)) });
-    live.current = apply(live.current);
-    if (draft.current) draft.current = apply(draft.current);
-    setMenu(live.current); setErr(""); setMsg("");
-    const next = live.current, kept = draft.current;
-    queue.current = queue.current.then(() => send(next, kept));
+    setMenu(apply(menu)); setErr(""); setMsg("");
+    pending.current++;
+    queue.current = queue.current.then(() => send(apply, menu.items.find((i) => i.id === id)!.name, available));
   };
-  const send = async (next: MenuDoc, kept: MenuDoc | null) => {
+  const send = async (apply: (m: MenuDoc) => MenuDoc, name: string, available: boolean) => {
+    let failed = false;
     try {
+      await refresh();
+      const next = apply(live.current!), kept = draft.current && apply(draft.current);
       const r: any = await api.publish("menu", next);
+      live.current = next; draft.current = kept;
       if (kept) {
         try { await api.saveDraft("menu", kept); }
-        catch { setErr("Stok güncellendi ama Menü ekranındaki taslak geri yazılamadı. Bu ekrandan çıkmadan bir ürüne yeniden dokunun."); return; }
+        catch { setErr("Sitede değişti ama Site Menüsü'ndeki taslak geri yazılamadı. Bu sayfadan çıkmadan bir ürüne yeniden dokunun."); return; }
       }
-      setMsg(r?.queued ? "İnternet yok. Bağlantı gelince kaydedilecek." : "Kaydedildi, sitede güncellendi ✓");
-    } catch (e) { setErr(errorText(e)); }
+      setMsg(r?.queued ? "İnternet yok. Bağlantı gelince kaydedilecek." : `${name}: sitede ${available ? "VAR" : "TÜKENDİ"} ✓`);
+    } catch (e) { failed = true; setErr(`${name} değiştirilemedi. ${errorText(e)}`); }
+    finally {
+      pending.current--;
+      // Sıra bitince ekran gerçek durumu gösterir; başarısız dokunuş geri döner
+      if (!pending.current) { if (failed) await refresh().catch(() => {}); if (!pending.current) setMenu(live.current); }
+    }
   };
 
   const cats = [...(menu?.categories ?? [])].sort((a, b) => a.order - b.order);
+  const out = menu?.items.filter(isOut).length ?? 0;
+  const shown = cats.filter((c) => !cat || q.trim() || c.id === cat).map((c) => ({ c, items: menu!.items.filter((i) => i.category === c.id && (!onlyOut || isOut(i)) && has(i.name, q)) })).filter((x) => x.items.length);
   return (
-    <div className="space-y-6 pt-6">
-      <h1 className="text-3xl">Bugün neler var?</h1>
-      <p className="text-lg opacity-80">Biten ürüne dokunun, <b>TÜKENDİ</b> olsun. Tekrar gelince bir daha dokunun, <b>VAR</b> olsun.</p>
-      <input className="field max-w-sm" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="sticky top-0 z-10 min-h-[28px] font-semibold">
-        {msg && <span className="text-green-700 dark:text-green-300">{msg}</span>}{err && <span className="text-red-600">{err}</span>}
-      </div>
-      {cats.map((c) => {
-        const items = menu!.items.filter((i) => i.category === c.id && (!q || i.name.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr"))));
-        if (!items.length) return null;
-        return (
+    <div className="space-y-5 pt-6">
+      <PageHead title="Var / Tükendi" sub={<>Biten ürüne dokunun, internet sitesinde anında <b>Tükendi</b> olur. Kasadaki ürünler <Link className="underline underline-offset-4" to="/kasa-urunleri">Kasa Ürünleri</Link>'nde ayrıdır.</>} />
+      {!menu && !err && <Loading />}
+      {!menu && err && <Notice error>{err}</Notice>}
+      {menu && <>
+        <div className="sticky top-0 z-10 -mx-2 space-y-3 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
+            <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={menu.items.length}>Tümü</Chip>
+            <Chip on={onlyOut} onClick={() => setOnlyOut(true)} count={out}>Tükenenler</Chip>
+          </div>
+          <div className="flex flex-wrap gap-2"><Chip on={!cat} onClick={() => setCat("")}>Bütün kategoriler</Chip>{cats.map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}</div>
+          {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
+        </div>
+        {shown.map(({ c, items }) => (
           <section key={c.id}>
             <h2 className="mb-3 text-2xl">{c.name}</h2>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-3">
               {items.map((i) => (
-                <button key={i.id} onClick={() => toggle(i.id)}
-                  className={`flex min-h-[72px] items-center justify-between rounded-2xl px-5 py-4 text-left text-xl font-semibold transition ${i.available !== false ? "bg-green-600 text-white" : "bg-red-700 text-white"}`}>
-                  <span className="min-w-0">{i.name}</span>
-                  <span className="rounded-full bg-white/25 px-4 py-1 text-base">{i.available !== false ? "VAR" : "TÜKENDİ"}</span>
+                <button key={i.id} onClick={() => toggle(i.id)} aria-pressed={!isOut(i)} aria-label={`${i.name}: ${isOut(i) ? "tükendi" : "var"}`}
+                  className={`flex min-h-[80px] items-center gap-3 rounded-2xl border-2 p-2.5 pr-3 text-left transition ${isOut(i) ? "border-red-700 bg-red-700/10 dark:border-red-500" : "border-transparent bg-white/70 hover:border-caramel dark:bg-white/5"}`}>
+                  <Thumb src={i.image} icon={Coffee} className={`h-14 w-14 ${isOut(i) ? "opacity-50 grayscale" : ""}`} />
+                  <span className="min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug">{i.name}</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ${isOut(i) ? "bg-red-700 text-white" : "bg-green-200 text-green-950"}`}>{isOut(i) ? "TÜKENDİ" : "VAR"}</span>
                 </button>
               ))}
             </div>
           </section>
-        );
-      })}
-      {menu && !menu.items.length && <p>Henüz ürün yok. "Menü" ekranından ürün ekleyin.</p>}
+        ))}
+        {!shown.length && (!menu.items.length ? <Empty icon={Coffee} title="Henüz ürün yok" text={<>Ürünleri <Link className="underline" to="/menu">Site Menüsü</Link> sayfasından ekleyin.</>} />
+          : onlyOut && !out ? <Empty icon={CheckCircle2} title="Tükenen ürün yok" text="Bütün ürünler sitede VAR görünüyor." />
+          : <Empty icon={SearchX} title="Ürün bulunamadı"><button className="btn-ghost" onClick={() => { setQ(""); setCat(""); setOnlyOut(false); }}>Bütün ürünleri göster</button></Empty>)}
+      </>}
     </div>
   );
 }

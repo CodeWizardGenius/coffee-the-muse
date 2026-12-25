@@ -43,7 +43,7 @@ export const ERRORS: Record<string, string> = {
   google_rejected: "Google gönderilen bilgiyi kabul etmedi. Yazılanları kontrol edin.",
   google_menu_changed: "Google'daki menü siz açtıktan sonra değişmiş.",
   invalid_menu: "Menüde eksik ya da çok uzun bir bilgi var. Ad ve fiyatları kontrol edin.",
-  menu_not_published: "Önce Menü ekranından menüyü Yayınlayın.",
+  menu_not_published: "Önce Site Menüsü sayfasından menüyü yayınlayın.",
   empty_menu: "Gönderilecek ürün yok.",
   pos_not_configured: "Kasa sunucuda henüz kurulmadı.",
   order_closed: "Bu adisyon başka bir cihazda kapatılmış.",
@@ -144,7 +144,7 @@ export const api = {
   invite: (email: string, name: string, role: string) => raw("POST", "/admin/users", { email, name, role }) as Promise<{ setupToken: string }>,
   updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name">>) => raw("PATCH", `/admin/users/${id}`, patch),
   resetUser: (id: string) => raw("POST", `/admin/users/${id}/reset`, {}) as Promise<{ setupToken: string }>,
-  audit: (q: { from?: string; to?: string; user?: string }) => {
+  audit: (q: { from?: string; to?: string; user?: string; limit?: string }) => {
     const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
     return raw("GET", `/admin/audit?${p}`) as Promise<{ items: AuditRow[] }>;
   },
@@ -181,12 +181,14 @@ export async function fetchSiteJson<T>(name: string): Promise<T> {
   const key = row.collection === "menu-category" ? "menu" : row.collection;
   const cur = (await cachedGet<{ content: ContentRecord<any> | null }>(`/admin/content/${key}`)).data.content;
   const doc = structuredClone(cur?.draft ?? cur?.published ?? (key === "menu" ? { categories: [], items: [] } : { items: [] }));
-  if (row.collection === "menu") doc.items.push(row.payload);
-  else if (row.collection === "menu-category") doc.categories.push(row.payload);
-  else doc.items.push(row.payload);
-  await raw("POST", "/admin/trash/restore", { id: row.id });
+  const list: { id?: string }[] = row.collection === "menu-category" ? doc.categories : doc.items;
+  const item = row.payload as { id?: string };
+  const at = list.findIndex((x) => x.id === item.id);
+  if (at < 0) list.push(item); else list[at] = item; // silme yayınlanmadıysa kayıt hâlâ listededir
+  // Önce yazılır, sonra çöpten çıkarılır: yarıda kalırsa kayıt kaybolmaz
   await raw("PUT", `/admin/content/${key}`, { data: doc });
-  return "Geri alındı (taslak olarak). İlgili ekrandan Yayınla'ya basın.";
+  await raw("POST", "/admin/trash/restore", { id: row.id });
+  return `Taslağa geri alındı. Sitede görünmesi için ilgili sayfada Yayınla'ya basın.`;
 };
 
 /** Site içi yolları ("assets/…") önizleme için tam adrese çevirir. */

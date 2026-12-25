@@ -8,6 +8,7 @@ const CALLS_EVERY = 10_000, REVIEWS_EVERY = 5 * 60_000;
 const SEEN_CALLS = "muse-seen-calls", SEEN_REVIEWS = "muse-seen-reviews", NEWS = "muse-new-reviews", SOUND = "muse-sound", DESKTOP = "muse-desktop-notify";
 
 export interface ReviewNews { id: string; author: string; rating: number; text: string; time: string; read: boolean }
+export const needsReply = (r: GReview) => !r.reply || r.reply.state === "rejected";
 export const callText = (c: TableCall) => (c.type === "bill" ? "Hesap istiyor" : "Garson çağırıyor");
 
 const bridge = () => (window as any).muse as { showWindow?: () => void; attention?: () => void } | undefined;
@@ -40,6 +41,7 @@ export async function ring(kind: "call" | "review") {
 
 interface Ctx {
   calls: TableCall[]; news: ReviewNews[]; unread: number; problem: string;
+  /** Cevap bekleyen Google yorumu; henüz bilinmiyorsa null */ waiting: number | null; setWaiting: (n: number) => void;
   sound: boolean; setSound: (v: boolean) => void; desktop: boolean; setDesktop: (v: boolean) => void;
   closeCall: (id: string) => Promise<void>; markRead: () => void; test: () => void;
 }
@@ -51,6 +53,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [calls, setCalls] = useState<TableCall[]>([]);
   const [news, setNews] = useState<ReviewNews[]>(() => readList<ReviewNews>(NEWS) ?? []);
   const [problem, setProblem] = useState("");
+  const [waiting, setWaiting] = useState<number | null>(null);
   const [sound, setSoundState] = useState(() => localStorage.getItem(SOUND) !== "0");
   const [desktop, setDesktopState] = useState(() => localStorage.getItem(DESKTOP) !== "0");
   const prefs = useRef({ sound, desktop }); prefs.current = { sound, desktop };
@@ -89,6 +92,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       try {
         const { reviews } = await api.reviews();
         if (stop) return;
+        setWaiting(reviews.filter(needsReply).length);
         const known = readList<string>(SEEN_REVIEWS);
         const ids = reviews.map((r) => r.id);
         // İlk çalışmada mevcut yorumlar "görüldü" sayılır
@@ -112,7 +116,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: Ctx = {
-    calls, news, problem, unread: calls.length + news.filter((n) => !n.read).length,
+    calls, news, problem, waiting, setWaiting, unread: calls.length + news.filter((n) => !n.read).length,
     sound, setSound: (v) => { localStorage.setItem(SOUND, v ? "1" : "0"); setSoundState(v); if (v) ring("review"); },
     desktop, setDesktop: (v) => { localStorage.setItem(DESKTOP, v ? "1" : "0"); setDesktopState(v); },
     closeCall: async (id) => { await api.closeCall(id); closed.current.add(id); setCalls((c) => c.filter((x) => x.id !== id)); },

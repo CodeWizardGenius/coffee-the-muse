@@ -6,8 +6,8 @@ import { ask } from "../lib/dialog";
 import { METHODS, tl } from "../lib/pos";
 import type { PosReport } from "../api/types";
 
-const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+export const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
 
 export function PosReportPage() {
   const [today, setToday] = useState("");
@@ -64,7 +64,7 @@ export function PosReportPage() {
 
 const Stat = ({ value, label }: { value: string; label: string }) => <div className="card"><div className="font-serif text-3xl">{value}</div>{label}</div>;
 const Table = ({ rows }: { rows: [string, string][] }) => rows.length ? <>{rows.map(([a, b]) => <div key={a} className="flex justify-between gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span className="min-w-0">{a}</span><b className="whitespace-nowrap">{b}</b></div>)}</> : <p className="opacity-70">Satış yok.</p>;
-function Bars({ rows }: { rows: [string, number][] }) {
+export function Bars({ rows }: { rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map(([, v]) => v));
   if (!rows.length) return <p className="opacity-70">Satış yok.</p>;
   return <div className="max-h-80 space-y-2 overflow-auto">{rows.map(([label, v]) => <div key={label} className="flex items-center gap-3 text-sm"><span className="w-24 shrink-0">{label}</span><div className="flex-1"><div className="h-5 rounded-r bg-caramel" style={{ width: `${(v / max) * 100}%` }} /></div><span className="w-20 shrink-0 text-right">{tl(v)}</span></div>)}</div>;

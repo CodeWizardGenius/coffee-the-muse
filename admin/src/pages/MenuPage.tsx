@@ -1,18 +1,22 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, Percent, Plus, Trash2, Pencil, Printer } from "lucide-react";
+import { ArrowDown, ArrowUp, Coffee, FolderOpen, Pencil, Percent, Plus, Printer, SearchX, Star, Trash2, X } from "lucide-react";
 import { useContent } from "../lib/useContent";
-import { PublishBar } from "../components/PublishBar";
-import { Field, Toggle, Modal } from "../components/ui";
-import { confirmDelete, tell } from "../lib/dialog";
+import { ContentPage } from "../components/PublishBar";
+import { Chip, Empty, Field, Modal, Pill, SearchBox, Tabs, Toggle } from "../components/ui";
+import { ask, confirmDelete, tell } from "../lib/dialog";
+import { toTrash } from "../lib/trash";
+import { parseTl } from "../lib/pos";
 import { ImageField } from "../components/ImageField";
-import { api } from "../api/client";
+import { Thumb } from "../components/Thumb";
 import type { Category, MenuDoc, MenuItem } from "../api/types";
 
 const ALLERGENS: Record<string, string> = { sut: "Süt", gluten: "Gluten", yumurta: "Yumurta", kuruyemis: "Kuruyemiş" };
 const SIZES = { Small: "Küçük", Medium: "Orta", Large: "Büyük" } as const;
+const SIZE_KEYS = Object.keys(SIZES) as (keyof typeof SIZES)[];
 const TAGS = ["Sıcak", "Soğuk", "Vegan", "Yeni", "Popüler"];
+const MAX_FEATURED = 6;
 const slug = (s: string) => s.toLocaleLowerCase("tr").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** Aynı adla eklenen ikinci kayıt eskisinin üzerine yazmasın: latte, latte-2, latte-3… */
 const freeId = (name: string, taken: { id: string }[]) => {
@@ -21,166 +25,223 @@ const freeId = (name: string, taken: { id: string }[]) => {
   for (let n = 2; taken.some((x) => x.id === id); n++) id = `${base}-${n}`;
   return id;
 };
+const lira = (n: number) => `${n.toLocaleString("tr-TR")} ₺`;
+const hasSizes = (i: MenuItem) => !!i.sizes?.some((z) => z.price);
 const priceText = (i: MenuItem) => {
-  const sizes = (Object.keys(SIZES) as (keyof typeof SIZES)[]).flatMap((s) => { const z = i.sizes?.find((x) => x.name === s); return z?.price ? [`${SIZES[s]} ${z.price} ₺`] : []; });
-  return sizes.join(" · ") || (i.price ? `${i.price} ₺` : "");
+  const sizes = SIZE_KEYS.flatMap((s) => { const z = i.sizes?.find((x) => x.name === s); return z?.price ? [`${SIZES[s]} ${lira(z.price)}`] : []; });
+  return sizes.join(" · ") || (i.price ? lira(i.price) : "");
 };
+const blank = (category: string): MenuItem => ({ id: "", category, name: "", price: null, allergens: [], available: true, tags: [], sizes: [] });
 const EMPTY: MenuDoc = { categories: [], items: [] };
+type Filter = "all" | "out" | "noprice" | "featured";
+const FILTERS: Record<Filter, [string, (i: MenuItem) => boolean]> = {
+  all: ["Tümü", () => true], out: ["Tükenenler", (i) => i.available === false], noprice: ["Fiyatı olmayanlar", (i) => !priceText(i)], featured: ["Öne çıkanlar", (i) => !!i.featured]
+};
 
 export function MenuPage() {
   const c = useContent<MenuDoc>("menu", EMPTY, "menu");
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get("ara") || "");
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState<"items" | "cats">("items");
+  const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
-  const [view, setView] = useState<"list" | "card">("list");
-  const [edit, setEdit] = useState<MenuItem | null>(params.get("yeni") ? blank("") : null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [edit, setEdit] = useState<MenuItem | null>(null);
   const [catEdit, setCatEdit] = useState<Category | null>(null);
   const [sel, setSel] = useState<string[]>([]);
   const [bulk, setBulk] = useState(false);
   const { data } = c;
+  const cats = useMemo(() => [...data.categories].sort((a, b) => a.order - b.order), [data.categories]);
 
-  const shown = useMemo(() => data.items.filter((i) =>
-    (!cat || i.category === cat) && (!q || `${i.name} ${i.description || ""}`.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr")))), [data.items, cat, q]);
+  // Arama kutusu ve Ctrl+N buraya ?urun=… ya da ?yeni=1 ile gelir
+  useEffect(() => {
+    if (c.loading || c.failed || ![...params].length) return;
+    const id = params.get("urun"), item = data.items.find((i) => i.id === id);
+    if (params.get("yeni")) setEdit(blank(cats[0]?.id ?? "")); else if (item) setEdit(item);
+    setTab("items"); setParams({}, { replace: true });
+  }, [params, c.loading, c.failed]);
 
-  const patchItem = (id: string, p: Partial<MenuItem>) => c.update({ ...data, items: data.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
-  const featuredCount = data.items.filter((i) => i.featured).length;
+  const lower = (s: string) => s.toLocaleLowerCase("tr");
+  const match = (i: MenuItem) => FILTERS[filter][1](i) && lower(`${i.name} ${i.description || ""}`).includes(lower(q.trim()));
+  const groups = [...cats, ...(data.items.some((i) => !cats.some((x) => x.id === i.category)) ? [{ id: "\u0000", name: "Kategorisi olmayanlar", order: 999 }] : [])]
+    .filter((x) => !cat || x.id === cat)
+    .map((x) => ({ x, items: data.items.filter((i) => (x.id === "\u0000" ? !cats.some((y) => y.id === i.category) : i.category === x.id) && match(i)) })).filter((g) => g.items.length);
+  const shownIds = groups.flatMap((g) => g.items.map((i) => i.id));
+  const picked = data.items.filter((i) => sel.includes(i.id));
 
+  const patchMany = (ids: string[], p: Partial<MenuItem>) => c.update((d) => ({ ...d, items: d.items.map((i) => (ids.includes(i.id) ? { ...i, ...p } : i)) }));
   const saveItem = (item: MenuItem) => {
-    const exists = data.items.some((i) => i.id === item.id);
-    if (item.featured && !data.items.find((i) => i.id === item.id)?.featured && featuredCount >= 6) { tell("Ana sayfada en fazla 6 ürün öne çıkarılabilir."); return; }
-    c.update({ ...data, items: exists ? data.items.map((i) => (i.id === item.id ? item : i)) : [...data.items, item] });
+    const old = data.items.find((i) => i.id === item.id);
+    if (item.featured && !old?.featured && data.items.filter((i) => i.featured).length >= MAX_FEATURED) { tell(`Ana sayfada en fazla ${MAX_FEATURED} ürün öne çıkarılabilir. Önce birini kapatın.`); return; }
+    c.update({ ...data, items: old ? data.items.map((i) => (i.id === item.id ? item : i)) : [...data.items, item] });
     setEdit(null);
   };
   const delItem = async (i: MenuItem) => {
-    if (!(await confirmDelete(i.name))) return;
-    await api.trashAdd("menu", i.name, i).catch(() => {});
-    c.update({ ...data, items: data.items.filter((x) => x.id !== i.id) });
+    if (!(await confirmDelete(i.name)) || !(await toTrash("menu", i.name, i))) return;
+    c.update((d) => ({ ...d, items: d.items.filter((x) => x.id !== i.id) })); setSel((s) => s.filter((x) => x !== i.id)); setEdit(null);
   };
   const moveCat = (idx: number, d: number) => {
-    const cs = [...data.categories].sort((a, b) => a.order - b.order); const j = idx + d;
+    const cs = [...cats]; const j = idx + d;
     if (j < 0 || j >= cs.length) return;
     [cs[idx], cs[j]] = [cs[j], cs[idx]];
     c.update({ ...data, categories: cs.map((x, n) => ({ ...x, order: n + 1 })) });
   };
-
-  function blank(category: string): MenuItem {
-    return { id: "", category, name: "", price: null, allergens: [], available: true, tags: [], sizes: [] };
-  }
-
-  const cats = [...data.categories].sort((a, b) => a.order - b.order);
+  const delCat = async (x: Category) => {
+    const n = data.items.filter((i) => i.category === x.id).length;
+    if (n) { tell(`"${x.name}" içinde ${n} ürün var. Önce ürünleri başka kategoriye taşıyın: ürünleri işaretleyip alttaki "Kategoriye taşı"yı kullanın.`); return; }
+    if (await ask(`"${x.name}" kategorisi silinsin mi?`, "Sil")) c.update((d) => ({ ...d, categories: d.categories.filter((y) => y.id !== x.id) }));
+  };
 
   return (
-    <div>
+    <ContentPage title="Site Menüsü" c={c} sub="İnternet sitesindeki menü. Değişiklikler Yayınla'ya basınca siteye çıkar; kasadaki fiyatlar ayrıdır.">
       {createPortal(<section className="print-menu" aria-hidden="true">
         <h1>The Muse · Menü</h1>
         {cats.map((x) => { const rows = data.items.filter((i) => i.category === x.id && i.available !== false); return rows.length ? (
           <div key={x.id}><h2>{x.name}</h2>{rows.map((i) => <p key={i.id}><span><b>{i.name}</b>{i.description ? ` — ${i.description}` : ""}</span><span>{priceText(i)}</span></p>)}</div>
         ) : null; })}
       </section>, document.body)}
-      <PublishBar {...c} status={c.status} onSave={c.save} onPublish={c.publish} />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input className="field max-w-xs" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="field max-w-xs" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Tüm kategoriler</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
-        <button className="btn-ghost" onClick={() => setView(view === "list" ? "card" : "list")}>{view === "list" ? "Kart görünümü" : "Liste görünümü"}</button>
-        <button className="btn-ghost" onClick={() => setBulk(true)} disabled={!sel.length}><Percent size={18} /> Toplu fiyat ({sel.length})</button>
-        <button className="btn-ghost" onClick={() => window.print()}><Printer size={18} /> Menüyü yazdır / PDF</button>
-        <button className="btn-primary ml-auto" onClick={() => setEdit(blank(cat || cats[0]?.id || ""))}><Plus /> Yeni ürün</button>
-      </div>
 
-      <details className="card mb-4"><summary className="cursor-pointer text-lg font-semibold">Kategoriler ({cats.length})</summary>
-        <div className="mt-3 space-y-2">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Tabs value={tab} onChange={setTab} items={[["items", `Ürünler (${data.items.length})`], ["cats", `Kategoriler (${cats.length})`]]} />
+          <div className="flex flex-wrap gap-3">
+            <button className="btn-ghost" onClick={() => window.print()}><Printer size={18} /> Yazdır / PDF</button>
+            {tab === "items" ? <button className="btn-primary" onClick={() => setEdit(blank(cat || cats[0]?.id || ""))}><Plus size={20} /> Yeni ürün</button>
+              : <button className="btn-primary" onClick={() => setCatEdit({ id: "", name: "", order: cats.length + 1 })}><Plus size={20} /> Yeni kategori</button>}
+          </div>
+        </div>
+
+        {tab === "cats" ? <div className="card !py-2">
+          <p className="py-2 opacity-70">Sitedeki sırayla görünür. Oklarla değiştirin.</p>
           {cats.map((x, n) => (
-            <div key={x.id} className="flex items-center gap-2">
-              <button className="btn-ghost !px-3" onClick={() => moveCat(n, -1)} aria-label="Yukarı"><ArrowUp size={18} /></button>
-              <button className="btn-ghost !px-3" onClick={() => moveCat(n, 1)} aria-label="Aşağı"><ArrowDown size={18} /></button>
-              <span className="min-w-0 flex-1">{x.name}</span>
-              <button className="btn-ghost !px-3" onClick={() => setCatEdit(x)}><Pencil size={18} /></button>
-              <button className="btn-ghost !px-3" onClick={async () => {
-                if (data.items.some((i) => i.category === x.id)) { tell("Önce bu kategorideki ürünleri taşıyın veya silin."); return; }
-                if (!(await confirmDelete(x.name))) return;
-                await api.trashAdd("menu-category", x.name, x).catch(() => {});
-                c.update({ ...data, categories: data.categories.filter((y) => y.id !== x.id) });
-              }}><Trash2 size={18} /></button>
+            <div key={x.id} className="flex items-center gap-2 border-t border-espresso/10 py-2 dark:border-cream/10">
+              <button className="btn-ghost !px-3" disabled={!n} onClick={() => moveCat(n, -1)} aria-label={`${x.name} yukarı`}><ArrowUp size={18} /></button>
+              <button className="btn-ghost !px-3" disabled={n === cats.length - 1} onClick={() => moveCat(n, 1)} aria-label={`${x.name} aşağı`}><ArrowDown size={18} /></button>
+              <div className="min-w-0 flex-1 pl-2"><b>{x.name}</b><div className="truncate text-sm opacity-70">{data.items.filter((i) => i.category === x.id).length} ürün{x.description && ` · ${x.description}`}</div></div>
+              <button className="btn-ghost !px-3" onClick={() => setCatEdit(x)} aria-label={`${x.name} düzenle`}><Pencil size={18} /></button>
+              <button className="btn-ghost !px-3" onClick={() => delCat(x)} aria-label={`${x.name} sil`}><Trash2 size={18} /></button>
             </div>
           ))}
-          <button className="btn-ghost" onClick={() => setCatEdit({ id: "", name: "", order: cats.length + 1 })}><Plus size={18} /> Kategori ekle</button>
-        </div>
-      </details>
-
-      <div className={view === "card" ? "grid gap-4 md:grid-cols-3" : "space-y-2"}>
-        {shown.map((i) => (
-          <div key={i.id} className="card flex items-center gap-3">
-            <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label="Seç" />
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold">{i.name} {!i.available && <span className="ml-2 rounded bg-red-600/20 px-2 text-sm">Tükendi</span>} {i.featured && <span className="ml-2 text-caramel">★</span>}</div>
-              <div className="truncate text-sm opacity-70">{priceText(i) || "Fiyat yok"} · {data.categories.find((x) => x.id === i.category)?.name}</div>
-            </div>
-            <Toggle checked={i.available} onChange={(v) => patchItem(i.id, { available: v })} label="Stokta" />
-            <button className="btn-ghost !px-3" onClick={() => setEdit(i)} aria-label="Düzenle"><Pencil size={18} /></button>
-            <button className="btn-ghost !px-3" onClick={() => delItem(i)} aria-label="Sil"><Trash2 size={18} /></button>
+          {!cats.length && <Empty icon={FolderOpen} title="Henüz kategori yok" text="Ürün eklemeden önce bir kategori açın." />}
+        </div> : <>
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
+            {(Object.keys(FILTERS) as Filter[]).map((f) => <Chip key={f} on={filter === f} onClick={() => setFilter(f)} count={data.items.filter(FILTERS[f][1]).length}>{FILTERS[f][0]}</Chip>)}
           </div>
-        ))}
-        {!shown.length && <p className="opacity-60">Ürün bulunamadı.</p>}
+          <div className="flex flex-wrap gap-2"><Chip on={!cat} onClick={() => setCat("")}>Bütün kategoriler</Chip>{cats.map((x) => <Chip key={x.id} on={cat === x.id} onClick={() => setCat(x.id)}>{x.name}</Chip>)}</div>
+
+          {groups.map(({ x, items }) => {
+            const all = items.every((i) => sel.includes(i.id));
+            return <section key={x.id} className="card !py-3">
+              <div className="flex items-center gap-3 pb-2">
+                <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={all} onChange={() => setSel(all ? sel.filter((s) => !items.some((i) => i.id === s)) : [...new Set([...sel, ...items.map((i) => i.id)])])} aria-label={`${x.name}: hepsini seç`} />
+                <h2 className="text-xl">{x.name}</h2><span className="text-sm opacity-60">{items.length} ürün</span>
+              </div>
+              {items.map((i) => (
+                <div key={i.id} className={`flex items-center gap-3 border-t border-espresso/10 py-2 dark:border-cream/10 ${sel.includes(i.id) ? "-mx-2 rounded-lg bg-caramel/15 px-2" : ""}`}>
+                  <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label={`${i.name} seç`} />
+                  <button className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80" onClick={() => setEdit(i)} aria-label={`${i.name} düzenle`}>
+                    <Thumb src={i.image} icon={Coffee} className="h-12 w-12" />
+                    <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><b>{i.name}</b>{i.featured && <Star size={16} fill="currentColor" className="text-caramel" aria-label="Ana sayfada öne çıkıyor" />}{i.available === false && <Pill tone="bad">Tükendi</Pill>}</span>
+                      <span className="block truncate text-sm opacity-70">{i.description || "Açıklama yok"}</span></span>
+                  </button>
+                  {hasSizes(i) ? <button className="shrink-0 rounded-lg px-2 py-2 text-right text-sm font-semibold hover:bg-caramel/20" onClick={() => setEdit(i)} title="Boy fiyatlarını düzenle">{priceText(i)}</button>
+                    : <PriceInput name={i.name} value={i.price} onChange={(price) => patchMany([i.id], { price })} />}
+                  <Toggle checked={i.available !== false} onChange={(v) => patchMany([i.id], { available: v })} label={`${i.name} var`} hideLabel />
+                  <button className="btn-ghost !px-3" onClick={() => setEdit(i)} aria-label={`${i.name} düzenle`}><Pencil size={18} /></button>
+                </div>
+              ))}
+            </section>;
+          })}
+          {!groups.length && (data.items.length ? <Empty icon={SearchX} title="Ürün bulunamadı"><button className="btn-ghost" onClick={() => { setQ(""); setCat(""); setFilter("all"); }}>Bütün ürünleri göster</button></Empty>
+            : <Empty icon={Coffee} title="Menüde henüz ürün yok"><button className="btn-primary" onClick={() => setEdit(blank(cats[0]?.id || ""))}><Plus size={20} /> İlk ürünü ekle</button></Empty>)}
+
+          {picked.length > 0 && <div role="region" aria-label="Seçilen ürünler" className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-2xl bg-espresso p-3 text-cream shadow-2xl dark:border dark:border-cream/25">
+            <b className="mr-auto pl-2">{picked.length} ürün seçildi</b>
+            {shownIds.some((id) => !sel.includes(id)) && <button className="btn !min-h-[44px] !px-3 !py-2 hover:bg-white/10" onClick={() => setSel([...new Set([...sel, ...shownIds])])}>Görünenlerin hepsi</button>}
+            <button className="btn-primary !min-h-[44px] !px-4 !py-2" onClick={() => setBulk(true)}><Percent size={18} /> Fiyatları değiştir</button>
+            <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: false }); setSel([]); }}>Tükendi yap</button>
+            <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: true }); setSel([]); }}>Var yap</button>
+            <select className="min-h-[44px] rounded-xl border border-cream/30 bg-espresso px-3 font-semibold" value="" aria-label="Kategoriye taşı" onChange={(e) => { patchMany(sel, { category: e.target.value }); setSel([]); }}><option value="" disabled>Kategoriye taşı…</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <button className="btn !min-h-[44px] !px-3 !py-2 hover:bg-white/10" onClick={() => setSel([])} aria-label="Seçimi bırak"><X size={20} /></button>
+          </div>}
+        </>}
       </div>
 
-      {edit && <ItemModal item={edit} cats={cats} onClose={() => setEdit(null)} onSave={(i) => saveItem(i.id ? i : { ...i, id: freeId(i.name, data.items) })} />}
+      {edit && <ItemModal key={edit.id} item={edit} cats={cats} onClose={() => setEdit(null)} onDelete={() => delItem(edit)} onSave={(i) => saveItem(i.id ? i : { ...i, id: freeId(i.name, data.items) })} />}
       {catEdit && <CatModal cat={catEdit} onClose={() => setCatEdit(null)} onSave={(x) => {
         const nx = x.id ? x : { ...x, id: freeId(x.name, data.categories) };
         c.update({ ...data, categories: data.categories.some((y) => y.id === nx.id) ? data.categories.map((y) => (y.id === nx.id ? nx : y)) : [...data.categories, nx] });
         setCatEdit(null);
       }} />}
-      {bulk && <BulkModal items={data.items.filter((i) => sel.includes(i.id))} onClose={() => setBulk(false)} onApply={(m) => { c.update({ ...data, items: data.items.map((i) => (m[i.id] !== undefined ? { ...i, price: m[i.id] } : i)) }); setBulk(false); setSel([]); }} />}
-    </div>
+      {bulk && <BulkModal items={picked} onClose={() => setBulk(false)} onApply={(next) => { const m = new Map(next.map((i) => [i.id, i])); c.update({ ...data, items: data.items.map((i) => m.get(i.id) ?? i) }); setBulk(false); setSel([]); }} />}
+    </ContentPage>
   );
 }
 
+const fmtPrice = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+const readPrice = (s: string) => { const k = parseTl(s); return k === null ? undefined : k / 100; };
+/** Fiyat doğrudan listede yazılır. Geçersiz yazı kırmızı kalır ve kaydedilmez. */
+function PriceInput({ name, value, onChange, className = "!w-28" }: { name: string; value: number | null; onChange: (v: number | null) => void; className?: string }) {
+  const [text, setText] = useState(fmtPrice(value));
+  const parsed = text.trim() ? readPrice(text) : null;
+  useEffect(() => { if (parsed !== value) setText(fmtPrice(value)); }, [value]);
+  return <span className="relative shrink-0"><input className={`field !min-h-[44px] !py-2 !pl-3 !pr-8 text-right font-semibold ${className} ${parsed === undefined ? "!border-red-600 text-red-600" : ""}`} inputMode="decimal" placeholder="Fiyat" aria-label={`${name} fiyatı`} aria-invalid={parsed === undefined} title={parsed === undefined ? "Yalnızca rakam yazın. Örnek: 120 ya da 120,50" : undefined}
+    value={text} onFocus={(e) => e.target.select()} onBlur={() => { if (parsed === undefined) setText(fmtPrice(value)); }}
+    onChange={(e) => { const t = e.target.value, v = t.trim() ? readPrice(t) : null; setText(t); if (v !== undefined && v !== value) onChange(v); }} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-60">₺</span></span>;
+}
+
+const ApplyHint = () => <p className="mr-auto text-sm opacity-70">Siteye çıkması için ardından <b>Yayınla</b>'ya basın.</p>;
+
 function CatModal({ cat, onClose, onSave }: { cat: Category; onClose: () => void; onSave: (c: Category) => void }) {
   const [v, setV] = useState(cat);
-  return <Modal title="Kategori" onClose={onClose}><div className="space-y-4">
-    <Field label="Ad"><input className="field" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
-    <Field label="Açıklama"><textarea className="field" value={v.description || ""} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
-    <button className="btn-primary" disabled={!v.name.trim()} onClick={() => onSave(v)}>Tamam</button></div></Modal>;
+  return <Modal title={cat.id ? "Kategoriyi düzenle" : "Yeni kategori"} onClose={onClose} footer={<><ApplyHint /><button form="cat-form" className="btn-primary" disabled={!v.name.trim()}>Tamam</button></>}>
+    <form id="cat-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ ...v, name: v.name.trim() }); }}>
+      <Field label="Ad"><input className="field" autoFocus required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+      <Field label="Açıklama (isteğe bağlı)"><textarea className="field" value={v.description || ""} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field></form></Modal>;
 }
 
-function ItemModal({ item, cats, onClose, onSave }: { item: MenuItem; cats: Category[]; onClose: () => void; onSave: (i: MenuItem) => void }) {
+function ItemModal({ item, cats, onClose, onSave, onDelete }: { item: MenuItem; cats: Category[]; onClose: () => void; onSave: (i: MenuItem) => void; onDelete: () => void }) {
   const [v, setV] = useState<MenuItem>(item);
-  const set = (p: Partial<MenuItem>) => setV({ ...v, ...p });
+  const set = (p: Partial<MenuItem>) => setV((x) => ({ ...x, ...p }));
   const toggle = (arr: string[] | undefined, x: string) => ((arr || []).includes(x) ? (arr || []).filter((y) => y !== x) : [...(arr || []), x]);
-  const sizes = Object.keys(SIZES) as (keyof typeof SIZES)[];
-  return <Modal title={item.id ? "Ürünü düzenle" : "Yeni ürün"} onClose={onClose}><div className="space-y-4">
-    <Field label="Ürün adı"><input className="field" value={v.name} onChange={(e) => set({ name: e.target.value })} autoFocus /></Field>
-    <Field label="Açıklama"><textarea className="field" value={v.description || ""} onChange={(e) => set({ description: e.target.value })} /></Field>
-    <div className="grid grid-cols-2 gap-3">
-      <Field label="Fiyat (₺)"><input className="field" type="number" min="0" step="0.5" value={v.price ?? ""} onChange={(e) => set({ price: e.target.value === "" ? null : Number(e.target.value) })} /></Field>
-      <Field label="Kategori"><select className="field" value={v.category} onChange={(e) => set({ category: e.target.value })}>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-    </div>
-    <div><span className="label">Boyut seçenekleri ve fiyatları</span>
-      <div className="grid grid-cols-3 gap-2">{sizes.map((s) => { const cur = v.sizes?.find((z) => z.name === s);
-        return <input key={s} className="field" type="number" placeholder={`${SIZES[s]} ₺`} value={cur?.price ?? ""} onChange={(e) => {
-          const rest = (v.sizes || []).filter((z) => z.name !== s);
-          set({ sizes: e.target.value === "" ? rest : [...rest, { name: s, price: Number(e.target.value) }] });
-        }} />; })}</div></div>
-    <div><span className="label">Etiketler</span><div className="flex flex-wrap gap-3">{TAGS.map((t) => <Toggle key={t} label={t} checked={(v.tags || []).includes(t)} onChange={() => set({ tags: toggle(v.tags, t) })} />)}</div></div>
-    <div><span className="label">Alerjenler</span><div className="flex flex-wrap gap-3">{Object.entries(ALLERGENS).map(([t, label]) => <Toggle key={t} label={label} checked={(v.allergens || []).includes(t)} onChange={() => set({ allergens: toggle(v.allergens, t) })} />)}</div></div>
-    <ImageField label="Görsel" value={v.image} onChange={(u) => set({ image: u, imageLarge: u })} />
-    <Toggle label="Stokta var (kapalıysa sitede Tükendi görünür)" checked={v.available} onChange={(a) => set({ available: a })} />
-    <Toggle label="Ana sayfada öne çıkar (en fazla 6)" checked={!!v.featured} onChange={(f) => set({ featured: f })} />
-    <button className="btn-primary" disabled={!v.name.trim() || !v.category} onClick={() => onSave(v)}>Tamam</button>
-  </div></Modal>;
+  return <Modal title={item.id ? "Ürünü düzenle" : "Yeni ürün"} onClose={onClose} footer={<>
+    {item.id && <button className="btn-ghost" onClick={onDelete}><Trash2 size={18} /> Sil</button>}<ApplyHint /><button form="item-form" className="btn-primary" disabled={!v.name.trim() || !v.category}>Tamam</button></>}>
+    <form id="item-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); onSave({ ...v, name: v.name.trim() }); }}>
+      <Field label="Ürün adı"><input className="field" value={v.name} required onChange={(e) => set({ name: e.target.value })} autoFocus={!item.id} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Kategori"><select className="field" required value={v.category} onChange={(e) => set({ category: e.target.value })}><option value="" disabled>Seçin</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+        <div><span className="label">Fiyat</span><PriceInput name="Ürün" className="!min-h-[48px] !w-full" value={v.price} onChange={(price) => set({ price })} /></div>
+      </div>
+      <div><span className="label">Boy boy satılıyorsa fiyatları (yoksa boş bırakın)</span>
+        <div className="grid grid-cols-3 gap-3">{SIZE_KEYS.map((s) => <div key={s}><span className="mb-1 block text-sm">{SIZES[s]}</span><PriceInput name={SIZES[s]} className="!w-full" value={v.sizes?.find((z) => z.name === s)?.price ?? null}
+          onChange={(price) => setV((x) => { const rest = (x.sizes || []).filter((z) => z.name !== s); return { ...x, sizes: price === null ? rest : [...rest, { name: s, price }] }; })} /></div>)}</div></div>
+      <Field label="Açıklama"><textarea className="field" rows={2} value={v.description || ""} onChange={(e) => set({ description: e.target.value })} /></Field>
+      <ImageField label="Fotoğraf" clearable value={v.image} onChange={(u) => set({ image: u, imageLarge: u })} />
+      <div><span className="label">Etiketler</span><div className="flex flex-wrap gap-2">{TAGS.map((t) => <PickChip key={t} on={(v.tags || []).includes(t)} onClick={() => set({ tags: toggle(v.tags, t) })}>{t}</PickChip>)}</div></div>
+      <div><span className="label">İçindeki alerjenler</span><div className="flex flex-wrap gap-2">{Object.entries(ALLERGENS).map(([t, label]) => <PickChip key={t} on={(v.allergens || []).includes(t)} onClick={() => set({ allergens: toggle(v.allergens, t) })}>{label}</PickChip>)}</div></div>
+      <div className="grid gap-x-6 sm:grid-cols-2">
+        <Toggle label={v.available !== false ? "Var" : "Tükendi (sitede öyle görünür)"} checked={v.available !== false} onChange={(a) => set({ available: a })} />
+        <Toggle label={`Ana sayfada öne çıkar (en fazla ${MAX_FEATURED})`} checked={!!v.featured} onChange={(f) => set({ featured: f })} />
+      </div>
+    </form></Modal>;
 }
+const PickChip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) => <button type="button" aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={onClick}>{children}</button>;
 
-function BulkModal({ items, onClose, onApply }: { items: MenuItem[]; onClose: () => void; onApply: (m: Record<string, number>) => void }) {
+function BulkModal({ items, onClose, onApply }: { items: MenuItem[]; onClose: () => void; onApply: (next: MenuItem[]) => void }) {
   const [mode, setMode] = useState<"pct" | "tl">("pct");
-  const [amount, setAmount] = useState(10);
-  const next = (p: number | null) => (p == null ? null : Math.max(0, Math.round((mode === "pct" ? p * (1 + amount / 100) : p + amount) * 2) / 2));
-  const map: Record<string, number> = {};
-  items.forEach((i) => { const n = next(i.price); if (n != null) map[i.id] = n; });
-  return <Modal title="Toplu fiyat güncelle" onClose={onClose}><div className="space-y-4">
-    <div className="flex gap-3"><select className="field" value={mode} onChange={(e) => setMode(e.target.value as "pct" | "tl")}><option value="pct">Yüzde (%)</option><option value="tl">Lira (₺)</option></select>
-      <input className="field" type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
-    <p className="text-sm opacity-70">Zam için pozitif, indirim için negatif sayı yazın. Aşağıda önizleme var; uygulamadan sonra yine de Yayınla'ya basmanız gerekir.</p>
-    <div className="max-h-64 overflow-auto">{items.map((i) => <div key={i.id} className="flex justify-between border-b py-1"><span>{i.name}</span><span>{i.price ?? "—"} → <b>{next(i.price) ?? "—"}</b></span></div>)}</div>
-    <button className="btn-primary" onClick={() => onApply(map)}>Uygula</button></div></Modal>;
+  const [down, setDown] = useState(false);
+  const [text, setText] = useState("10");
+  const n = /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(",", ".")) * (down ? -1 : 1) : null;
+  const calc = (p: number | null) => (p === null || p === undefined || n === null ? p : Math.max(0, Math.round((mode === "pct" ? p * (1 + n / 100) : p + n) * 2) / 2));
+  const next = items.map((i) => ({ ...i, price: calc(i.price), sizes: i.sizes?.map((z) => ({ ...z, price: calc(z.price) })) }));
+  return <Modal title={`${items.length} ürünün fiyatını değiştir`} onClose={onClose} footer={<><ApplyHint /><button className="btn-primary" disabled={!n || !items.some(priceText)} onClick={() => onApply(next)}>Uygula</button></>}><div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      <Chip on={!down} onClick={() => setDown(false)}>Zam</Chip><Chip on={down} onClick={() => setDown(true)}>İndirim</Chip>
+      <input className="field !w-28 text-right" inputMode="decimal" autoFocus aria-label="Miktar" value={text} onChange={(e) => setText(e.target.value)} />
+      <Chip on={mode === "pct"} onClick={() => setMode("pct")}>% yüzde</Chip><Chip on={mode === "tl"} onClick={() => setMode("tl")}>₺ lira</Chip>
+    </div>
+    {n === null && <p className="text-red-600 dark:text-red-400">Miktarı rakamla yazın. Örnek: 10</p>}
+    <p className="text-sm opacity-70">Boy fiyatları da değişir. Sonuç en yakın 50 kuruşa yuvarlanır.</p>
+    <div>{items.map((i, k) => <div key={i.id} className="flex justify-between gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span>{i.name}</span>{priceText(i) ? <span className="text-right"><span className="opacity-60">{priceText(i)}</span> → <b>{priceText(next[k])}</b></span> : <span className="opacity-60">Fiyat yok, değişmez</span>}</div>)}</div>
+  </div></Modal>;
 }

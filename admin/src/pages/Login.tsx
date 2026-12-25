@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { api, errorText } from "../api/client";
 
@@ -11,6 +12,8 @@ export function Login() {
   const [mode, setMode] = useState<"login" | "forgot" | "code">("login");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const eye = <button type="button" className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg opacity-60 hover:opacity-100" onClick={() => setShow(!show)} aria-label={show ? "Şifreyi gizle" : "Şifreyi göster"}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
@@ -31,20 +34,20 @@ export function Login() {
         ) : mode === "code" ? (
           <>
             <label className="block"><span className="label">Yöneticinin verdiği kod</span><input className="field" value={code} onChange={(e) => setCode(e.target.value)} required /></label>
-            <label className="block"><span className="label">Yeni şifre (en az 10 karakter)</span><input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} /></label>
+            <label className="block"><span className="label">Yeni şifre (en az 10 karakter)</span><span className="relative block"><input className="field !pr-12" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} />{eye}</span></label>
           </>
         ) : (
           <>
             <label className="block"><span className="label">E-posta</span><input className="field" type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <label className="block"><span className="label">Şifre</span><input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+            <label className="block"><span className="label">Şifre</span><span className="relative block"><input className="field !pr-12" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required />{eye}</span></label>
             <label className="flex min-h-[48px] items-center gap-3"><input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Beni hatırla</label>
           </>
         )}
         {error && <p className="text-red-700">{error}</p>}
-        {mode !== "forgot" && <button className="btn-primary w-full" disabled={busy}>{mode === "login" ? "Giriş yap" : "Şifreyi kaydet"}</button>}
+        {mode !== "forgot" && <button className="btn-primary w-full" disabled={busy}>{busy ? "Bekleyin…" : mode === "login" ? "Giriş yap" : "Şifreyi kaydet"}</button>}
         <div className="flex justify-between text-sm underline">
           <button type="button" onClick={() => setMode(mode === "forgot" ? "login" : "forgot")}>{mode === "forgot" ? "Girişe dön" : "Şifremi unuttum"}</button>
-          <button type="button" onClick={() => setMode("code")}>Kodum var</button>
+          {mode === "code" ? <button type="button" onClick={() => { setMode("login"); setError(""); }}>Girişe dön</button> : <button type="button" onClick={() => { setMode("code"); setPassword(""); setError(""); }}>Kodum var</button>}
         </div>
       </form>
     </div>

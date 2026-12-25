@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, ExternalLink, Flag, Loader2, MessageSquare, Pencil, Play, RefreshCw, Search, Send, Star, Trash2 } from "lucide-react";
 import { ask as askUser } from "../lib/dialog";
 import { api, errorText } from "../api/client";
-import { Modal, fmtDate } from "../components/ui";
+import { Modal, Notice, PageHead, fmtDate } from "../components/ui";
+import { needsReply, useNotifications } from "../lib/notifications";
 import type { GReview } from "../api/types";
 
 type Data = { rating: number | null; count: number | null; reviews: GReview[] };
@@ -29,7 +30,6 @@ const VIOLATIONS: Record<string, string> = {
   UNCLEAR: "anlaşılmayan içerik", MODERATION_ERROR: "Google tarafında hata oluştu"
 };
 
-const needsReply = (r: GReview) => !r.reply || r.reply.state === "rejected";
 const timeOf = (r: GReview) => Date.parse(r.time) || 0;
 const fold = (s: string) => s.toLocaleLowerCase("tr");
 
@@ -97,6 +97,8 @@ export function ReviewsPage() {
 
   const all = data?.reviews ?? [];
   const waiting = all.filter(needsReply).length;
+  const { setWaiting } = useNotifications();
+  useEffect(() => { if (data) setWaiting(waiting); }, [data, waiting]);
   const counts: Record<Filter, number> = { waiting, replied: all.length - waiting, all: all.length };
 
   const list = useMemo(() => {
@@ -167,13 +169,12 @@ export function ReviewsPage() {
 
   return (
     <div className="space-y-4 pt-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl">Google yorumları</h1>
-        <button className="btn-ghost ml-auto" onClick={load} disabled={loading}><RefreshCw size={18} className={loading ? "animate-spin" : ""} /> Yenile</button>
-      </div>
+      <PageHead title="Google Yorumları" sub={data ? (waiting ? `${waiting} yorum cevabınızı bekliyor.` : "Bütün yorumlar cevaplandı.") : undefined}>
+        <button className="btn-ghost" onClick={load} disabled={loading}><RefreshCw size={18} className={loading ? "animate-spin" : ""} /> Yenile</button>
+      </PageHead>
 
-      {err && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-red-700 px-4 py-3 font-medium text-white"><AlertTriangle size={20} /> {err}</div>}
-      <div aria-live="polite">{msg && <div className="flex items-center gap-3 rounded-xl bg-green-200 px-4 py-3 font-medium text-green-950"><CheckCircle2 size={20} className="shrink-0" /> {msg}</div>}</div>
+      {err && <Notice error>{err}</Notice>}
+      {msg && <Notice>{msg}</Notice>}
 
       {!data && loading && <div className="card flex items-center gap-3"><Loader2 className="animate-spin" /> Yorumlar Google'dan alınıyor…</div>}
 

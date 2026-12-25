@@ -1,34 +1,39 @@
 import { useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import { Film, ImagePlus, Trash2, Upload } from "lucide-react";
 import { api, errorText, mediaSrc } from "../api/client";
 import { toWebp } from "../lib/image";
 
 /** Dosya seçerek veya sürükleyip bırakarak yükler; görseller WebP'ye çevrilir. */
-export function ImageField({ value, onChange, label }: { value?: string; onChange: (url: string) => void; label: string }) {
+export function ImageField({ value, onChange, label, video, clearable }: { value?: string; onChange: (url: string) => void; label: string; video?: boolean; clearable?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const [err, setErr] = useState("");
 
   const send = async (file?: File | null) => {
-    if (!file) return;
+    if (!file || busy) return;
+    if (!file.type.startsWith(video ? "video/mp4" : "image/")) { setErr(video ? "Bu alana MP4 video seçin." : "Bu alana fotoğraf seçin."); return; }
     setBusy(true); setErr("");
     try { onChange((await api.upload(await toWebp(file))).url); }
     catch (e) { setErr(errorText(e)); }
     finally { setBusy(false); }
   };
+  const Icon = video ? Film : ImagePlus;
 
   return (
-    <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); send(e.dataTransfer.files[0]); }}>
+    <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setOver(false); send(e.dataTransfer.files[0]); }}>
       <span className="label">{label}</span>
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-espresso/30 p-3 dark:border-cream/30">
-        {value && /\.(webp|jpe?g|png)(\?|$)/i.test(value) && <img src={mediaSrc(value)} alt="" className="h-14 w-14 rounded-lg object-cover" />}
-        <button type="button" className="btn-ghost" disabled={busy} onClick={() => input.current?.click()}>
-          <Upload size={18} /> {busy ? "Yükleniyor…" : "Fotoğraf seç ya da sürükle"}
-        </button>
-        <input ref={input} type="file" accept="image/*,video/mp4" hidden onChange={(e) => send(e.target.files?.[0])} />
+      <div className={`flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3 ${over ? "border-caramel bg-caramel/15" : "border-espresso/30 dark:border-cream/30"}`}>
+        {value && !video ? <img src={mediaSrc(value)} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+          : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-caramel/15"><Icon size={28} strokeWidth={1.5} aria-hidden="true" /></span>}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <button type="button" className="btn-ghost" disabled={busy} onClick={() => input.current?.click()}><Upload size={18} /> {busy ? "Yükleniyor…" : value ? "Değiştir" : video ? "Video seç ya da sürükle" : "Fotoğraf seç ya da sürükle"}</button>
+          {clearable && value && <button type="button" className="btn-ghost !px-3" disabled={busy} onClick={() => onChange("")} aria-label={`${label}: kaldır`} title="Kaldır"><Trash2 size={18} /></button>}
+          {video && value && <span className="w-full truncate text-sm opacity-70">{value.split("/").pop()}</span>}
+        </div>
+        <input ref={input} type="file" accept={video ? "video/mp4" : "image/*"} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; send(f); }} />
       </div>
-      {value && <p className="mt-1 break-all text-xs opacity-60">{value}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p role="alert" className="mt-1 text-sm font-medium text-red-600 dark:text-red-400">{err}</p>}
     </div>
   );
 }

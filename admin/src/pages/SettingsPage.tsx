@@ -1,35 +1,78 @@
-import { useContent } from "../lib/useContent";
-import { PublishBar } from "../components/PublishBar";
-import { Field, Toggle } from "../components/ui";
-import { SEO } from "../lib/siteDefaults";
 import { useEffect, useState } from "react";
+import { Bell, Construction, MessageCircle, Send } from "lucide-react";
+import { useContent } from "../lib/useContent";
+import { ContentPage } from "../components/PublishBar";
+import { Field, Notice, Pill, Toggle } from "../components/ui";
+import { SEO } from "../lib/siteDefaults";
 import { ask } from "../lib/dialog";
-import { api, errorText } from "../api/client";
+import { useNotifications } from "../lib/notifications";
+import { api, errorText, SITE_URL } from "../api/client";
 import type { MaintenanceDoc, SeoDoc } from "../api/types";
 
 export function SettingsPage() {
   const seo = useContent<SeoDoc>("seo", SEO);
-  const mt = useContent<MaintenanceDoc>("maintenance", { enabled: false });
-  const [wa, setWa] = useState<boolean | null>(null);
-  const [waMsg, setWaMsg] = useState("");
-  useEffect(() => { api.notifyStatus().then((r) => setWa(r.configured)).catch(() => {}); }, []);
-  const both = { status: seo.status, dirty: seo.dirty || mt.dirty, loading: false, stale: seo.stale, message: seo.message || mt.message, error: seo.error || mt.error };
+  const { title, description } = seo.data;
+  const count = (n: number, best: number) => <span className={n > best ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>{n} harf{n > best ? `; Google yaklaşık ${best} harften sonrasını göstermez` : ""}</span>;
   return (
-    <div>
-      <PublishBar {...both} onSave={() => { seo.save(); mt.save(); }} onPublish={() => { seo.publish(); mt.publish(); }} />
-      <h1 className="mb-4 text-3xl">SEO ve site ayarları</h1>
-      <div className="card mb-6 space-y-4">
-        <Field label="Sayfa başlığı"><input className="field" value={seo.data.title} onChange={(e) => seo.update({ ...seo.data, title: e.target.value })} /></Field>
-        <Field label="Meta açıklama"><textarea className="field" value={seo.data.description} onChange={(e) => seo.update({ ...seo.data, description: e.target.value })} /></Field>
-        <p className="text-sm opacity-70">WhatsApp ve sosyal medya önizlemesindeki başlık ve görsel sitenin kendi dosyasındadır, buradan değişmez.</p>
+    <ContentPage title="Site ve Bildirimler" c={seo}>
+      <div className="space-y-5">
+        <Maintenance />
+        <section className="card"><h2 className="mb-3 text-xl">Google'da nasıl görünür?</h2>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="space-y-4">
+              <Field label="Başlık" hint={count(title.length, 60)}><input className="field" value={title} onChange={(e) => seo.update({ ...seo.data, title: e.target.value })} /></Field>
+              <Field label="Kısa tanıtım" hint={count(description.length, 160)}><textarea className="field" rows={4} value={description} onChange={(e) => seo.update({ ...seo.data, description: e.target.value })} /></Field>
+            </div>
+            <div><span className="label">Örnek görünüm</span><div className="rounded-xl bg-white p-4 text-stone-800"><div className="truncate text-sm text-stone-600">{SITE_URL.replace(/^https?:\/\//, "")}</div><div className="truncate text-lg text-blue-800">{title || "Başlık"}</div><div className="line-clamp-2 text-sm">{description}</div></div>
+              <p className="mt-2 text-sm opacity-70">Değişiklik Yayınla'ya basınca siteye çıkar. Google'da görünmesi günler sürebilir. WhatsApp ve sosyal medyadaki önizleme buradan değişmez.</p></div>
+          </div></section>
+        <div className="grid items-start gap-5 lg:grid-cols-2"><ThisComputer /><WhatsApp /></div>
       </div>
-      <div className="card"><Toggle label={'Bakım modu: site "Kısa bir mola veriyoruz ☕" sayfasını gösterir'} checked={mt.data.enabled} onChange={(v) => mt.update({ enabled: v })} /></div>
-      <div className="card mt-6 space-y-3"><h2 className="text-xl">WhatsApp bildirimi</h2>
-        <p>Google'da yeni yorum yazılınca telefonunuza WhatsApp mesajı gelir (15 dakikada bir kontrol edilir).</p>
-        <p className="font-semibold">{wa === null ? "…" : wa ? "Kurulu ✓" : "Henüz kurulmadı (kurulum README'de)."}</p>
-        {wa && <button className="btn-ghost" onClick={async () => { if (!(await ask("Kayıtlı numaralara deneme mesajı gönderilsin mi?", "Gönder"))) return; try { await api.notifyTest(); setWaMsg("Deneme mesajı gönderildi ✓"); } catch (e) { setWaMsg(errorText(e)); } }}>Deneme mesajı gönder</button>}
-        {waMsg && <p>{waMsg}</p>}
-      </div>
-    </div>
+    </ContentPage>
   );
+}
+
+/** Bakım modu taslak beklemez: onaylanınca sitede hemen açılır ya da kapanır. */
+function Maintenance() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
+  useEffect(() => { api.getContent<MaintenanceDoc>("maintenance").then((r) => setOn(r.data.content?.published?.enabled === true)).catch((e) => setErr(errorText(e))); }, []);
+  const change = async () => {
+    const next = !on;
+    if (!(await ask(next ? "Site ziyarete kapatılsın mı?\n\nMüşteriler menü yerine “Kısa bir mola veriyoruz ☕” yazısını görür. Siz yeniden açana dek kapalı kalır." : "Site yeniden ziyarete açılsın mı?", next ? "Siteyi kapat" : "Siteyi aç"))) return;
+    setBusy(true); setErr(""); setMsg("");
+    try { const r: any = await api.publish("maintenance", { enabled: next }); setOn(next); setMsg(r?.queued ? "İnternet yok. Bağlantı gelince uygulanacak." : next ? "Site bakım modunda." : "Site yeniden açık ✓"); }
+    catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  return <section className={`card space-y-3 ${on ? "!border-red-700 dark:!border-red-500" : ""}`}>
+    <div className="flex flex-wrap items-center gap-4"><Construction size={28} className="shrink-0" />
+      <div className="mr-auto min-w-0"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl">Bakım modu</h2>{on !== null && <Pill tone={on ? "bad" : "ok"}>{on ? "Site ziyarete kapalı" : "Site açık"}</Pill>}</div><p className="opacity-80">Açıkken müşteriler site yerine "Kısa bir mola veriyoruz ☕" yazısını görür.</p></div>
+      <button className={on ? "btn-primary" : "btn-ghost"} disabled={busy || on === null} onClick={change}>{on ? "Siteyi yeniden aç" : "Siteyi geçici kapat"}</button></div>
+    {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
+  </section>;
+}
+
+function ThisComputer() {
+  const { sound, setSound, desktop, setDesktop, test } = useNotifications();
+  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Bell size={20} /> Bu bilgisayardaki bildirimler</h2><p className="mt-1 opacity-80">Masa çağrısı ya da yeni Google yorumu gelince.</p>
+    <Toggle label="Ses çal" checked={sound} onChange={setSound} /><Toggle label="Windows bildirimi göster" checked={desktop} onChange={setDesktop} />
+    <button className="btn-ghost mt-2" onClick={test}><Bell size={18} /> Dene</button></section>;
+}
+
+function WhatsApp() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
+  useEffect(() => { api.notifyStatus().then((r) => setOn(r.configured)).catch((e) => setErr(errorText(e))); }, []);
+  const send = async () => {
+    if (!(await ask("Kayıtlı numaralara deneme mesajı gönderilsin mi?", "Gönder"))) return;
+    setBusy(true); setErr(""); setMsg("");
+    try { await api.notifyTest(); setMsg("Deneme mesajı gönderildi ✓"); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  return <section className="card space-y-3"><div className="flex flex-wrap items-center gap-3"><h2 className="flex items-center gap-2 text-xl"><MessageCircle size={20} /> WhatsApp bildirimi</h2>{on !== null && <Pill tone={on ? "ok" : "plain"}>{on ? "Kurulu" : "Kurulu değil"}</Pill>}</div>
+    <p className="opacity-80">Google'da yeni yorum yazılınca telefonunuza mesaj gelir. 15 dakikada bir kontrol edilir.</p>
+    {on === false && <p>Kurulum adımları projenin README dosyasında.</p>}
+    {on && <button className="btn-ghost" disabled={busy} onClick={send}><Send size={18} /> {busy ? "Gönderiliyor…" : "Deneme mesajı gönder"}</button>}
+    {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}</section>;
 }

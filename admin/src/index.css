@@ -15,7 +15,7 @@ h1, h2, h3 { @apply font-serif; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 9px; background: rgb(192 133 82 / 0.45) padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: rgb(192 133 82 / 0.8); }
-aside::-webkit-scrollbar { display: none; }
+@media (min-height: 701px) { aside::-webkit-scrollbar { display: none; } }
 /* Çubuk için yer hep ayrılır; üst sıra ile içerik aynı hizada kalır */
 main { scrollbar-gutter: stable; }
 .app-header { padding-right: calc(1.5rem + 10px); }
@@ -34,7 +34,24 @@ main { scrollbar-gutter: stable; }
   .field { @apply w-full rounded-xl border border-espresso/20 dark:border-cream/25 bg-white/70 dark:bg-white/5 px-4 py-3 min-h-[48px]; }
   .card { @apply rounded-2xl border border-espresso/10 dark:border-cream/15 bg-white/60 dark:bg-white/5 p-5; }
   .label { @apply mb-1 block text-sm font-medium opacity-80; }
+  .chip { @apply inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-espresso/20 px-4 font-semibold transition hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10; }
+  .chip-on { @apply border-caramel bg-caramel text-espresso hover:bg-caramel dark:border-caramel dark:hover:bg-caramel; }
+  .tab { @apply -mb-px flex min-h-[48px] items-center gap-2 border-b-4 border-transparent px-1 text-lg font-semibold opacity-70 hover:opacity-100; }
+  .tab-on { @apply border-caramel opacity-100; }
+  .switch { @apply relative h-7 w-12 shrink-0 rounded-full bg-espresso/30 transition dark:bg-cream/30; }
+  .switch::after { content: ""; @apply absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform; }
+  .peer:checked + .switch { @apply bg-green-700 dark:bg-green-600; }
+  .peer:checked + .switch::after { transform: translateX(1.25rem); }
+  .nav-item { @apply flex min-h-[42px] items-center gap-3 rounded-xl px-3 hover:bg-white/10; }
+  .nav-item-on { @apply bg-caramel font-semibold text-espresso hover:bg-caramel; }
+  .nav-title { @apply px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-cream/60; }
 }
+
+:where(a, button, select, summary):focus-visible, .peer:focus-visible + .switch { outline: 3px solid #C08552; outline-offset: 2px; }
+aside :focus-visible { outline-color: #F3EBDD; outline-offset: -3px; }
+/* Alçak ekranda (1366×768) yan menünün tamamı sığsın */
+@media (max-height: 850px) { .nav-item { min-height: 38px; } .nav-title { padding-top: 8px; padding-bottom: 0; } }
+@media (max-height: 740px) { .nav-item { min-height: 35px; } }
 
 /* "Menüyü yazdır": kâğıda yalnızca menü listesi çıkar */
 .print-menu { display: none; }

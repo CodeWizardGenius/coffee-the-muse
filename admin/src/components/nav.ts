@@ -1,0 +1,34 @@
+import { Armchair, BarChart3, CheckCircle2, Coffee, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageSquare, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
+
+export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
+
+export const GROUPS: { title: string; pages: Page[] }[] = [
+  { title: "", pages: [{ to: "/", label: "Panel", icon: BarChart3, words: "gösterge özet bugün" }] },
+  { title: "Kasa", pages: [
+    { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair, words: "sipariş adisyon ödeme hızlı satış" },
+    { to: "/kasa-urunleri", label: "Kasa Ürünleri", icon: Tags, words: "fiyat fotoğraf masa ekle" },
+    { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true, words: "ciro kazanç gün sonu" },
+    { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true, words: "muse kart damga müdavim" }
+  ] },
+  { title: "Google", pages: [
+    { to: "/yorumlar", label: "Google Yorumları", icon: MessageSquare, words: "cevap yıldız puan" },
+    { to: "/google-menu", label: "Google'daki Menü", icon: MapPin, words: "haritalar" }
+  ] },
+  { title: "İnternet sitesi", pages: [
+    { to: "/stok", label: "Var / Tükendi", icon: CheckCircle2, words: "stok bitti" },
+    { to: "/menu", label: "Site Menüsü", icon: Coffee, words: "ürün fiyat zam kategori yazdır" },
+    { to: "/anasayfa", label: "Ana Sayfa", icon: Home, words: "açılış video hikâye" },
+    { to: "/galeri", label: "Galeri", icon: Image, words: "fotoğraf" },
+    { to: "/duyurular", label: "Duyurular", icon: Megaphone, words: "kampanya şerit" }
+  ] },
+  { title: "Diğer", pages: [{ to: "/youtube", label: "YouTube", icon: Youtube, words: "müzik video" }] }
+];
+
+/** Yan menüde tek madde ("Ayarlar"); sayfalar arasında üstteki sekmelerle geçilir. */
+export const SETTINGS: Page[] = [
+  { to: "/isletme", label: "İşletme", icon: Store, admin: true, words: "adres telefon çalışma saatleri tatil özel gün" },
+  { to: "/ayarlar", label: "Site ve Bildirimler", icon: Settings, admin: true, words: "bakım modu seo whatsapp" },
+  { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel şifre davet" },
+  { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt" },
+  { to: "/cop", label: "Çöp Kutusu", icon: Trash2, words: "silinen geri al" }
+];
