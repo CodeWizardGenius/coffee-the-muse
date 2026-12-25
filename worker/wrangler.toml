@@ -56,10 +56,10 @@ class_name = "AdminDO"
 name = "POS"
 class_name = "PosDO"
 
-# Medya yükleme: önce `wrangler r2 bucket create muse-media` çalıştırın, sonra satırların başındaki # işaretini kaldırın.
-# [[r2_buckets]]
-# binding = "MEDIA"
-# bucket_name = "muse-media"
+# Medya yükleme (galeri, site menüsü, duyurular, ana sayfa videosu). Kova: `wrangler r2 bucket create muse-media`
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "muse-media"
 
 [[migrations]]
 tag = "v1"

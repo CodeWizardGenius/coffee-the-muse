@@ -320,11 +320,25 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return respond({ ok: true, content: data.content }, 200, { ...headers, "cache-control": "public, max-age=30" });
     }
     if (method === "GET" && path.startsWith("/media/") && env.MEDIA) {
-      const object = await env.MEDIA.get(decodeURIComponent(path.slice(7)));
+      const key = decodeURIComponent(path.slice(7));
+      const media = { ...headers, "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
+      // Safari videoyu parça parça ister (Range); 206 gelmezse oynatmaz
+      const asked = (request.headers.get("range") || "").match(/^bytes=(?:(\d+)-(\d*)|-(\d+))$/);
+      let range;
+      if (asked) {
+        const head = await env.MEDIA.head(key);
+        if (!head) return bad("not_found", 404);
+        const start = asked[1] === undefined ? Math.max(0, head.size - Number(asked[3])) : Number(asked[1]);
+        const end = asked[2] ? Math.min(Number(asked[2]), head.size - 1) : head.size - 1;
+        if (start > end) return new Response(null, { status: 416, headers: { ...media, "cache-control": "no-store", "content-range": `bytes */${head.size}` } });
+        range = { offset: start, length: end - start + 1 };
+        media["content-range"] = `bytes ${start}-${end}/${head.size}`;
+      }
+      const object = await env.MEDIA.get(key, range && { range });
       if (!object) return bad("not_found", 404);
-      return new Response(object.body, { headers: {
-        ...headers, "content-type": object.httpMetadata?.contentType || "application/octet-stream",
-        "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
+      media["content-type"] = object.httpMetadata?.contentType || "application/octet-stream";
+      media["content-length"] = String(range ? range.length : object.size);
+      return new Response(object.body, { status: range ? 206 : 200, headers: media });
     }
     /* Kasa ürün fotoğrafı: <img> oturum başlığı gönderemez; adres rastgeledir ve yalnızca oturumlu istekte verilir */
     const photo = path.match(/^\/pos-image\/([0-9a-f-]{36})$/);
