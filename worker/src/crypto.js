@@ -92,6 +92,13 @@ export async function presenceCode(secret, opsDay) {
   return String(new DataView(signature).getUint32(0) % 100000).padStart(5, "0");
 }
 
+// Garson PIN'i 4 hanedir: tuzlu özet bile denenerek bulunur. Bu yüzden özet gizli anahtarla alınır; veritabanı tek başına PIN'i vermez.
+export async function staffPinMac(secret, userId, pin) {
+  if (!secret) throw new Error("missing_secret");
+  const signature = await crypto.subtle.sign("HMAC", await getHmacKey(secret), encoder.encode(`staff-pin|${userId}|${pin}`));
+  return toBase64Url(new Uint8Array(signature));
+}
+
 export async function verifyPin(pin, storedHash) {
   if (typeof pin !== "string" || typeof storedHash !== "string") return false;
   const parts = storedHash.split("$");

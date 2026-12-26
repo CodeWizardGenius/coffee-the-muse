@@ -3,8 +3,10 @@
    - AdminDO: kullanıcılar, roller, içerik (taslak/yayın), çöp kutusu, işlem geçmişi
    - /admin/* uçları (Bearer oturum), /content/:anahtar (herkese açık, yalnızca yayınlanmış)
    - Mevcut /panel/* (PIN) uçlarına dokunmaz; site data/*.json'a düşmeye devam eder.
+   - Garson PIN'i: ortak kasa bilgisayarında kimin işlem yaptığını söyler. Tek başına giriş sağlamaz, bilgisayarın
+     açık oturumu ile birlikte kullanılır. Kasa hareketlerinin kaydı pos-log.js'tedir.
    ========================================================= */
-import { signToken, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
+import { signToken, staffPinMac, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
 import { sendWhatsApp, whatsappConfigured } from "./notify.js";
 import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu, saveMenu } from "./gbp.js";
 import { POS_OPS } from "./pos.js";
@@ -19,7 +21,15 @@ export const EDITOR_COLLECTIONS = ["menu", "featured", "hero", "story", "gallery
 export const ADMIN_COLLECTIONS = ["site", "seo", "maintenance"];
 const ALL_COLLECTIONS = [...EDITOR_COLLECTIONS, ...ADMIN_COLLECTIONS];
 const PUBLIC_COLLECTIONS = new Set(ALL_COLLECTIONS.filter((key) => key !== "maintenance").concat("maintenance"));
-const ROLES = ["admin", "editor"];
+const ROLES = ["admin", "editor", "waiter", "kitchen"];
+const PIN = /^\d{4}$/;
+const PIN_TRIES = 5;
+const PIN_LOCK_MS = 5 * 60 * 1000;
+/** Garson yalnızca kasayı ve masa çağrılarını kullanır; mutfak rolünün ekranı henüz yok. */
+const mayUse = (role, path) => path === "/admin/me" || role === "admin" || role === "editor"
+  || (role === "waiter" && (path.startsWith("/admin/pos/") || path === "/admin/calls" || path === "/admin/calls/close"));
+/** E-postası olmayan garsonun users.email alanında kendi kimliği durur (sütun boş ve yinelenen olamaz). */
+const emailOf = (row) => (EMAIL.test(row.email) ? row.email : "");
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const MAX_CONTENT_BYTES = 512 * 1024;
 const TRASH_DAYS = 30;
@@ -87,6 +97,13 @@ export class AdminDO {
       CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS audit_ts ON audit (ts);
     `);
+    // 0.1.24: garson PIN'i
+    if (!this.sql.exec("PRAGMA table_info(users)").toArray().some((c) => c.name === "pin_mac")) {
+      this.sql.exec("ALTER TABLE users ADD COLUMN pin_mac TEXT NOT NULL DEFAULT ''");
+      this.sql.exec("ALTER TABLE users ADD COLUMN pin_at INTEGER NOT NULL DEFAULT 0"); // PIN değişince eski PIN oturumları düşer
+      this.sql.exec("ALTER TABLE users ADD COLUMN pin_fails INTEGER NOT NULL DEFAULT 0");
+      this.sql.exec("ALTER TABLE users ADD COLUMN pin_locked INTEGER NOT NULL DEFAULT 0");
+    }
   }
 
   log(user, action, target, detail = "") {
@@ -96,8 +113,8 @@ export class AdminDO {
   }
 
   publicUser(row) {
-    return { id: row.id, email: row.email, name: row.name, role: row.role, active: !!row.active,
-      hasPassword: !!row.pass_hash, created_at: row.created_at, updated_at: row.updated_at };
+    return { id: row.id, email: emailOf(row), name: row.name, role: row.role, active: !!row.active,
+      hasPassword: !!row.pass_hash, hasPin: !!row.pin_mac, created_at: row.created_at, updated_at: row.updated_at };
   }
 
   async fetch(request) {
@@ -133,15 +150,17 @@ export class AdminDO {
     return { ok: true, count: this.sql.exec("SELECT COUNT(*) AS c FROM users").one().c };
   }
 
-  op_createUser({ email, name, role, passHash, actor }) {
-    if (!EMAIL.test(email) || !ROLES.includes(role)) throw this.err("invalid_user");
+  op_createUser({ id = crypto.randomUUID(), email, name, role, passHash, pinMac = "", actor }) {
+    const label = String(name || "").trim().slice(0, 80);
+    const pinOnly = !email && role === "waiter" && label && pinMac; // e-postasız kişi yalnızca PIN ile tanınır
+    if (!ROLES.includes(role) || (!EMAIL.test(email) && !pinOnly)) throw this.err("invalid_user");
     const exists = this.sql.exec("SELECT id FROM users WHERE email = ?", email).toArray();
     if (exists.length) throw this.err("email_taken", 409);
-    const id = crypto.randomUUID(); const t = this.now();
+    const t = this.now();
     this.sql.exec(
-      "INSERT INTO users (id, email, name, role, pass_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      id, email, String(name || "").slice(0, 80), role, passHash || null, t, t);
-    this.log(actor, "kullanıcı.ekle", email, role);
+      "INSERT INTO users (id, email, name, role, pass_hash, pin_mac, pin_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, email || id, label, role, passHash || null, pinMac, pinMac ? t : 0, t, t);
+    this.log(actor, "kullanıcı.ekle", email || label, role);
     return { ok: true, user: this.publicUser(this.sql.exec("SELECT * FROM users WHERE id = ?", id).one()) };
   }
 
@@ -184,20 +203,48 @@ export class AdminDO {
     return { ok: true, users: this.sql.exec("SELECT * FROM users ORDER BY created_at").toArray().map((r) => this.publicUser(r)) };
   }
 
-  op_updateUser({ id, role, active, name, actor }) {
+  /** Kasa ekranında adı görünenler */
+  op_pinUsers() {
+    return { ok: true, users: this.sql.exec("SELECT id, name, email FROM users WHERE active = 1 AND pin_mac <> '' AND role <> 'kitchen' ORDER BY name, created_at").toArray()
+      .map((r) => ({ id: r.id, name: r.name || emailOf(r) })) };
+  }
+
+  op_checkPin({ id, mac }) {
+    const row = this.sql.exec("SELECT * FROM users WHERE id = ? AND active = 1 AND pin_mac <> '' AND role <> 'kitchen'", id).toArray()[0];
+    if (!row) throw this.err("not_found", 404);
+    const t = this.now();
+    if (row.pin_locked > t) return { ok: false, error: "pin_locked", minutes: Math.ceil((row.pin_locked - t) / 60000) };
+    if (row.pin_mac !== mac) {
+      const fails = row.pin_fails + 1, locked = fails >= PIN_TRIES;
+      this.sql.exec("UPDATE users SET pin_fails = ?, pin_locked = ? WHERE id = ?", locked ? 0 : fails, locked ? t + PIN_LOCK_MS : 0, id);
+      if (!locked) return { ok: false, error: "pin_wrong", left: PIN_TRIES - fails };
+      this.log(row, "kullanıcı.pin-kilit", row.name || emailOf(row));
+      return { ok: false, error: "pin_locked", minutes: PIN_LOCK_MS / 60000 };
+    }
+    if (row.pin_fails) this.sql.exec("UPDATE users SET pin_fails = 0 WHERE id = ?", id);
+    return { ok: true, at: row.pin_at, user: { id: row.id, name: row.name || emailOf(row) } };
+  }
+
+  op_updateUser({ id, role, active, name, pinMac, actor }) {
     const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
     if (!row) throw this.err("not_found", 404);
     const nextRole = role === undefined ? row.role : role;
     const nextActive = active === undefined ? row.active : (active ? 1 : 0);
     if (!ROLES.includes(nextRole)) throw this.err("invalid_role");
+    if (nextRole !== "waiter" && !emailOf(row)) throw this.err("email_required", 409);
     if (row.role === "admin" && row.active && (nextRole !== "admin" || !nextActive)) {
       const admins = this.sql.exec("SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND active = 1").one().c;
       if (admins <= 1) throw this.err("last_admin", 409);
     }
     this.sql.exec("UPDATE users SET role = ?, active = ?, name = ?, updated_at = ? WHERE id = ?",
       nextRole, nextActive, name === undefined ? row.name : String(name).slice(0, 80), this.now(), id);
-    this.log(actor, "kullanıcı.güncelle", row.email, `rol=${nextRole} aktif=${nextActive}`);
-    return { ok: true };
+    const label = emailOf(row) || row.name;
+    if (pinMac !== undefined) {
+      this.sql.exec("UPDATE users SET pin_mac = ?, pin_at = ?, pin_fails = 0, pin_locked = 0 WHERE id = ?", pinMac, this.now(), id);
+      this.log(actor, pinMac ? "kullanıcı.pin" : "kullanıcı.pin-sil", label);
+    }
+    if (role !== undefined || active !== undefined || name !== undefined) this.log(actor, "kullanıcı.güncelle", label, `rol=${nextRole} aktif=${nextActive}`);
+    return { ok: true, accessChanged: nextRole !== row.role || nextActive !== row.active };
   }
 
   /* ---- İçerik (taslak / yayın) ---- */
@@ -301,10 +348,28 @@ async function readActor(request, env) {
   const { data } = await callAdmin(env, "getUser", { id: payload.uid });
   const row = data?.row;
   if (!row || !row.active) return null; // devre dışı bırakılan kullanıcı anında düşer
-  return { id: row.id, email: row.email, name: row.name, role: row.role };
+  return { id: row.id, email: emailOf(row), name: row.name, role: row.role, until: Number(payload.exp) };
 }
 
 const sanitizeUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+const nameOf = (user) => user.name || user.email;
+
+const callPos = (env, op, body, headers) => env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`,
+  body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : { headers });
+
+/** Kasada işlemi yapan: PIN girildiyse o kişi, girilmediyse bilgisayarın açık hesabı. */
+async function tillActor(env, op, account, pinToken, device) {
+  const by = { account: "", device: String(device || "").replace(/\s+/g, " ").trim().slice(0, 60) };
+  if (!pinToken) return { actor: nameOf(account), by: { ...by, id: account.id } };
+  const refuse = () => Object.assign(new Error("pin_expired"), { code: "pin_expired", status: 403 });
+  const pin = await verifyToken(env.SESSION_SECRET, pinToken);
+  if (!pin || pin.scope !== "pin" || pin.v !== 1) throw refuse();
+  const row = (await callAdmin(env, "getUser", { id: pin.uid })).data.row;
+  if (!row) throw refuse();
+  // Sepet kaydı geçmişi anlatır: PIN sonradan değişse ya da hesap kapansa da kimin yaptığı doğrudur
+  if (op !== "log" && (!row.active || row.pin_at !== pin.at || Number(pin.exp) * 1000 < Date.now())) throw refuse();
+  return { actor: row.name || emailOf(row), by: { ...by, id: row.id, account: nameOf(account) } };
+}
 const MEDIA_TYPES = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "video/mp4": "mp4" };
 const MAX_MEDIA = 25 * 1024 * 1024;
 
@@ -401,13 +466,24 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out(saved.data, saved.status);
     }
 
+    /* Kasanın canlı bağlantısı. Tarayıcı WebSocket'e oturum başlığı ekleyemez: "state" yanıtındaki 1 dakikalık bilet kullanılır. */
+    if (method === "GET" && path === "/admin/pos/live" && env.POS) {
+      if (request.headers.get("Upgrade") !== "websocket") return bad("upgrade_required", 426);
+      const [name, ticket] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((x) => x.trim());
+      const pass = name === "muse" ? await verifyToken(env.SESSION_SECRET, ticket) : null;
+      if (!pass || pass.scope !== "live" || pass.v !== 1 || Number(pass.exp) * 1000 < Date.now()) return bad("unauthorized", 401);
+      const res = await callPos(env, "live", null, { Upgrade: "websocket", "x-uid": pass.uid, "x-until": String(pass.until) });
+      return new Response(null, { status: 101, webSocket: res.webSocket, headers: { "Sec-WebSocket-Protocol": "muse" } });
+    }
+
     /* ---- Buradan sonrası oturum ister ---- */
     const actor = await readActor(request, env);
     if (!actor) return bad("unauthorized", 401);
+    if (!mayUse(actor.role, path)) return bad("forbidden", 403);
     const isAdmin = actor.role === "admin";
     const requireAdmin = () => (isAdmin ? null : bad("forbidden", 403));
 
-    if (method === "GET" && path === "/admin/me") return out({ ok: true, user: actor });
+    if (method === "GET" && path === "/admin/me") return out({ ok: true, user: sanitizeUser(actor) });
 
     /* İçerik */
     if (method === "GET" && path === "/admin/content") {
@@ -475,17 +551,29 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out(method === "GET" ? { ok: true, now: data.now, open: data.open } : { ok: true });
     }
 
-    /* Kasa: masa, adisyon, ödeme (yönetici ve editör); rapor, fiyat ve geri alma yalnızca yönetici */
+    /* Garson PIN'i: açık oturumdaki bilgisayarda kimin işlem yaptığını belirler */
+    if (method === "GET" && path === "/admin/pins") return out((await callAdmin(env, "pinUsers")).data);
+    if (method === "POST" && path === "/admin/pin") {
+      const body = await readBody(request, 1024);
+      const id = String(body.id || "");
+      if (!PIN.test(body.pin)) return bad("invalid_pin");
+      const { data, status } = await callAdmin(env, "checkPin", { id, mac: await staffPinMac(env.SESSION_SECRET, id, body.pin) });
+      if (!data.ok) { const { error, left, minutes } = data; return bad(error, status === 200 ? 403 : status, { left, minutes }); }
+      return out({ ok: true, user: data.user, token: await signToken(env.SESSION_SECRET, {
+        v: 1, scope: "pin", uid: id, at: data.at, exp: Math.floor(Date.now() / 1000) + 12 * 3600 }) });
+    }
+
+    /* Kasa: masa, adisyon, ödeme (yönetici, editör ve garson); rapor, fiyat, geri alma ve işlem kaydı yalnızca yönetici */
     if (method === "POST" && path.startsWith("/admin/pos/")) {
       const op = path.slice("/admin/pos/".length);
       if (!Object.hasOwn(POS_OPS, op)) return bad("not_found", 404);
       if (POS_OPS[op]) { const denied = requireAdmin(); if (denied) return denied; }
       if (!env.POS) return bad("pos_not_configured", 503);
-      const body = await readBody(request, op === "image" ? 300 * 1024 : 65536);
-      const res = await env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body, actor: actor.name || actor.email }) });
-      const { audit, ...data } = await res.json();
-      if (res.ok && audit) await callAdmin(env, "auditAdd", { actor, action: `kasa.${op}`, target: "kasa", detail: audit });
+      const { pin, device, ...body } = await readBody(request, op === "image" ? 300 * 1024 : 65536);
+      const res = await callPos(env, op, { body, ...(await tillActor(env, op, actor, pin, device)) });
+      const data = await res.json();
+      if (op === "state" && res.ok) data.live = await signToken(env.SESSION_SECRET, {
+        v: 1, scope: "live", uid: actor.id, until: actor.until, exp: Math.floor(Date.now() / 1000) + 60 });
       return out(data, res.status);
     }
 
@@ -542,9 +630,12 @@ export async function handleAdmin(request, env, url, respond, headers) {
       }
       if (method === "POST" && path === "/admin/users") { // davet: e-posta servisi yok → bağlantı kodu döner
         const body = await readBody(request, 4096);
+        const id = crypto.randomUUID();
+        if (body.pin && !PIN.test(body.pin)) return bad("invalid_pin");
         const created = await callAdmin(env, "createUser", {
-          email: String(body.email || "").trim().toLowerCase(), name: body.name, role: body.role, passHash: null, actor });
-        if (created.status !== 200) return out(created.data, created.status);
+          id, email: String(body.email || "").trim().toLowerCase(), name: body.name, role: body.role, passHash: null,
+          pinMac: body.pin ? await staffPinMac(env.SESSION_SECRET, id, body.pin) : "", actor });
+        if (created.status !== 200 || !created.data.user.email) return out(created.data, created.status);
         const setupToken = await signToken(env.SESSION_SECRET, {
           v: 1, scope: "setpw", uid: created.data.user.id, pv: 0, exp: Math.floor(Date.now() / 1000) + 7 * 86400 });
         return out({ ...created.data, setupToken });
@@ -553,6 +644,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if (userMatch && method === "POST" && userMatch[2]) {
         const user = (await callAdmin(env, "getUser", { id: userMatch[1] })).data.row;
         if (!user) return bad("not_found", 404);
+        if (!emailOf(user)) return bad("email_required", 409);
         const setupToken = await signToken(env.SESSION_SECRET, {
           v: 1, scope: "setpw", uid: user.id, pv: await passwordMark(user.pass_hash), exp: Math.floor(Date.now() / 1000) + 2 * 86400 });
         await callAdmin(env, "auditAdd", { actor, action: "kullanıcı.sıfırlama", target: user.email });
@@ -560,9 +652,13 @@ export async function handleAdmin(request, env, url, respond, headers) {
       }
       if (userMatch && method === "PATCH") {
         const body = await readBody(request, 4096);
+        if (body.pin && !PIN.test(body.pin)) return bad("invalid_pin");
         const updated = await callAdmin(env, "updateUser", {
-          id: userMatch[1], role: body.role, active: body.active, name: body.name, actor });
-        return out(updated.data, updated.status);
+          id: userMatch[1], role: body.role, active: body.active, name: body.name, actor,
+          pinMac: body.pin === undefined ? undefined : body.pin ? await staffPinMac(env.SESSION_SECRET, userMatch[1], body.pin) : "" });
+        const { accessChanged, ...data } = updated.data;
+        if (accessChanged && env.POS) await callPos(env, "drop", { uid: userMatch[1] }); // açık kasa ekranı da kapansın
+        return out(data, updated.status);
       }
     }
 

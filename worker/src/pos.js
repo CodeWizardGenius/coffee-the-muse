@@ -5,8 +5,12 @@
    - Muse Kart: damga ve ikramın doğrusu ADİSYONDUR. Değişen her adisyon card_sync'e yazılır, karta (CardDO) mutlak
      değerle gönderilir; gönderilemezse alarm yeniden dener. Böylece damga ne kaybolur ne iki kez yazılır.
    - İstemci her satır ve ödeme için kimlik (UUID) üretir: bağlantı kopup istek yinelenirse ikinci kez yazılmaz
+   - Her değişiklik pos-log.js'e kaydedilir (kim, hangi masa, hangi ürün, eski/yeni değer), sonra pos-live.js ile açık
+     ekranlara duyurulur. Durumu değiştiren yeni bir işlem yazarken tx() içinde this.log.write çağırın.
    ========================================================= */
 import { opsDayKey } from "./crypto.js";
+import { PosLive } from "./pos-live.js";
+import { CART_TYPES, PosLog, QUICK } from "./pos-log.js";
 import { SEED_PRODUCTS, SEED_TABLES } from "./pos-seed.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -14,15 +18,15 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_IMAGE = 200 * 1024; // istemci 400 piksellik kare WebP gönderir
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const METHODS = ["cash", "card", "other"];
+const METHODS = { cash: "Nakit", card: "Kart", other: "Diğer" };
 const MAX_AMOUNT = 100000000; // 1.000.000 TL
 const RESET_HOUR = 4; // gece yarısından sonraki satış önceki güne yazılır
 
 /** İşlem → yalnızca yönetici mi? Burada olmayan işlem dışarıdan çağrılamaz. */
 export const POS_OPS = {
   state: false, order: false, add: false, quick: false, qty: false, note: false, discount: false, pay: false, move: false, stock: false,
-  card_find: false, card: false, reward: false, customers: true,
-  report: true, undo: true, product: true, table: true, image: true
+  card_find: false, card: false, reward: false, log: false, customers: true,
+  report: true, undo: true, product: true, table: true, image: true, events: true
 };
 
 const RETRY_MS = 5 * 60 * 1000;
@@ -35,6 +39,9 @@ const int = (value, min, max, code) => {
   if (!Number.isInteger(value) || value < min || value > max) throw err(code);
   return value;
 };
+const tl = (kurus) => `${(kurus / 100).toLocaleString("tr-TR")} ₺`;
+const cardNo = (id) => id.slice(0, 8).toUpperCase();
+const discountText = (kind, value) => (!value ? "yok" : kind === "pct" ? `%${value}` : tl(value));
 const uuid = (value) => { if (!UUID.test(String(value || ""))) throw err("invalid_id"); return String(value); };
 
 export class PosDO {
@@ -45,6 +52,8 @@ export class PosDO {
     this.env = env;
     this.queue = Promise.resolve(); // karta giden istekler sırayla
     this.timeZone = env.TIME_ZONE || "Europe/Istanbul";
+    this.log = new PosLog(this.sql);
+    this.live = new PosLive(ctx);
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS tables (id TEXT PRIMARY KEY, name TEXT NOT NULL, area TEXT NOT NULL, sort INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
       CREATE TABLE IF NOT EXISTS products (
@@ -109,16 +118,19 @@ export class PosDO {
 
   async fetch(request) {
     const op = new URL(request.url).pathname.slice(1);
+    if (op === "live") return this.live.accept(request, this.log.rev());
     if (request.method === "GET") { // fotoğraf: adresi tahmin edilemez, içeriği değişmez
       const row = op.startsWith("image/") && this.one("SELECT data FROM images WHERE id = ?", op.slice(6));
       return row ? new Response(row.data) : json({ ok: false, error: "not_found" }, 404);
     }
+    if (op === "drop") { this.live.drop((await request.json()).uid); return json({ ok: true }); }
     if (!Object.hasOwn(POS_OPS, op)) return json({ ok: false, error: "not_found" }, 404);
     try {
-      const { body, actor } = await request.json();
+      const { body, actor, by } = await request.json();
+      const who = { id: "", account: "", device: "", ...by, name: actor };
       const result = typeof this[`run_${op}`] === "function"
-        ? await this[`run_${op}`](body || {}, actor)
-        : this.storage.transactionSync(() => this[`op_${op}`](body || {}, actor));
+        ? await this[`run_${op}`](body || {}, who)
+        : this.tx(() => this[`op_${op}`](body || {}, who));
       return json({ ok: true, ...result });
     } catch (error) {
       if (error && error.code && error.status) return json({ ok: false, error: error.code }, error.status);
@@ -126,6 +138,22 @@ export class PosDO {
       return json({ ok: false, error: "internal_error" }, 500);
     } finally { this.kick(); }
   }
+
+  /** Değişiklik ve kaydı birlikte yazılır, ardından açık ekranlara gönderilir. İşlemler touch() ile neyin değiştiğini söyler. */
+  tx(fn) {
+    const changed = this.changed = { orders: new Set(), lists: false };
+    const result = this.storage.transactionSync(fn);
+    if (!changed.lists && !changed.orders.size) return result;
+    const rev = this.log.rev();
+    this.live.send(changed.lists ? { t: "reload", rev } : { t: "orders", rev, orders: [...changed.orders].map((id) =>
+      result.order?.id === id ? result.order : this.view(this.one("SELECT * FROM orders WHERE id = ?", id))) });
+    return { ...result, rev };
+  }
+  touch(orderId) { this.changed.orders.add(orderId); }
+
+  webSocketMessage() { /* ekranlar yalnızca dinler */ }
+  webSocketClose() { /* bağlantı listesini çalışma ortamı tutar */ }
+  webSocketError() { /* ekran kendisi yeniden bağlanır */ }
 
   /* ---- Muse Kart eşitleme ---- */
   serial(fn) {
@@ -192,15 +220,15 @@ export class PosDO {
       try { res = await this.cardFetch(cardId, "pos-sync", { cardId, ref: orderId, earned: 0, redeemed: 1, check: true }); data = await res.json(); }
       catch { throw err("card_unavailable", 503); }
       if (!res.ok) throw err(data.error || "card_unavailable", res.status);
-      return this.storage.transactionSync(commit);
+      return this.tx(commit);
     });
   }
 
-  setReward(orderId, lineId) {
-    const line = this.one("SELECT * FROM lines WHERE id = ? AND order_id = ? AND qty > 0 AND stamp = 1", uuid(lineId), orderId);
+  setReward(order, lineId, who) {
+    const line = this.one("SELECT * FROM lines WHERE id = ? AND order_id = ? AND qty > 0 AND stamp = 1", uuid(lineId), order.id);
     if (!line) throw err("reward_line_missing", 409);
-    this.sql.exec("UPDATE orders SET reward_line = ? WHERE id = ?", line.id, orderId);
-    return line;
+    this.sql.exec("UPDATE orders SET reward_line = ? WHERE id = ?", line.id, order.id);
+    this.log.write(who, "reward", { order, productId: line.product_id, product: line.name, to: tl(line.price) });
   }
 
   /** Müşterinin damgası ve kafedeki geçmişi */
@@ -215,11 +243,13 @@ export class PosDO {
   }
 
   /** Adisyona kart bağlar ya da (cardId boşsa) kaldırır */
-  async run_card({ orderId, cardId }) {
+  async run_card({ orderId, cardId }, who) {
     const next = cardId ? await this.findCard(uuid(cardId)) : "";
-    return this.serial(() => this.storage.transactionSync(() => {
+    return this.serial(() => this.tx(() => {
       const order = this.openOrder(orderId);
       if (order.card_id !== next) {
+        this.log.write(who, "card", { order, from: order.card_id && cardNo(order.card_id), to: next && cardNo(next) });
+        this.touch(order.id);
         this.dirty(order.id, order.card_id);
         this.sql.exec("UPDATE orders SET card_id = ?, reward_line = '' WHERE id = ?", next, order.id);
       }
@@ -228,22 +258,25 @@ export class PosDO {
   }
 
   /** 10. kahve ikramı: lineId'deki kahvenin bir adedi ücretsiz olur; lineId boşsa ikram geri alınır */
-  async run_reward({ orderId, lineId }, actor) {
+  async run_reward({ orderId, lineId }, who) {
     const order = this.openOrder(orderId);
     if (!lineId) {
-      return this.serial(() => this.storage.transactionSync(() => {
+      return this.serial(() => this.tx(() => {
         const now = this.openOrder(order.id);
+        const line = now.reward_line && this.one("SELECT * FROM lines WHERE id = ?", now.reward_line);
+        if (line) this.log.write(who, "reward_undo", { order: now, productId: line.product_id, product: line.name, from: tl(line.price) });
         this.sql.exec("UPDATE orders SET reward_line = '' WHERE id = ?", now.id);
+        this.touch(now.id);
         this.dirty(now.id, now.card_id);
-        return { order: this.view(this.openOrder(now.id)), audit: now.reward_line ? `${now.table_name}: ikram geri alındı` : "" };
+        return { order: this.view(this.openOrder(now.id)) };
       }));
     }
     if (!order.card_id) throw err("card_missing", 409);
     return this.claim(order.id, order.card_id, () => {
       const now = this.openOrder(order.id);
       if (now.card_id !== order.card_id) throw err("order_changed", 409);
-      const line = this.setReward(now.id, lineId);
-      return { ...this.settle(now.id, actor), audit: `${now.table_name}: ${line.name} (${line.price / 100} ₺)` };
+      this.setReward(now, lineId, who);
+      return this.settle(now.id, who);
     });
   }
 
@@ -278,6 +311,7 @@ export class PosDO {
 
   op_state() {
     return {
+      rev: this.log.rev(),
       day: this.today(),
       tables: this.all("SELECT id, name, area FROM tables WHERE active = 1 ORDER BY sort"),
       products: this.all("SELECT id, name, category, price, available, image, stamp FROM products WHERE active = 1 ORDER BY sort").map((p) => ({ ...p, available: !!p.available, stamp: !!p.stamp })),
@@ -292,13 +326,15 @@ export class PosDO {
   }
 
   /* ---- Sipariş ---- */
-  insertOrder(id, table, guests, actor) {
-    this.sql.exec("INSERT INTO orders (id, table_id, table_name, guests, day, opened_at, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      id, table ? table.id : null, table ? table.name : "Hızlı satış", guests, this.today(), Date.now(), actor);
-    return this.one("SELECT * FROM orders WHERE id = ?", id);
+  insertOrder(id, table, who) {
+    this.sql.exec("INSERT INTO orders (id, table_id, table_name, day, opened_at, opened_by) VALUES (?, ?, ?, ?, ?, ?)",
+      id, table ? table.id : null, table ? table.name : QUICK, this.today(), Date.now(), who.name);
+    const order = this.one("SELECT * FROM orders WHERE id = ?", id);
+    if (table) this.log.write(who, "open", { order });
+    return order;
   }
 
-  insertLines(orderId, lines, actor) {
+  insertLines(order, lines, who) {
     if (!Array.isArray(lines) || !lines.length || lines.length > 100) throw err("invalid_lines");
     for (const line of lines) {
       const id = uuid(line.id);
@@ -306,150 +342,209 @@ export class PosDO {
       const product = this.one("SELECT * FROM products WHERE id = ? AND active = 1", String(line.productId || ""));
       if (!product) throw err("product_missing", 409);
       if (!product.available) throw err("product_unavailable", 409);
+      const qty = int(line.qty, 1, 999, "invalid_qty"), note = text(line.note, 120);
       this.sql.exec("INSERT INTO lines (id, order_id, product_id, name, category, price, qty, note, created_at, created_by, stamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        id, orderId, product.id, product.name, product.category, product.price, int(line.qty, 1, 999, "invalid_qty"), text(line.note, 120), Date.now(), actor, product.stamp);
+        id, order.id, product.id, product.name, product.category, product.price, qty, note, Date.now(), who.name, product.stamp);
+      this.log.write(who, "add", { order, productId: product.id, product: product.name, from: 0, to: qty, note });
     }
   }
 
-  op_add({ tableId, lines, guests }, actor) {
+  op_add({ tableId, lines, guests }, who) {
     // Aynı istek daha önce yazıldıysa (yanıt kaybolduysa) yeni adisyon açılmaz, eldeki döner.
     const first = Array.isArray(lines) && lines[0] ? this.one("SELECT order_id FROM lines WHERE id = ?", uuid(lines[0].id)) : null;
     if (first) return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", first.order_id)) };
     const table = this.one("SELECT * FROM tables WHERE id = ? AND active = 1", String(tableId || ""));
     if (!table) throw err("table_missing", 404);
     const order = this.one("SELECT * FROM orders WHERE table_id = ? AND status = 'open'", table.id)
-      || this.insertOrder(crypto.randomUUID(), table, 1, actor);
-    if (guests !== undefined) this.sql.exec("UPDATE orders SET guests = ? WHERE id = ?", int(guests, 1, 99, "invalid_guests"), order.id);
-    this.insertLines(order.id, lines, actor);
+      || this.insertOrder(crypto.randomUUID(), table, who);
+    this.touch(order.id);
+    if (guests !== undefined) this.setGuests(order, guests, who);
+    this.insertLines(order, lines, who);
     return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id)) };
   }
 
+  /** Kaydedilmemiş sepetteki hareketler. Ürün o arada silindiyse kayıt atlanır; kuyruk hiçbir satırda takılmaz. */
+  op_log({ items }, who) {
+    if (!Array.isArray(items) || items.length > 200) throw err("invalid_items");
+    const qty = (n) => Number.isInteger(n) && n >= 0 && n <= 999;
+    for (const { id, type, productId, tableId, from, to, ago, note } of items) {
+      const product = this.one("SELECT id, name FROM products WHERE id = ?", String(productId || ""));
+      const table = tableId ? this.one("SELECT id, name FROM tables WHERE id = ?", String(tableId)) : { id: "", name: QUICK };
+      if (!UUID.test(id) || !CART_TYPES.includes(type) || !product || !table || !qty(from) || !qty(to)) continue;
+      // Bilgisayarın saati yanlış olabilir: zaman, "kaç ms önce" bilgisinden hesaplanır
+      this.log.write(who, type, { tableId: table.id, tableName: table.name, productId: product.id, product: product.name, from, to, note: text(note, 60),
+        ts: Date.now() - Math.min(Math.max(Number(ago) || 0, 0), 7 * 86400000), ref: id });
+    }
+    return {};
+  }
+
+  op_events(filter) { return this.log.list(filter); }
+
   /** Hızlı satış: masasız adisyon açılır ve aynı anda tamamı ödenir. */
-  async run_quick(body, actor) {
+  async run_quick(body, who) {
     const cardId = body.cardId ? await this.findCard(uuid(body.cardId)) : "";
-    const commit = () => this.quick({ ...body, cardId }, actor);
+    const commit = () => this.quick({ ...body, cardId }, who);
     // Yinelenen istekte satış zaten yazılmıştır: ikram yeniden ayrılmaz
-    if (!cardId || !body.rewardLineId || this.one("SELECT 1 FROM orders WHERE id = ?", uuid(body.id))) return this.storage.transactionSync(commit);
+    if (!cardId || !body.rewardLineId || this.one("SELECT 1 FROM orders WHERE id = ?", uuid(body.id))) return this.tx(commit);
     return this.claim(uuid(body.id), cardId, commit);
   }
 
-  quick({ id, lines, method, expected, cardId, rewardLineId }, actor) {
+  quick({ id, lines, method, expected, cardId, rewardLineId }, who) {
     const orderId = uuid(id);
     const existing = this.one("SELECT * FROM orders WHERE id = ?", orderId);
     if (existing) return { order: this.view(existing) };
-    if (!METHODS.includes(method)) throw err("invalid_method");
-    const order = this.insertOrder(orderId, null, 1, actor);
-    this.insertLines(order.id, lines, actor);
-    if (cardId) this.sql.exec("UPDATE orders SET card_id = ? WHERE id = ?", cardId, order.id);
-    const free = cardId && rewardLineId ? this.setReward(order.id, rewardLineId) : null;
+    if (!Object.hasOwn(METHODS, method)) throw err("invalid_method");
+    const order = this.insertOrder(orderId, null, who);
+    this.insertLines(order, lines, who);
+    if (cardId) {
+      this.sql.exec("UPDATE orders SET card_id = ? WHERE id = ?", cardId, order.id);
+      this.log.write(who, "card", { order, to: cardNo(cardId) });
+      if (rewardLineId) this.setReward(order, rewardLineId, who);
+    }
     const { total } = this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id));
     if (total !== expected) throw err("price_changed", 409);
-    if (total > 0) this.sql.exec("INSERT INTO payments (id, order_id, method, amount, ts, created_by) VALUES (?, ?, ?, ?, ?, ?)", crypto.randomUUID(), order.id, method, total, Date.now(), actor);
-    this.close(order.id, "paid", actor);
-    return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id)), audit: free ? `Hızlı satış: ${free.name} (${free.price / 100} ₺) ikram` : "" };
+    if (total > 0) this.takePayment(order, crypto.randomUUID(), method, total, who);
+    this.close(order.id, "paid", who);
+    return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id)) };
   }
 
-  close(id, status, actor) {
-    this.dirty(id, this.one("SELECT card_id FROM orders WHERE id = ?", id).card_id);
-    this.sql.exec("UPDATE orders SET status = ?, closed_at = ?, closed_by = ?, day = ? WHERE id = ?", status, Date.now(), actor, this.today(), id);
+  takePayment(order, id, method, amount, who) {
+    this.sql.exec("INSERT INTO payments (id, order_id, method, amount, ts, created_by) VALUES (?, ?, ?, ?, ?, ?)", id, order.id, method, amount, Date.now(), who.name);
+    this.log.write(who, "pay", { order, to: tl(amount), note: METHODS[method] });
+  }
+
+  close(id, status, who) {
+    const order = this.one("SELECT * FROM orders WHERE id = ?", id);
+    this.dirty(id, order.card_id);
+    this.touch(id);
+    this.sql.exec("UPDATE orders SET status = ?, closed_at = ?, closed_by = ?, day = ? WHERE id = ?", status, Date.now(), who.name, this.today(), id);
+    if (status === "paid") this.log.write(who, "close", { order, to: tl(this.view(order).total) });
+    if (status === "cancelled") this.log.write(who, "cancel", { order });
   }
 
   /** Değişiklikten sonra: ödenen tutar toplamı aşamaz; boş kalan adisyon iptal, tamamı ödenmiş adisyon kapalı olur. */
-  settle(id, actor) {
+  settle(id, who) {
+    this.touch(id);
     const order = this.view(this.one("SELECT * FROM orders WHERE id = ?", id));
     if (order.due < 0) throw err("paid_exceeds_total", 409);
-    if (!order.lines.length) this.close(id, "cancelled", actor);
-    else if (order.due === 0 && order.paid > 0) this.close(id, "paid", actor);
+    if (!order.lines.length) this.close(id, "cancelled", who);
+    else if (order.due === 0 && order.paid > 0) this.close(id, "paid", who);
     return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", id)) };
   }
 
   /** from: ekranda görünen adet. Başka cihaz bu arada değiştirdiyse üzerine yazılmaz. */
-  op_qty({ orderId, lineId, qty, from }, actor) {
+  op_qty({ orderId, lineId, qty, from }, who) {
     const order = this.openOrder(orderId);
     const line = this.one("SELECT * FROM lines WHERE id = ? AND order_id = ?", uuid(lineId), order.id);
     if (!line) throw err("not_found", 404);
     int(qty, 0, 999, "invalid_qty");
     if (line.qty !== from) throw err("order_changed", 409);
+    if (qty === line.qty) return { order: this.view(order) };
     this.sql.exec("UPDATE lines SET qty = ? WHERE id = ?", qty, line.id);
+    this.log.write(who, qty ? "qty" : "remove", { order, productId: line.product_id, product: line.name, from: line.qty, to: qty, note: line.note });
     if (!qty && order.reward_line === line.id) { // ikram edilen kahve silindi: damgalar karta döner
       this.sql.exec("UPDATE orders SET reward_line = '' WHERE id = ?", order.id);
       this.dirty(order.id, order.card_id);
     }
-    return { ...this.settle(order.id, actor), audit: qty < line.qty ? `${order.table_name}: ${line.name} ${line.qty} → ${qty}` : "" };
+    return this.settle(order.id, who);
   }
 
-  op_note({ orderId, note, guests }) {
+  setGuests(order, guests, who) {
+    int(guests, 1, 99, "invalid_guests");
+    if (guests === order.guests) return;
+    this.sql.exec("UPDATE orders SET guests = ? WHERE id = ?", guests, order.id);
+    this.log.write(who, "guests", { order, from: order.guests, to: guests });
+    this.touch(order.id);
+  }
+
+  op_note({ orderId, note, guests }, who) {
     const order = this.openOrder(orderId);
-    this.sql.exec("UPDATE orders SET note = ?, guests = ? WHERE id = ?",
-      note === undefined ? order.note : text(note, 200), guests === undefined ? order.guests : int(guests, 1, 99, "invalid_guests"), order.id);
+    if (guests !== undefined) this.setGuests(order, guests, who);
+    const next = note === undefined ? order.note : text(note, 200);
+    if (next !== order.note) {
+      this.sql.exec("UPDATE orders SET note = ? WHERE id = ?", next, order.id);
+      this.log.write(who, "note", { order, from: order.note, to: next });
+      this.touch(order.id);
+    }
     return { order: this.view(this.openOrder(order.id)) };
   }
 
-  op_discount({ orderId, kind, value }, actor) {
+  op_discount({ orderId, kind, value }, who) {
     const order = this.openOrder(orderId);
     if (kind !== "pct" && kind !== "tl") throw err("invalid_discount");
     int(value, 0, kind === "pct" ? 100 : MAX_AMOUNT, "invalid_discount");
     this.sql.exec("UPDATE orders SET discount_kind = ?, discount = ? WHERE id = ?", kind, value, order.id);
-    const result = this.settle(order.id, actor);
+    const before = discountText(order.discount_kind, order.discount), after = discountText(kind, value);
+    if (before !== after) this.log.write(who, "discount", { order, from: before, to: after });
+    const result = this.settle(order.id, who);
     // %100 indirim (ikram): ödenecek bir şey kalmaz, adisyon ödemesiz kapanır
-    if (result.order.status === "open" && result.order.total === 0) this.close(order.id, "paid", actor);
-    return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id)),
-      audit: `${order.table_name}: ${kind === "pct" ? `%${value}` : `${value / 100} ₺`}` };
+    if (result.order.status === "open" && result.order.total === 0) this.close(order.id, "paid", who);
+    return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", order.id)) };
   }
 
-  op_pay({ orderId, id, method, amount }, actor) {
+  op_pay({ orderId, id, method, amount }, who) {
     const paymentId = uuid(id);
     const done = this.one("SELECT order_id FROM payments WHERE id = ?", paymentId);
     if (done) return { order: this.view(this.one("SELECT * FROM orders WHERE id = ?", done.order_id)) };
     const order = this.openOrder(orderId);
-    if (!METHODS.includes(method)) throw err("invalid_method");
+    if (!Object.hasOwn(METHODS, method)) throw err("invalid_method");
     int(amount, 1, MAX_AMOUNT, "invalid_amount");
     if (amount > this.view(order).due) throw err("amount_exceeds_due", 409);
-    this.sql.exec("INSERT INTO payments (id, order_id, method, amount, ts, created_by) VALUES (?, ?, ?, ?, ?, ?)", paymentId, order.id, method, amount, Date.now(), actor);
-    return this.settle(order.id, actor);
+    this.takePayment(order, paymentId, method, amount, who);
+    return this.settle(order.id, who);
   }
 
   /** Boş masaya taşır; dolu masayla birleştirir (satırlar, ödemeler ve indirim hedefe geçer). */
-  op_move({ orderId, tableId }, actor) {
+  op_move({ orderId, tableId }, who) {
     const order = this.openOrder(orderId);
     const table = this.one("SELECT * FROM tables WHERE id = ? AND active = 1", String(tableId || ""));
     if (!table) throw err("table_missing", 404);
     if (table.id === order.table_id) throw err("same_table");
-    const audit = `${order.table_name} → ${table.name}`;
     const target = this.one("SELECT * FROM orders WHERE table_id = ? AND status = 'open'", table.id);
+    this.log.write(who, "move", { order, tableTo: table.id, from: order.table_name, to: table.name, note: target ? "Dolu masayla birleştirildi" : "" });
+    this.touch(order.id);
     if (!target) {
       this.sql.exec("UPDATE orders SET table_id = ?, table_name = ? WHERE id = ?", table.id, table.name, order.id);
-      return { order: this.view(this.openOrder(order.id)), audit };
+      return { order: this.view(this.openOrder(order.id)) };
     }
+    this.touch(target.id);
     if (order.card_id && target.card_id) throw err("merge_two_cards", 409);
     const discount = this.view(order).discount + this.view(target).discount;
     this.sql.exec("UPDATE lines SET order_id = ? WHERE order_id = ?", target.id, order.id);
     this.sql.exec("UPDATE payments SET order_id = ? WHERE order_id = ?", target.id, order.id);
     this.sql.exec("UPDATE orders SET discount_kind = 'tl', discount = ?, guests = min(99, guests + ?), note = ? WHERE id = ?",
       discount, order.guests, [target.note, order.note].filter(Boolean).join(" · ").slice(0, 200), target.id);
-    this.close(order.id, "merged", actor);
+    this.close(order.id, "merged", who);
     if (order.card_id) {
       this.sql.exec("UPDATE orders SET card_id = ?, reward_line = ? WHERE id = ?", order.card_id, order.reward_line, target.id);
       this.dirty(target.id, order.card_id);
     }
-    return { order: this.view(this.openOrder(target.id)), audit: `${audit} (birleştirildi)` };
+    return { order: this.view(this.openOrder(target.id)) };
   }
 
   /* ---- Yönetim ---- */
-  op_stock({ id, available }) {
+  /** Ürün ya da masa listesi değişti: ekranlar listeyi baştan okur */
+  listed(who, type, fields) { this.changed.lists = true; this.log.write(who, type, fields); }
+
+  op_stock({ id, available }, who) {
     if (typeof available !== "boolean") throw err("invalid_available");
-    this.sql.exec("UPDATE products SET available = ? WHERE id = ?", available ? 1 : 0, uuid(id));
+    const product = this.one("SELECT * FROM products WHERE id = ? AND active = 1", uuid(id));
+    if (!product) throw err("not_found", 404);
+    if (!!product.available === available) return {};
+    this.sql.exec("UPDATE products SET available = ? WHERE id = ?", available ? 1 : 0, product.id);
+    this.listed(who, "stock", { productId: product.id, product: product.name, from: available ? "tükendi" : "var", to: available ? "var" : "tükendi" });
     return {};
   }
 
-  op_product({ id, name, category, price, remove, stamp }) {
+  op_product({ id, name, category, price, remove, stamp }, who) {
     const old = id ? this.one("SELECT * FROM products WHERE id = ? AND active = 1", uuid(id)) : null;
     if (id && !old) throw err("not_found", 404);
     if (remove) {
       if (!old) throw err("not_found", 404);
       this.sql.exec("UPDATE products SET active = 0, image = '' WHERE id = ?", old.id);
       this.sql.exec("DELETE FROM images WHERE id = ?", old.image);
-      return { audit: `${old.name}: silindi` };
+      this.listed(who, "product_del", { productId: old.id, product: old.name, from: tl(old.price) });
+      return {};
     }
     const productId = old ? old.id : crypto.randomUUID();
     const next = { name: text(name, 80), category: text(category, 40), price: int(price, 0, MAX_AMOUNT, "invalid_price") };
@@ -457,11 +552,14 @@ export class PosDO {
     next.stamp = typeof stamp === "boolean" ? +stamp : old ? old.stamp : +isCoffee(next.name, next.category); // eski uygulama bu alanı göndermez
     if (old) this.sql.exec("UPDATE products SET name = ?, category = ?, price = ?, stamp = ? WHERE id = ?", next.name, next.category, next.price, next.stamp, old.id);
     else this.sql.exec("INSERT INTO products (id, name, category, price, stamp, sort) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM products))", productId, next.name, next.category, next.price, next.stamp);
-    return { id: productId, audit: old && old.price !== next.price ? `${next.name}: ${old.price / 100} → ${next.price / 100} ₺` : `${next.name}: ${next.price / 100} ₺` };
+    const other = old ? [old.name !== next.name && `Eski adı: ${old.name}`, old.category !== next.category && `${old.category} → ${next.category}`,
+      old.stamp !== next.stamp && (next.stamp ? "Damga kazandırır" : "Damga kazandırmaz")].filter(Boolean).join(" · ") : next.category;
+    if (!old || other || old.price !== next.price) this.listed(who, old ? "product" : "product_new", { productId, product: next.name, from: old ? tl(old.price) : "", to: tl(next.price), note: other });
+    return { id: productId };
   }
 
   /** Fotoğraf ekler, değiştirir ya da (data boşsa) kaldırır. data: base64 WebP */
-  op_image({ id, data }) {
+  op_image({ id, data }, who) {
     const product = this.one("SELECT * FROM products WHERE id = ? AND active = 1", uuid(id));
     if (!product) throw err("not_found", 404);
     let image = "";
@@ -475,29 +573,34 @@ export class PosDO {
     }
     this.sql.exec("DELETE FROM images WHERE id = ?", product.image);
     this.sql.exec("UPDATE products SET image = ? WHERE id = ?", image, product.id);
+    this.listed(who, "photo", { productId: product.id, product: product.name, from: product.image ? "var" : "yok", to: image ? "var" : "yok" });
     return { image };
   }
 
-  op_table({ id, name, area, remove }) {
+  op_table({ id, name, area, remove }, who) {
     const old = id ? this.one("SELECT * FROM tables WHERE id = ? AND active = 1", uuid(id)) : null;
     if (id && !old) throw err("not_found", 404);
     if (remove) {
       if (!old) throw err("not_found", 404);
       if (this.one("SELECT 1 FROM orders WHERE table_id = ? AND status = 'open'", old.id)) throw err("table_busy", 409);
       this.sql.exec("UPDATE tables SET active = 0 WHERE id = ?", old.id);
-      return { audit: `${old.name}: silindi` };
+      this.listed(who, "table_del", { tableId: old.id, tableName: old.name });
+      return {};
     }
     const next = { name: text(name, 40), area: text(area, 40) };
     if (!next.name || !next.area) throw err("invalid_table");
     if (old) {
       this.sql.exec("UPDATE tables SET name = ?, area = ? WHERE id = ?", next.name, next.area, old.id);
       this.sql.exec("UPDATE orders SET table_name = ? WHERE table_id = ? AND status = 'open'", next.name, old.id);
-    } else this.sql.exec("INSERT INTO tables (id, name, area, sort) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM tables))", crypto.randomUUID(), next.name, next.area);
-    return { audit: next.name };
+    }
+    const tableId = old ? old.id : crypto.randomUUID();
+    if (!old) this.sql.exec("INSERT INTO tables (id, name, area, sort) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM tables))", tableId, next.name, next.area);
+    this.listed(who, old ? "table" : "table_new", { tableId, tableName: next.name, from: old ? `${old.area} · ${old.name}` : "", to: `${next.area} · ${next.name}` });
+    return {};
   }
 
   /** Yanlış kapatılan adisyon: masalıysa yeniden açılır, hızlı satışsa iptal edilir. Ödemeleri geçersiz olur. */
-  op_undo({ id }, actor) {
+  op_undo({ id }, who) {
     const order = this.one("SELECT * FROM orders WHERE id = ?", uuid(id));
     if (!order) throw err("not_found", 404);
     if (order.status !== "paid") throw err("order_changed", 409);
@@ -506,10 +609,12 @@ export class PosDO {
     if (table && this.one("SELECT 1 FROM orders WHERE table_id = ? AND status = 'open'", table.id)) throw err("table_busy", 409);
     const { total } = this.view(order);
     this.sql.exec("UPDATE payments SET void = 1 WHERE order_id = ?", order.id);
+    this.log.write(who, "undo", { order, from: tl(total), note: table ? "Adisyon yeniden açıldı" : "Satış iptal edildi" });
+    this.touch(order.id);
     this.dirty(order.id, order.card_id);
     if (table) this.sql.exec("UPDATE orders SET status = 'open', closed_at = 0, closed_by = '' WHERE id = ?", order.id);
-    else this.close(order.id, "cancelled", actor);
-    return { audit: `${order.table_name}: ${total / 100} ₺ ${table ? "yeniden açıldı" : "iptal edildi"}` };
+    else this.close(order.id, "cancelled", who);
+    return {};
   }
 
   /** Kartlı müşteriler: kim ne sıklıkla geliyor. Ziyaret = satış yapılan gün. */
