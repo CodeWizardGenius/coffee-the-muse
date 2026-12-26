@@ -456,11 +456,25 @@ Kurulum (bir kez):
 - Veri sıfırlama: yerelde `worker/.wrangler/state` silinir. Üretimde DO verisini silmek için Cloudflare dashboard'daki Durable Objects bölümünü kullanın.
 - `compatibility_date` güncel tutulmalıdır; bu repoda `2026-11-30`.
 
-## WhatsApp bildirimi (yeni Google yorumu)
+## WhatsApp bildirimi
 
-Cron (`*/15 * * * *`) Business Profile API'den yorumları kontrol eder; yeni yorum için Meta WhatsApp Cloud API ile mesaj gönderir. İlk çalışmada mevcut yorumlar "görüldü" sayılır, bildirim gitmez. `GBP_*` secret'ları gereklidir.
+Meta WhatsApp Cloud API ile üç tür mesaj gider: yeni Google yorumu, cihaz raporu (günlük özet ve acil uyarı) ve uygulamadan deneme mesajı. Cron (`*/15 * * * *`) yorumları (`src/notify.js`) ve cihazları (`src/devices.js`) kontrol eder. Yorumlar için `GBP_*` secret'ları gerekir; ilk çalışmada mevcut yorumlar "görüldü" sayılır.
 
-1. Meta for Developers'ta bir WhatsApp Business uygulaması ve telefon numarası kurun (https://developers.facebook.com/docs/whatsapp/cloud-api).
-2. Kalıcı bir sistem kullanıcısı token'ı alın. Önerilen: onaylı bir mesaj şablonu (örn. `yeni_yorum`, Türkçe, gövde: `Yeni Google yorumu: {{1}} — {{2}}`). Şablon olmadan yalnızca alıcı son 24 saatte işletmeye yazdıysa mesaj ulaşır.
-3. Secret'lar: `wrangler secret put WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_NOTIFY_TO` (ülke kodlu, virgülle ayrılmış: `905xxxxxxxxx`), isteğe bağlı `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG`.
-4. `wrangler deploy`; uygulamada SEO ve Ayarlar → "Deneme mesajı gönder".
+1. Meta for Developers'ta "Connect with customers through WhatsApp" kullanım durumuyla bir uygulama açın; test numarası ya da kendi numaranız gönderen olur. WhatsApp'ta kullanılan bir numara, hesabı silinmeden buraya bağlanamaz.
+2. Alıcı numaraları Meta'da "Recipient" listesine ekleyip kodla doğrulayın (test numarası en çok 5 alıcıya gönderir).
+3. Meta Business'ta yalnızca bu uygulamaya ve WhatsApp hesabına yetkili bir sistem kullanıcısı açın; `whatsapp_business_messaging` ve `whatsapp_business_management` izinli token üretin. 60 günlük token dolunca bildirimler durur.
+4. Bir mesaj şablonu onaylatın: Türkçe, iki değişkenli; `{{1}}` başlık, `{{2}}` metin. Şablon yokken mesaj yalnızca alıcı son 24 saatte gönderen numaraya yazdıysa ulaşır.
+5. Secret'lar: `wrangler secret put WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_NOTIFY_TO` (ilk alıcılar, virgülle: `905xxxxxxxxx`), şablon onaylanınca `WHATSAPP_TEMPLATE`, isteğe bağlı `WHATSAPP_TEMPLATE_LANG` (varsayılan `tr`).
+6. `wrangler deploy`; uygulamada **Ayarlar > Site ve Bildirimler > Deneme gönder**.
+
+Alıcı listesi uygulamadan ilk kez değiştirilince `WHATSAPP_NOTIFY_TO` artık okunmaz; liste `AdminDO`'dadır (`src/notify-store.js`). Gönderimler 90 gün, en çok 500 satır saklanır. Gitmeyen mesajın nedeni günlüğe `whatsapp_failed` ile yalnızca Meta hata kodu olarak yazılır (`wrangler tail`).
+
+| Uç | Yetki | İş |
+|---|---|---|
+| `GET /admin/notify` | yönetici | durum, gönderen numara, alıcılar, gönderim geçmişi |
+| `POST /admin/notify/recipients` | yönetici | `{ action: "add" \| "set" \| "remove", phone, name?, reviews?, devices? }` |
+| `POST /admin/notify/test` | yönetici | `{ phone? }`; boşsa bütün alıcılar |
+| `POST /admin/device` | oturumu açık herkes | bilgisayarın durum raporu |
+| `GET /admin/devices` | yönetici | bilgisayarlar, sorunlar, son 7 gün, hatalar |
+| `POST /admin/devices/send` | yönetici | özeti şimdi gönderir |
+| `POST /admin/devices/forget` | yönetici | `{ id }` cihazı ve kayıtlarını siler |

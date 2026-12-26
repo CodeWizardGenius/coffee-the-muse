@@ -6,6 +6,7 @@ import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 import { AdminDO, handleAdmin } from "./admin.js";
 import { PosDO } from "./pos.js";
+import { checkDevices } from "./devices.js";
 import { checkNewReviews } from "./notify.js";
 import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation, reviewsCacheKey } from "./gbp.js";
 
@@ -239,6 +240,7 @@ const readBodyOr400 = async (request) => {
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(checkNewReviews(env));
+    ctx.waitUntil(checkDevices(env));
   },
 
   async fetch(request, env) {

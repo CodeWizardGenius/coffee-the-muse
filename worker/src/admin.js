@@ -7,7 +7,9 @@
      açık oturumu ile birlikte kullanılır. Kasa hareketlerinin kaydı pos-log.js'tedir.
    ========================================================= */
 import { signToken, staffPinMac, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
-import { sendWhatsApp, whatsappConfigured } from "./notify.js";
+import { DeviceStore, deviceSummary } from "./devices.js";
+import { sendWhatsApp, senderInfo, templateName, whatsappReady } from "./notify.js";
+import { NotifyStore, phoneOf } from "./notify-store.js";
 import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu, saveMenu } from "./gbp.js";
 import { POS_OPS } from "./pos.js";
 
@@ -26,7 +28,7 @@ const PIN = /^\d{4}$/;
 const PIN_TRIES = 5;
 const PIN_LOCK_MS = 5 * 60 * 1000;
 /** Garson yalnızca kasayı ve masa çağrılarını kullanır; mutfak rolünün ekranı henüz yok. */
-const mayUse = (role, path) => path === "/admin/me" || role === "admin" || role === "editor"
+const mayUse = (role, path) => path === "/admin/me" || path === "/admin/device" || role === "admin" || role === "editor"
   || (role === "waiter" && (path.startsWith("/admin/pos/") || path === "/admin/calls" || path === "/admin/calls/close"));
 /** E-postası olmayan garsonun users.email alanında kendi kimliği durur (sütun boş ve yinelenen olamaz). */
 const emailOf = (row) => (EMAIL.test(row.email) ? row.email : "");
@@ -72,7 +74,7 @@ async function passwordMark(stored) {
    AdminDO — tek örnek ("main"), senkron SQLite işlemleri
    ========================================================= */
 export class AdminDO {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.sql = ctx.storage.sql;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS users (
@@ -104,6 +106,8 @@ export class AdminDO {
       this.sql.exec("ALTER TABLE users ADD COLUMN pin_fails INTEGER NOT NULL DEFAULT 0");
       this.sql.exec("ALTER TABLE users ADD COLUMN pin_locked INTEGER NOT NULL DEFAULT 0");
     }
+    this.notify = new NotifyStore(this.sql, env);
+    this.devices = new DeviceStore(this.sql, env);
   }
 
   log(user, action, target, detail = "") {
@@ -318,6 +322,23 @@ export class AdminDO {
     this.log(actor, action, target, detail);
     return { ok: true };
   }
+
+  /* ---- WhatsApp alıcıları ve gönderim geçmişi (notify-store.js) ---- */
+  op_notifyRecipients() { return { ok: true, recipients: this.notify.recipients() }; }
+  op_notifyState() { return { ok: true, recipients: this.notify.recipients(), items: this.notify.list() }; }
+  op_notifyLog({ rows }) { this.notify.write(rows); return { ok: true }; }
+  op_notifySent({ ref }) { return { ok: true, sent: this.notify.sent(ref) }; }
+  op_notifyChange({ actor, ...change }) {
+    const recipients = this.notify.change(change);
+    const phone = phoneOf(change.phone);
+    this.log(actor, `whatsapp.${{ add: "ekle", remove: "çıkar", set: "güncelle" }[change.action]}`, `…${phone.slice(-4)}`);
+    return { ok: true, recipients };
+  }
+
+  /* ---- Cihaz raporu (devices.js) ---- */
+  op_deviceReport({ report, userName }) { this.devices.report(report, userName); return { ok: true }; }
+  op_deviceList({ full }) { return { ok: true, devices: this.devices.list(full) }; }
+  op_deviceForget({ id, actor }) { this.log(actor, "cihaz.çıkar", this.devices.forget(id)); return { ok: true }; }
 }
 
 /* =========================================================
@@ -609,12 +630,45 @@ export async function handleAdmin(request, env, url, respond, headers) {
       }
     }
 
-    /* WhatsApp bildirimi: durum ve deneme mesajı (yalnızca yönetici) */
-    if (path === "/admin/notify/status" && method === "GET") { const d = requireAdmin(); if (d) return d; return out({ ok: true, configured: whatsappConfigured(env) }); }
-    if (path === "/admin/notify/test" && method === "POST") {
-      const d = requireAdmin(); if (d) return d;
-      try { await sendWhatsApp(env, "Deneme mesajı", "The Muse Yönetim'den WhatsApp bildirimi çalışıyor ✓"); return out({ ok: true }); }
-      catch (e) { return bad(e.code || "whatsapp_failed", e.status || 502); }
+    /* Cihaz raporu: masaüstü uygulaması yollar (oturumu açık herkes), yalnızca yönetici görür */
+    if (path === "/admin/device" && method === "POST") {
+      const sent = await callAdmin(env, "deviceReport", { report: await readBody(request, 16384), userName: nameOf(actor) });
+      return out(sent.data, sent.status);
+    }
+    if (path === "/admin/devices" || path.startsWith("/admin/devices/")) {
+      const denied = requireAdmin(); if (denied) return denied;
+      if (path === "/admin/devices" && method === "GET") return out((await callAdmin(env, "deviceList", { full: true })).data);
+      if (path === "/admin/devices/forget" && method === "POST") {
+        const { data, status } = await callAdmin(env, "deviceForget", { id: (await readBody(request, 1024)).id, actor });
+        return out(data, status);
+      }
+      if (path === "/admin/devices/send" && method === "POST") {
+        const summary = deviceSummary((await callAdmin(env, "deviceList")).data.devices);
+        if (!summary) return bad("no_device_report", 409);
+        const result = await sendWhatsApp(env, { kind: "devices", ...summary });
+        return result.sent ? out({ ok: true, ...result }) : bad("whatsapp_no_recipient", 409);
+      }
+    }
+
+    /* WhatsApp bildirimi: durum, alıcılar, gönderim geçmişi ve deneme mesajı (yalnızca yönetici) */
+    if (path === "/admin/notify" || path.startsWith("/admin/notify/")) {
+      const denied = requireAdmin(); if (denied) return denied;
+      const ready = whatsappReady(env);
+      if (path === "/admin/notify" && method === "GET") {
+        const [{ data }, sender] = await Promise.all([callAdmin(env, "notifyState"), ready ? senderInfo(env) : null]);
+        return out({ ...data, configured: ready, template: !!templateName(env), sender });
+      }
+      if (path === "/admin/notify/recipients" && method === "POST") {
+        const { action, phone, name, reviews, devices } = await readBody(request, 2048);
+        const { data, status } = await callAdmin(env, "notifyChange", { action, phone, name, reviews, devices, actor });
+        return out(data, status);
+      }
+      // 0.1.24 ve öncesi yalnızca bu ikisini kullanır
+      if (path === "/admin/notify/status" && method === "GET") return out({ ok: true, configured: ready && (await callAdmin(env, "notifyRecipients")).data.recipients.length > 0 });
+      if (path === "/admin/notify/test" && method === "POST") {
+        const only = phoneOf((await readBody(request, 1024)).phone);
+        return out({ ok: true, ...(await sendWhatsApp(env, { kind: "test", title: "Deneme mesajı", text: "The Muse Yönetim'den WhatsApp bildirimi çalışıyor ✓", only })) });
+      }
     }
 
     /* Yönetici-only: kullanıcılar, işlem geçmişi */
@@ -664,7 +718,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
 
     return bad("not_found", 404);
   } catch (error) {
-    if (error && error.code) return bad(error.code, error.status || 400);
+    if (error && error.code) return bad(error.code, error.status || 400, error.extra);
     console.error("muse-admin", error);
     return bad("internal_error", 500);
   }
