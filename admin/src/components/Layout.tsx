@@ -4,7 +4,7 @@ import { ExternalLink, LogOut, Menu as MenuIcon, Moon, Settings, Sun, Trash2, Wi
 import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
 import { useNotifications } from "../lib/notifications";
-import { GROUPS, SETTINGS, type Page } from "./nav";
+import { GROUPS, mayOpen, ROLE_NAMES, SETTINGS, type Page } from "./nav";
 import { NotificationBell } from "./NotificationBell";
 import { QuickFind } from "./QuickFind";
 import { hasResume, YouTube } from "./YouTube";
@@ -25,14 +25,16 @@ export function Layout() {
   const [online, setOnline] = useState(navigator.onLine);
   const [dark, setDark] = useState(() => localStorage.getItem("muse-theme") ? localStorage.getItem("muse-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
   const { waiting } = useNotifications();
-  const admin = user?.role === "admin";
-  const settings = useMemo(() => SETTINGS.filter((p) => !p.admin || admin), [admin]);
+  const role = user?.role;
+  const office = role === "admin" || role === "editor"; // garson yalnızca masaları görür
+  const settings = useMemo(() => SETTINGS.filter((p) => mayOpen(p, role)), [role]);
   const groups = useMemo(() => {
-    const allowed = GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => !p.admin || admin) }));
-    const last: Page = admin ? { to: settings[0].to, label: "Ayarlar", icon: Settings } : { to: "/cop", label: "Çöp Kutusu", icon: Trash2 };
+    const allowed = GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => mayOpen(p, role)) })).filter((g) => g.pages.length);
+    if (!office) return allowed;
+    const last: Page = role === "admin" ? { to: settings[0].to, label: "Ayarlar", icon: Settings } : { to: "/cop", label: "Çöp Kutusu", icon: Trash2 };
     return allowed.map((g, i) => (i === allowed.length - 1 ? { ...g, pages: [...g.pages, last] } : g));
-  }, [admin, settings]);
-  const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => !p.admin || admin), [admin]);
+  }, [role, office, settings]);
+  const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, role)), [role]);
   const inSettings = settings.some((p) => p.to === pathname);
   const badge: Record<string, number | null> = { "/yorumlar": waiting };
   /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
@@ -95,11 +97,11 @@ export function Layout() {
           </div>
         )}
         <header className="app-header shrink-0 border-b border-espresso/10 pl-6 py-3 dark:border-cream/15"><div className="page flex items-center gap-4">
-          <QuickFind pages={allPages} go={go} />
+          {office ? <QuickFind pages={allPages} go={go} /> : <span className="mr-auto" />}
           <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>
           <NotificationBell />
           <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>
-          <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{user?.role === "admin" ? "Yönetici" : "Editör"}</div></div>
+          <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{role && ROLE_NAMES[role]}</div></div>
           <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>
         </div></header>
         <div className="relative min-h-0 flex-1">

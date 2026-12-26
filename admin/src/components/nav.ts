@@ -1,11 +1,16 @@
+import type { Role } from "../api/types";
 import { Armchair, BarChart3, CheckCircle2, Coffee, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageSquare, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
-export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
+export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
+
+export const ROLE_NAMES: Record<Role, string> = { admin: "Yönetici", editor: "Editör", waiter: "Garson", kitchen: "Mutfak" };
+/** Yalnızca menüyü düzenler; asıl yetki sunucudadır (worker/src/admin.js > mayUse). */
+export const mayOpen = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter);
 
 export const GROUPS: { title: string; pages: Page[] }[] = [
   { title: "", pages: [{ to: "/", label: "Panel", icon: BarChart3, words: "gösterge özet bugün" }] },
   { title: "Kasa", pages: [
-    { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair, words: "sipariş adisyon ödeme hızlı satış" },
+    { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair, waiter: true, words: "sipariş adisyon ödeme hızlı satış" },
     { to: "/kasa-urunleri", label: "Kasa Ürünleri", icon: Tags, words: "fiyat fotoğraf masa ekle" },
     { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true, words: "ciro kazanç gün sonu" },
     { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true, words: "muse kart damga müdavim" }
@@ -29,7 +34,7 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
 export const SETTINGS: Page[] = [
   { to: "/isletme", label: "İşletme", icon: Store, admin: true, words: "adres telefon çalışma saatleri tatil özel gün" },
   { to: "/ayarlar", label: "Site ve Bildirimler", icon: Settings, admin: true, words: "bakım modu seo whatsapp otomatik başlat açılış" },
-  { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel şifre davet" },
-  { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt" },
+  { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel garson pin şifre davet" },
+  { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt garson sepet silinen iptal" },
   { to: "/cop", label: "Çöp Kutusu", icon: Trash2, words: "silinen geri al" }
 ];

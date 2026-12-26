@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { Copy, KeyRound, UserPlus } from "lucide-react";
+import { Copy, Grid3x3, KeyRound, UserPlus } from "lucide-react";
 import { api, errorText } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { ask } from "../lib/dialog";
-import { Field, Initial, Loading, Modal, Notice, PageHead, Pill } from "../components/ui";
-import type { User } from "../api/types";
+import { ROLE_NAMES } from "../components/nav";
+import { Field, Initial, Loading, Modal, Notice, PageHead, Pill, Toggle } from "../components/ui";
+import { pin } from "../lib/pin";
+import type { Role, User } from "../api/types";
 
 type Code = { name: string; code: string; days: number };
+const ROLE_TEXT: Record<Role, string> = {
+  waiter: "Yalnızca Masalar ve Kasa. Ortak bilgisayarda PIN ile tanınır",
+  kitchen: "Mutfak ekranı eklenince siparişleri görecek; şimdilik hesabı hazır bekler",
+  editor: "Kasa, Var/Tükendi, yorumlar, menü, galeri ve duyurular", admin: "Her şey: raporlar, ayarlar ve kullanıcılar da"
+};
+const digits = (s: string) => s.replace(/\D/g, "").slice(0, 4);
 
 export function UsersPage() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState<User[] | null>(null);
   const [invite, setInvite] = useState(false);
   const [code, setCode] = useState<Code | null>(null);
+  const [pinFor, setPinFor] = useState<User | null>(null);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const load = () => api.users().then((r) => setUsers(r.users));
   useEffect(() => { load().catch((e) => setErr(errorText(e))); }, []);
@@ -33,34 +42,63 @@ export function UsersPage() {
 
   return (
     <div className="space-y-5 pt-6">
-      <PageHead title="Kullanıcılar" sub="Editör kasayı, yorumları ve menüyü kullanır. Yönetici ayrıca raporları, ayarları ve kullanıcıları görür."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
-      {err && !invite && <Notice error>{err}</Notice>}
+      <PageHead title="Kullanıcılar" sub="Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
+      {err && !invite && !pinFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
       {users && <div className="card !py-1">
         {users.map((u) => { const self = u.id === me?.id; return (
           <div key={u.id} className="flex flex-wrap items-center gap-3 border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
-            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email}</div>}</div>
-            <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || busy} onChange={(e) => setRole(u, e.target.value as User["role"])}><option value="editor">Editör</option><option value="admin">Yönetici</option></select>
-            <button className="btn-ghost" disabled={busy} onClick={() => run(async () => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 }))}><KeyRound size={18} /> Şifre kodu</button>
+            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
+            <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || busy || !u.email} title={u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
+            {u.role !== "kitchen" && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
+            {u.email && <button className="btn-ghost" disabled={busy} onClick={() => run(async () => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 }))}><KeyRound size={18} /> Şifre kodu</button>}
             {!self && <button className="btn-ghost" disabled={busy} onClick={() => setActive(u)}>{u.active ? "Hesabı kapat" : "Hesabı aç"}</button>}
           </div>
         ); })}
       </div>}
-      {invite && <InviteModal busy={busy} err={err} onClose={() => setInvite(false)} onSave={async (email, name, role) => { if (await run(async () => setCode({ name: name || email, code: (await api.invite(email, name, role)).setupToken, days: 7 }))) setInvite(false); }} />}
+      {users && <PinSetting ready={users.some((u) => u.active && u.hasPin)} />}
+      {invite && <InviteModal busy={busy} err={err} onClose={() => setInvite(false)} onSave={async (p) => {
+        if (await run(async () => { const { setupToken } = await api.invite(p); if (setupToken) setCode({ name: p.name || p.email, code: setupToken, days: 7 }); })) setInvite(false); }} />}
+      {pinFor && <PinModal user={pinFor} busy={busy} err={err} onClose={() => setPinFor(null)} onSave={async (value) => { if (await run(() => api.updateUser(pinFor.id, { pin: value }))) setPinFor(null); }} />}
       {code && <CodeModal value={code} onClose={() => setCode(null)} />}
     </div>
   );
 }
 
-function InviteModal({ busy, err, onClose, onSave }: { busy: boolean; err: string; onClose: () => void; onSave: (email: string, name: string, role: string) => void }) {
-  const [email, setEmail] = useState(""); const [name, setName] = useState(""); const [role, setRole] = useState("editor");
-  return <Modal title="Kişi ekle" onClose={onClose} footer={<button form="invite" className="btn-primary ml-auto" disabled={busy}>{busy ? "Ekleniyor…" : "Ekle ve kod oluştur"}</button>}>
-    <form id="invite" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(email.trim(), name.trim(), role); }}>
-      <Field label="Adı"><input className="field" autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <Field label="E-postası (girişte kullanır)"><input className="field" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+/** Bu bilgisayarın ayarı; hangi bilgisayarın ortak kullanıldığını yönetici bilir. */
+function PinSetting({ ready }: { ready: boolean }) {
+  const [on, setOn] = useState(pin.asked);
+  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Grid3x3 size={20} /> Kasada PIN sor</h2>
+    <p className="mt-1 opacity-80">Bu bilgisayarı birden fazla kişi kullanıyorsa açın. Masalar ve Kasa, PIN girilince açılır; işlemler o kişinin adına kaydedilir. 15 saniye dokunulmazsa kilitlenir, sepette kaydedilmemiş ürün varsa 1 dakika bekler.</p>
+    <Toggle label="Bu bilgisayarda PIN sor" checked={on} onChange={(v) => { pin.setAsked(v); setOn(v); }} />
+    {on && !ready && <p className="font-semibold">Henüz kimsenin PIN'i yok. En az bir kişiye PIN verene kadar kasa PIN sormadan açılır.</p>}
+  </section>;
+}
+
+function PinModal({ user, busy, err, onClose, onSave }: { user: User; busy: boolean; err: string; onClose: () => void; onSave: (pin: string) => void }) {
+  const [value, setValue] = useState("");
+  const name = user.name || user.email;
+  return <Modal title={`${name} için PIN`} onClose={onClose} footer={<>
+    {user.hasPin && <button className="btn-ghost" disabled={busy || !user.email} title={user.email ? undefined : "E-postası olmayan garson yalnızca PIN ile çalışır; ayrıldıysa hesabını kapatın"} onClick={() => onSave("")}>PIN'i kaldır</button>}
+    <button form="pin" className="btn-primary ml-auto" disabled={busy || value.length !== 4}>PIN'i kaydet</button></>}>
+    <form id="pin" className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (value.length === 4) onSave(value); }}>
+      <Field label="4 rakam" hint={user.hasPin ? "Eski PIN hemen geçersiz olur, kilitlendiyse açılır." : undefined}><input className="field !w-40 text-center text-2xl tracking-[0.5em]" autoFocus inputMode="numeric" autoComplete="off" value={value} onChange={(e) => setValue(digits(e.target.value))} /></Field>
+      <p>PIN'i yalnızca {name} bilsin: onunla yapılan her işlem onun adına kaydedilir. 5 yanlış denemede 5 dakika kilitlenir.</p>
+      {err && <Notice error>{err}</Notice>}
+    </form></Modal>;
+}
+
+function InviteModal({ busy, err, onClose, onSave }: { busy: boolean; err: string; onClose: () => void; onSave: (person: { email: string; name: string; role: Role; pin?: string }) => void }) {
+  const [email, setEmail] = useState(""); const [name, setName] = useState(""); const [role, setRole] = useState<Role>("waiter"); const [code, setCode] = useState("");
+  const waiter = role === "waiter";
+  return <Modal title="Kişi ekle" onClose={onClose} footer={<button form="invite" className="btn-primary ml-auto" disabled={busy || (waiter && code.length !== 4)}>{busy ? "Ekleniyor…" : email.trim() ? "Ekle ve şifre kodu oluştur" : "Ekle"}</button>}>
+    <form id="invite" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ email: email.trim(), name: name.trim(), role, pin: waiter ? code : undefined }); }}>
+      <Field label="Adı"><input className="field" autoFocus required={waiter} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      {waiter && <Field label="4 haneli PIN" hint="Ortak kasa bilgisayarında bununla tanınır."><input className="field !w-40 text-center text-2xl tracking-[0.5em]" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(digits(e.target.value))} /></Field>}
+      <Field label={waiter ? "E-postası (isteğe bağlı)" : "E-postası (girişte kullanır)"} hint={waiter ? "Kendi hesabıyla da girecekse yazın." : undefined}><input className="field" type="email" required={!waiter} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <fieldset className="space-y-2"><legend className="label">Yetkisi</legend>
-        {([["editor", "Editör", "Kasa, Var/Tükendi, yorumlar, menü, galeri ve duyurular"], ["admin", "Yönetici", "Her şey: raporlar, ayarlar ve kullanıcılar da"]] as const).map(([k, title, text]) =>
+        {(Object.keys(ROLE_TEXT) as Role[]).map((k) => [k, ROLE_NAMES[k], ROLE_TEXT[k]] as const).map(([k, title, text]) =>
           <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-5 w-5 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>
       {err && <Notice error>{err}</Notice>}
     </form></Modal>;

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
    kapandıktan sonra klavyeyi sayfaya geri vermiyor ve hiçbir alana yazı yazılamıyor. */
 type Request = { text: string; yes: string; no?: string; done: (v: boolean) => void };
 let show: ((r: Request) => void) | null = null;
+/** Açık soruyu "Vazgeç" sayıp kapatır (kasa kilitlenince soruyu başkası yanıtlamasın). */
+export let dismissDialog = () => {};
 
 const open = (text: string, yes: string, no?: string) =>
   new Promise<boolean>((done) => (show ? show({ text, yes, no, done }) : done(false)));
@@ -32,7 +34,8 @@ export function Dialogs() {
       if (!current.current) back.current = document.activeElement as HTMLElement | null;
       current.current = r; setReq(r);
     };
-    return () => { show = null; };
+    dismissDialog = () => { if (current.current) close(false); };
+    return () => { show = null; dismissDialog = () => {}; };
   }, []);
   useEffect(() => {
     if (!req) return;

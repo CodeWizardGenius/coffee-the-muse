@@ -38,7 +38,7 @@ function createWindow() {
     width: 1280, height: 800, minWidth: 900, minHeight: 600, title: "The Muse Yönetim", show: view === "normal",
     backgroundColor: "#1E1410", icon: ICON,
     ...(CUSTOM_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#1E1410", symbolColor: "#F3EBDD", height: BAR_HEIGHT } } : {}),
-    webPreferences: { additionalArguments: CUSTOM_BAR ? ["--muse-title-bar"] : [], backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true }
+    webPreferences: { additionalArguments: [`--muse-device=${encodeURIComponent(os.hostname())}`, ...(CUSTOM_BAR ? ["--muse-title-bar"] : [])], backgroundThrottling: false, preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true }
   });
   win.setMenuBarVisibility(false);
   youtube.guard(win);
@@ -67,6 +67,8 @@ function createWindow() {
 function showWindow() { if (!win) createWindow(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 
 ipcMain.on("show-window", showWindow);
+/** Chromium localStorage'ı diske bir dakikaya kadar geç yazabiliyor; elektrik kesilirse kaybolmasın (src/lib/cartLog.ts). Bekleme: yazılan değer ana sürece ulaşsın. */
+ipcMain.on("flush-storage", (e) => { const { session } = e.sender; setTimeout(() => session.flushStorageData(), 300); });
 ipcMain.on("attention", () => { if (win && !win.isFocused()) { if (!win.isVisible()) win.showInactive(); win.flashFrame(true); } });
 app.on("before-quit", () => { app.isQuitting = true; });
 

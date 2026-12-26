@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, errorText } from "../api/client";
+import { useAuth } from "./auth";
 import type { GReview, TableCall } from "../api/types";
 
 const CALLS_EVERY = 10_000, REVIEWS_EVERY = 5 * 60_000;
@@ -50,6 +51,8 @@ export const useNotifications = () => useContext(NotifyCtx);
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const nav = useNavigate();
+  const { user } = useAuth();
+  const role = user?.role;
   const [calls, setCalls] = useState<TableCall[]>([]);
   const [news, setNews] = useState<ReviewNews[]>(() => readList<ReviewNews>(NEWS) ?? []);
   const [problem, setProblem] = useState("");
@@ -110,10 +113,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       finally { reviewsBusy = false; }
     };
 
-    pollCalls(); pollReviews();
-    const a = setInterval(pollCalls, CALLS_EVERY), b = setInterval(pollReviews, REVIEWS_EVERY);
-    return () => { stop = true; clearInterval(a); clearInterval(b); };
-  }, []);
+    // Garson yalnızca çağrıları alır, mutfak ikisini de almaz (sunucu da vermez)
+    const timers: number[] = [];
+    if (role !== "kitchen") { pollCalls(); timers.push(window.setInterval(pollCalls, CALLS_EVERY)); }
+    if (role === "admin" || role === "editor") { pollReviews(); timers.push(window.setInterval(pollReviews, REVIEWS_EVERY)); }
+    return () => { stop = true; timers.forEach((t) => clearInterval(t)); };
+  }, [role]);
 
   const value: Ctx = {
     calls, news, problem, waiting, setWaiting, unread: calls.length + news.filter((n) => !n.read).length,

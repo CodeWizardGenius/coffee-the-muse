@@ -35,6 +35,18 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 - Ürün fotoğrafları kasanın kendi deposundadır (400 piksellik kare WebP), siteye çıkmaz. **Toplu fotoğraf** dosyaları adına göre eşleştirir: "Latte.jpg" → Latte. Fotoğrafı olmayan üründe kategori simgesi görünür.
 - Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
 
+### Garsonlar ve PIN
+Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garson** (yalnızca Masalar ve Kasa), **Mutfak** (ekranı henüz yok). Asıl denetim sunucudadır (`worker/src/admin.js` > `mayUse`); menüde gizlemek yalnızca görünüştür.
+- Ortak bilgisayarda **Ayarlar > Kullanıcılar > Kasada PIN sor** açılır (o bilgisayarın ayarıdır, kapalı gelir). Masalar ve Kasa PIN'le açılır, 15 saniye dokunulmazsa kilitlenir; sepette kaydedilmemiş ürün ya da açık pencere varsa 1 dakika bekler ve sepet yerinde kalır.
+- PIN yalnızca kasadaki kişiyi belirler, bilgisayarda açık olan hesabın yetkisini kısmaz. Bu yüzden ortak bilgisayarda yönetici değil, editör hesabı açık kalmalıdır.
+- PIN sunucuda özetlenmiş olarak saklanır; 5 yanlış denemede 5 dakika kilitlenir. E-postası olmayan garson yalnızca PIN ile çalışır.
+
+### Canlı bağlantı
+Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/till.ts`, `worker/src/pos-live.js`): başka ekranda yapılan değişiklik beklemeden görünür. Bağlantı kurulamazsa durum en geç 10 saniyede bir yeniden okunur.
+
+### İşlem Geçmişi
+Adisyondaki her değişiklik, kaydıyla aynı veritabanı işleminde yazılır (`worker/src/pos-log.js`, `events` tablosu): kişi, bilgisayar, işlem, masa, ürün, eski ve yeni değer. Kaydedilmemiş sepetteki hareketler uygulamadan birkaç saniyede bir topluca gider, internet yoksa bilgisayarda bekler (`src/lib/cartLog.ts`). Kayıtlar 12 ay saklanır. 0.1.24'ten önceki kasa kayıtları **Site ve kullanıcılar** sekmesindedir.
+
 ## Menü QR kodları
 **Menü QR Kodları** sayfası sitedeki menüyü açan kartları A4'e 4 küçük ya da 1 büyük olarak yazdırır, kodu PNG olarak kaydeder. QR yalnızca adresi taşır; menü değişince yeniden basılmaz.
 - **Masalar için**: `masa.html?masa=N` (N 1-99). Garson çağrısı bu numarayla gelir. Kasadaki masa adlarıyla (Bahçe 1, Cam 2…) bağı yoktur; yalnızca ilk açılıştaki kart sayısı kasadaki masa sayısından alınır.

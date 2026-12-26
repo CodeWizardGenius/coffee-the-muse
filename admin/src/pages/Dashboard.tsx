@@ -8,10 +8,22 @@ import { openState } from "../lib/hours";
 import { tl } from "../lib/pos";
 import { Notice, PageHead, Pill, fmtDate } from "../components/ui";
 import { actionText, actorText, targetText } from "../lib/audit";
+import { useTill } from "../lib/till";
+import { EVENT_GROUPS, eventDetail, eventText } from "../lib/tillLog";
 import { Bars, dayName, shift } from "./PosReportPage";
-import type { AuditRow, MenuDoc, PosReport, PosState, SiteDoc, User } from "../api/types";
+import type { MenuDoc, PosReport, SiteDoc } from "../api/types";
 
 const REFRESH_MS = 60000;
+type LogRow = { key: string; ts: number; who: string; text: string; detail: string };
+const TILL_TYPES = EVENT_GROUPS.filter((g) => g.key !== "g:cart").flatMap((g) => Object.keys(g.types));
+/** Sitenin ve kasanın son işlemleri tek listede; sepetteki her dokunuş burada gösterilmez. */
+const recent = async (): Promise<LogRow[]> => {
+  const [office, till, { users }] = await Promise.all([api.audit({ limit: "30" }), api.tillEvents({ types: TILL_TYPES }), api.users()]);
+  return [
+    ...office.items.filter((r) => r.action !== "giriş").map((r) => ({ key: `a${r.id}`, ts: r.ts, who: actorText(r, users), text: actionText(r), detail: targetText(r) })),
+    ...till.items.map((e) => ({ key: `t${e.id}`, ts: e.ts, who: e.userName, text: eventText(e), detail: eventDetail(e) }))
+  ].sort((a, b) => b.ts - a.ts).slice(0, 7);
+};
 /** Yayındaki içerik; uygulamadan yayın yapılmadıysa sitenin kendi verisi. */
 const live = async <T,>(key: string) => (await api.getContent<T>(key)).data.content?.published ?? fetchSiteJson<T>(key);
 
@@ -21,29 +33,26 @@ export function Dashboard() {
   const { calls, waiting, closeCall } = useNotifications();
   const [menu, setMenu] = useState<MenuDoc | null>(null);
   const [site, setSite] = useState<SiteDoc | null>(null);
-  const [till, setTill] = useState<PosState | null>(null);
+  const { state: till } = useTill();
   const [week, setWeek] = useState<PosReport | null>(null);
-  const [log, setLog] = useState<AuditRow[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [log, setLog] = useState<LogRow[]>([]);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
 
   useEffect(() => {
     live<MenuDoc>("menu").then(setMenu).catch(() => {});
-    if (admin) {
-      live<SiteDoc>("site").then(setSite).catch(() => {});
-      api.users().then((r) => setUsers(r.users)).catch(() => {});
-      api.audit({}).then((r) => setLog(r.items.filter((x) => x.action !== "giriş").slice(0, 7))).catch(() => {});
-    }
-    const load = async () => {
-      try {
-        const s = await api.pos<PosState>("state"); setTill(s);
-        if (admin) setWeek(await api.pos<PosReport>("report", { from: shift(s.day, -6), to: s.day }));
-      } catch { /* bağlantı uyarısı üstte görünür, kutular son bilgiyi gösterir */ }
-    };
+    if (!admin) return;
+    live<SiteDoc>("site").then(setSite).catch(() => {});
+    recent().then(setLog).catch(() => {});
+  }, [admin]);
+  const day = till?.day;
+  useEffect(() => {
+    if (!admin || !day) return;
+    // bağlantı uyarısı üstte görünür, kutular son bilgiyi gösterir
+    const load = () => { api.pos<PosReport>("report", { from: shift(day, -6), to: day }).then(setWeek).catch(() => {}); };
     load();
     const t = setInterval(load, REFRESH_MS);
     return () => clearInterval(t);
-  }, [admin]);
+  }, [admin, day]);
 
   const done = async (id: string) => {
     setBusy(id); setErr("");
@@ -89,7 +98,7 @@ export function Dashboard() {
         <section className="card"><h2 className="mb-3 text-xl">Son 7 günün satışı</h2>
           {week ? <Bars rows={Array.from({ length: 7 }, (_, i) => shift(week.to, i - 6)).map((d) => [dayName(d), week.days[d] ?? 0])} /> : <p className="opacity-70">Yükleniyor…</p>}</section>
         <section className="card"><div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl">Son işlemler</h2><Link className="text-sm font-semibold underline underline-offset-4" to="/gecmis">Tümü</Link></div>
-          {log.map((r) => <div key={r.id} className="flex gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div className="min-w-0 flex-1"><b>{actorText(r, users)}</b> · {actionText(r)}{targetText(r) && <div className="truncate text-sm opacity-70">{targetText(r)}</div>}</div><span className="shrink-0 text-sm opacity-60">{fmtDate(r.ts)}</span></div>)}
+          {log.map((r) => <div key={r.key} className="flex gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div className="min-w-0 flex-1"><b>{r.who}</b> · {r.text}{r.detail && <div className="truncate text-sm opacity-70">{r.detail}</div>}</div><span className="shrink-0 text-sm opacity-60">{fmtDate(r.ts)}</span></div>)}
           {!log.length && <p className="opacity-70">Henüz kayıt yok.</p>}</section>
       </div>}
     </div>

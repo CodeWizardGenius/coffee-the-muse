@@ -1,49 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRightLeft, Clock, Minus, Percent, Plus, Printer, Search, ShoppingBag, Users, X } from "lucide-react";
 import { api, ApiError, errorText } from "../api/client";
 import { Field, Modal } from "../components/ui";
 import { CategoryIcon, ProductPhoto } from "../components/ProductPhoto";
 import { CardBox, type Coffee } from "../components/CardBox";
+import { PinGate } from "../components/PinGate";
+import { useAuth } from "../lib/auth";
+import { logCart, setCartAccount, type CartMove } from "../lib/cartLog";
+import { usePin } from "../lib/pin";
+import { useTill } from "../lib/till";
 import { ask, confirmLeave } from "../lib/dialog";
 import { clock, has, METHODS, parseTl, tl } from "../lib/pos";
 import type { PayMethod, PosCard, PosOrder, PosProduct, PosState, PosTable } from "../api/types";
 
 type CartLine = { id: string; product: PosProduct; qty: number; note: string };
-const REFRESH_MS = 10000;
 const since = (ts: number) => { const m = Math.max(0, Math.floor((Date.now() - ts) / 60000)); return m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa ${m % 60} dk`; };
 
-export function PosPage() {
-  const [state, setState] = useState<PosState | null>(null);
-  const [err, setErr] = useState("");
+export const PosPage = () => <PinGate><Till /></PinGate>;
+
+function Till() {
+  const { user } = useAuth();
+  const who = usePin();
+  const { state, err, refresh, apply } = useTill();
   const [place, setPlace] = useState<PosTable | "quick" | null>(null);
   const [onlyBusy, setOnlyBusy] = useState(false);
-  const change = useRef(0); // eski bir yenileme, yeni yapılan işlemin üzerine yazmasın
-
-  const load = useCallback(async () => {
-    const started = change.current;
-    try {
-      const next = await api.pos<PosState>("state");
-      if (started === change.current) { setState(next); setErr(""); }
-    } catch (e) { setErr(errorText(e)); }
-  }, []);
-  useEffect(() => {
-    load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
-  }, [load]);
-
-  const apply = (order: PosOrder) => {
-    change.current++;
-    setState((s) => s && { ...s, open: [...s.open.filter((o) => o.id !== order.id), ...(order.status === "open" ? [order] : [])] });
-    load();
-  };
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []); // "12 dk" yazıları ilerlesin
+  useEffect(() => setCartAccount(user!.id), [user]);
+  // Kilitlenince yarım sepet yoksa masalara dönülür; sıradaki kişi başkasının masasında başlamasın
+  useEffect(() => { if (!who && !(window as any).__museDirty) setPlace(null); }, [who]);
 
   if (!state) return <p className="pt-6 text-lg">{err || "Yükleniyor…"}</p>;
   if (place) {
     const table = place === "quick" ? null : place;
     return <OrderScreen key={table?.id ?? "quick"} table={table} state={state} offline={err} order={table ? state.open.find((o) => o.tableId === table.id) ?? null : null}
-      onChange={apply} onRefresh={load} onBack={() => setPlace(null)} onGo={setPlace} />;
+      onChange={apply} onRefresh={refresh} onBack={() => setPlace(null)} onGo={setPlace} />;
   }
 
   const areas = [...new Set(state.tables.map((t) => t.area))];
@@ -83,12 +75,14 @@ export function PosPage() {
 
 function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack, onGo }: {
   table: PosTable | null; order: PosOrder | null; state: PosState; offline: string;
-  onChange: (o: PosOrder) => void; onRefresh: () => void; onBack: () => void; onGo: (t: PosTable) => void;
+  onChange: (o: PosOrder, rev?: number) => void; onRefresh: () => void; onBack: () => void; onGo: (t: PosTable) => void;
 }) {
   const cats = [...new Set(state.products.map((p) => p.category))];
   const [cat, setCat] = useState(cats[0] ?? "");
   const [q, setQ] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, showCart] = useState<CartLine[]>([]);
+  const cartNow = useRef(cart); // ekran yenilenmeden gelen ikinci dokunuş da güncel sepeti görsün
+  const setCart = (next: CartLine[]) => { cartNow.current = next; showCart(next); };
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(false); // yanıt gelmedi: sunucuya yazılmış olabilir, yalnızca aynısı yeniden gönderilir
   const [err, setErr] = useState("");
@@ -104,16 +98,29 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
     return () => { (window as any).__museDirty = false; };
   }, [cart.length]);
 
-  const run = async (fn: () => Promise<{ order: PosOrder }>) => {
+  /** Sepet hareketi İşlem Geçmişi'ne yazılır; notlar sipariş kaydedilince ürünle birlikte yazılır. */
+  const log = (type: CartMove["type"], product: PosProduct, from: number, to: number, note?: string) =>
+    logCart({ type, productId: product.id, tableId: table?.id ?? null, from, to, note });
+  const lockedNow = useRef(locked); lockedNow.current = locked;
+  useLayoutEffect(() => { // useEffect geç kalır: sayfadan çıkılırken PinGate garsonu ondan önce unutur
+    const leave = () => {
+      for (const l of cartNow.current) log("cart_remove", l.product, l.qty, 0, lockedNow.current ? "Bağlantı koptu, kaydedildiği bilinmeden çıkıldı" : "Kaydetmeden çıkıldı");
+      cartNow.current = [];
+    };
+    window.addEventListener("pagehide", leave);
+    return () => { window.removeEventListener("pagehide", leave); leave(); };
+  }, []);
+
+  const run = async (fn: () => Promise<{ order: PosOrder; rev?: number }>) => {
     if (busy) return null;
     setBusy(true); setErr(""); setMsg("");
-    try { const r = await fn(); onChange(r.order); return r.order; }
+    try { const r = await fn(); onChange(r.order, r.rev); return r.order; }
     catch (e) { setErr(errorText(e)); if (e instanceof ApiError) onRefresh(); return null; }
     finally { setBusy(false); }
   };
   /** Sepeti yollayan istekler: bağlantı koparsa sepet kilitlenir, yineleme aynı kimliklerle gider. */
-  const send = (op: string, body: unknown) => run(async () => {
-    try { const r = await api.pos<{ order: PosOrder }>(op, body); setLocked(false); setCart([]); return r; }
+  const send = (op: string, body: object) => run(async () => {
+    try { const r = await api.pos<{ order: PosOrder; rev?: number }>(op, body); setLocked(false); setCart([]); return r; }
     catch (e) { setLocked(!(e instanceof ApiError)); throw e; }
   });
 
@@ -124,12 +131,13 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   const add = (product: PosProduct) => {
     if (locked || busy) return;
     setMsg("");
-    setCart((c) => {
-      const i = c.findIndex((l) => l.product.id === product.id && !l.note);
-      return i < 0 ? [...c, { id: crypto.randomUUID(), product, qty: 1, note: "" }] : c.map((l, n) => (n === i ? { ...l, qty: l.qty + 1 } : l));
-    });
+    const line = cartNow.current.find((l) => l.product.id === product.id && !l.note);
+    if (line) return setQtyInCart(line, line.qty + 1);
+    setCart([...cartNow.current, { id: crypto.randomUUID(), product, qty: 1, note: "" }]);
+    log("cart_add", product, 0, 1);
   };
-  const patch = (id: string, p: Partial<CartLine>) => setCart((c) => c.map((l) => (l.id === id ? { ...l, ...p } : l)).filter((l) => l.qty > 0));
+  const patch = (id: string, p: Partial<CartLine>) => setCart(cartNow.current.map((l) => (l.id === id ? { ...l, ...p } : l)).filter((l) => l.qty > 0));
+  const setQtyInCart = (line: CartLine, qty: number) => { patch(line.id, { qty }); log(qty ? "cart_qty" : "cart_remove", line.product, line.qty, qty, line.note); };
   const save = async () => { const o = await send("add", { tableId: table!.id, lines: payload }); if (o) setMsg("Sipariş kaydedildi ✓"); return o; };
   const quick = async (method: PayMethod) => {
     quickMethod.current = method;
@@ -203,8 +211,8 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
             {cart.map((l) => (
               <div key={l.id} className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <button className={step} disabled={locked || busy} onClick={() => patch(l.id, { qty: l.qty - 1 })} aria-label={`${l.product.name} azalt`}><Minus size={18} /></button>
-                  <button className={step} disabled={locked || busy} onClick={() => patch(l.id, { qty: l.qty + 1 })} aria-label={`${l.product.name} artır`}><Plus size={18} /></button>
+                  <button className={step} disabled={locked || busy} onClick={() => setQtyInCart(l, l.qty - 1)} aria-label={`${l.product.name} azalt`}><Minus size={18} /></button>
+                  <button className={step} disabled={locked || busy} onClick={() => setQtyInCart(l, l.qty + 1)} aria-label={`${l.product.name} artır`}><Plus size={18} /></button>
                   <span className="min-w-0 flex-1"><b>{l.qty}×</b> {l.product.name}</span><span>{tl(l.product.price * l.qty)}</span>
                 </div>
                 <input className="field !min-h-0 !py-2 text-sm" maxLength={120} disabled={locked || busy} placeholder="Not (şekersiz, az buzlu…)" value={l.note} onChange={(e) => patch(l.id, { note: e.target.value })} />

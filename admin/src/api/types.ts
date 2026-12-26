@@ -1,5 +1,5 @@
-export type Role = "admin" | "editor";
-export interface User { id: string; email: string; name: string; role: Role; active?: boolean; hasPassword?: boolean; created_at?: number }
+export type Role = "admin" | "editor" | "waiter" | "kitchen";
+export interface User { id: string; /** yalnızca PIN ile çalışan garsonda boştur */ email: string; name: string; role: Role; active?: boolean; hasPassword?: boolean; hasPin?: boolean; created_at?: number }
 
 export interface Category { id: string; name: string; title?: string; accent?: string; short?: string; description?: string; order: number }
 export interface MenuItem {
@@ -67,7 +67,13 @@ export interface PosOrder {
   cardId: string; reward: number; rewardLineId: string; /** kapanınca karta eklenecek damga */ stamps: number;
   lines: PosLine[]; payments: PosPayment[]; subtotal: number; discount: number; total: number; paid: number; due: number;
 }
-export interface PosState { day: string; tables: PosTable[]; products: PosProduct[]; open: PosOrder[] }
+export interface PosState { /** her değişiklikte artar */ rev: number; day: string; tables: PosTable[]; products: PosProduct[]; open: PosOrder[] }
+/** Kasa hareketi (worker/src/pos-log.js). from/to: okunur eski ve yeni değer. */
+export interface TillEvent {
+  id: number; ts: number; userId: string; userName: string; /** PIN ile çalışıldıysa bilgisayarın açık hesabı */ account: string; device: string;
+  type: string; tableName: string; product: string; from: string; to: string; note: string;
+}
+export interface TillEventFilter { from?: number; to?: number; userId?: string; tableId?: string; productId?: string; types?: string[]; before?: { ts: number; id: number } | null }
 export interface PosReport {
   from: string; to: string; count: number; guests: number; subtotal: number; discount: number; reward: number; total: number;
   methods: { method: PayMethod; amount: number; n: number }[]; products: { name: string; category: string; qty: number; amount: number }[];

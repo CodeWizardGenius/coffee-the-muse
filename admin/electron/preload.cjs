@@ -6,6 +6,9 @@ if (session) sessionStorage.setItem("muse-admin-token", session);
 contextBridge.exposeInMainWorld("muse", {
   youtube: ipcRenderer.sendSync("update-youtube"),
   titleBar: process.argv.includes("--muse-title-bar"),
+  /** Bilgisayarın adı; kasa kayıtlarında hangi bilgisayardan yapıldığı görünsün */
+  device: decodeURIComponent((process.argv.find((a) => a.startsWith("--muse-device=")) || "").slice(14)),
+  flushStorage: () => ipcRenderer.send("flush-storage"),
   showWindow: () => ipcRenderer.send("show-window"),
   attention: () => ipcRenderer.send("attention"),
   onUpdateReady: (cb) => {

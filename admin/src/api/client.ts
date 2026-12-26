@@ -1,8 +1,12 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
-import type { GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import { pin } from "../lib/pin";
+import type { TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
+
+/** İşlem Geçmişi'nde görünen bilgisayar adı */
+const DEVICE: string = (window as any).muse?.device || "Tarayıcı";
 
 const TOKEN_KEY = "muse-admin-token";
 const CACHE_KEY = "muse-admin-cache:";
@@ -18,7 +22,7 @@ export const tokenStore = {
 };
 
 export class ApiError extends Error {
-  constructor(public code: string, public status: number) { super(code); }
+  constructor(public code: string, public status: number, /** hatayla gelen ek bilgi */ public info: any = {}) { super(code); }
 }
 
 export const ERRORS: Record<string, string> = {
@@ -27,7 +31,10 @@ export const ERRORS: Record<string, string> = {
   unauthorized: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
   forbidden: "Bu işlem için yetkiniz yok.",
   weak_password: "Şifre en az 10 karakter olmalı.",
-  invalid_user: "Geçerli bir e-posta yazın.",
+  invalid_user: "Geçerli bir e-posta yazın. E-postası olmayan garson için ad ve PIN gerekir.",
+  email_required: "Bu kişinin e-postası yok, yalnızca PIN ile çalışabilir.",
+  invalid_pin: "PIN 4 rakam olmalı.",
+  pin_expired: "PIN'in süresi doldu. PIN'i yeniden girip işlemi tekrarlayın.",
   email_taken: "Bu e-posta zaten kayıtlı.",
   last_admin: "Son yönetici devre dışı bırakılamaz.",
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
@@ -83,7 +90,7 @@ async function raw(method: string, path: string, body?: unknown, extra: RequestI
   try { data = await res.json(); } catch { /* boş */ }
   if (!res.ok || data?.ok === false) {
     if (res.status === 401 && token) { tokenStore.clear(); window.dispatchEvent(new Event("muse-logout")); }
-    throw new ApiError(data?.error || "error", res.status);
+    throw new ApiError(data?.error || "error", res.status, data ?? {});
   }
   return data;
 }
@@ -141,13 +148,18 @@ export const api = {
   trashRestore: (id: string) => raw("POST", "/admin/trash/restore", { id }) as Promise<{ collection: string; payload: unknown }>,
 
   users: () => raw("GET", "/admin/users") as Promise<{ users: User[] }>,
-  invite: (email: string, name: string, role: string) => raw("POST", "/admin/users", { email, name, role }) as Promise<{ setupToken: string }>,
-  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name">>) => raw("PATCH", `/admin/users/${id}`, patch),
+  /** setupToken yalnızca e-postası olana verilir */
+  invite: (person: { email: string; name: string; role: string; pin?: string }) => raw("POST", "/admin/users", person) as Promise<{ setupToken?: string }>,
+  /** pin boş yazıysa PIN kaldırılır */
+  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name">> & { pin?: string }) => raw("PATCH", `/admin/users/${id}`, patch),
   resetUser: (id: string) => raw("POST", `/admin/users/${id}/reset`, {}) as Promise<{ setupToken: string }>,
   audit: (q: { from?: string; to?: string; user?: string; limit?: string }) => {
     const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
     return raw("GET", `/admin/audit?${p}`) as Promise<{ items: AuditRow[] }>;
   },
+
+  pins: () => raw("GET", "/admin/pins") as Promise<{ users: { id: string; name: string }[] }>,
+  checkPin: (id: string, code: string) => raw("POST", "/admin/pin", { id, pin: code }) as Promise<{ user: { id: string; name: string }; token: string }>,
 
   notifyStatus: () => raw("GET", "/admin/notify/status") as Promise<{ configured: boolean }>,
   notifyTest: () => raw("POST", "/admin/notify/test", {}),
@@ -161,7 +173,11 @@ export const api = {
   syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
 
   /** Kasa işlemleri (worker/src/pos.js). Çevrimdışı kuyruğa ALINMAZ: ödeme sonradan sessizce yazılmasın. */
-  pos: <T = any,>(op: string, body: unknown = {}) => raw("POST", `/admin/pos/${op}`, body) as Promise<T>,
+  pos: async <T = any,>(op: string, body: object = {}): Promise<T> => {
+    try { return await raw("POST", `/admin/pos/${op}`, { pin: pin.get()?.token, device: DEVICE, ...body }); }
+    catch (e) { if (e instanceof ApiError && e.code === "pin_expired" && op !== "log") pin.set(null); throw e; }
+  },
+  tillEvents: (filter: TillEventFilter) => api.pos<{ items: TillEvent[]; next: { ts: number; id: number } | null }>("events", filter),
 
   posImage: (id: string) => `${API_URL}/pos-image/${id}`,
 

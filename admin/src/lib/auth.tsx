@@ -34,6 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.set(r.token, remember);
     setUser(r.user);
   };
-  const logout = () => { tokenStore.clear(); setUser(null); };
+  const logout = () => { tokenStore.clear(); window.dispatchEvent(new Event("muse-logout")); };
   return <AuthCtx.Provider value={{ user, loading, waiting, login, logout }}>{children}</AuthCtx.Provider>;
 }

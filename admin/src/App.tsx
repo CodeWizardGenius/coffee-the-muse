@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { ChefHat, Loader2 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { TitleBar } from "./components/TitleBar";
 import { Dialogs } from "./lib/dialog";
@@ -21,6 +21,7 @@ import { StockPage } from "./pages/StockPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { GoogleMenuPage } from "./pages/GoogleMenuPage";
 import { TrashPage } from "./pages/TrashPage";
+import { Empty } from "./components/ui";
 import { PosPage } from "./pages/PosPage";
 import { PosProductsPage } from "./pages/PosProductsPage";
 import { PosReportPage } from "./pages/PosReportPage";
@@ -43,6 +44,15 @@ function Screens() {
   if (loading) return <div className="p-10">Yükleniyor…</div>;
   if (!user) return <Login />;
   const admin = user.role === "admin";
+  if (user.role === "waiter" || user.role === "kitchen") return (
+    <Routes>
+      <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>
+        {user.role === "waiter" ? <Route path="masalar" element={<PosPage />} />
+          : <Route path="mutfak" element={<div className="pt-6"><Empty icon={ChefHat} title="Mutfak ekranı hazırlanıyor" text="Hesabınız hazır. Mutfak ekranı gelince siparişleri burada göreceksiniz." /></div>} />}
+        <Route path="*" element={<Navigate to={user.role === "waiter" ? "/masalar" : "/mutfak"} replace />} />
+      </Route>
+    </Routes>
+  );
   return (
     <Routes>
       <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>

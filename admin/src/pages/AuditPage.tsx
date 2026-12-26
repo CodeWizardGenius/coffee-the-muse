@@ -1,25 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { Armchair, Globe, History, MapPin, Users, type LucideIcon } from "lucide-react";
 import { api, errorText } from "../api/client";
-import { Chip, Empty, Field, Loading, Notice, PageHead, SearchBox } from "../components/ui";
-import { actionText, actorText, targetText } from "../lib/audit";
-import { clock, fmtDay, has } from "../lib/pos";
+import { TillLog } from "../components/TillLog";
+import { Chip, Empty, Field, Loading, Notice, PageHead, SearchBox, Tabs } from "../components/ui";
+import { actionText, actorText, dayTitle, isoDay as iso, targetText } from "../lib/audit";
+import { clock, has } from "../lib/pos";
 import type { AuditRow, User } from "../api/types";
 
 type Kind = "all" | "till" | "site" | "google" | "user";
-const KINDS: Record<Kind, [string, LucideIcon]> = { all: ["Hepsi", History], till: ["Kasa", Armchair], site: ["Site", Globe], google: ["Google", MapPin], user: ["Giriş ve kullanıcılar", Users] };
+const KINDS: Record<Kind, [string, LucideIcon]> = { all: ["Hepsi", History], till: ["Kasanın eski kayıtları", Armchair], site: ["Site", Globe], google: ["Google", MapPin], user: ["Giriş ve kullanıcılar", Users] };
 const kindOf = (r: AuditRow): Kind => (r.action.startsWith("kasa.") ? "till" : r.action.startsWith("google.") ? "google" : /^(giriş|kullanıcı)/.test(r.action) ? "user" : "site");
 const LIMIT = 500;
-const iso = (ago: number) => new Date(Date.now() - ago * 86400000).toLocaleDateString("en-CA");
-const dayTitle = (ts: number) => { const d = new Date(ts).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), near = fmtDay(ts); return near === "bugün" || near === "dün" ? `${near === "dün" ? "Dün" : "Bugün"} · ${d}` : d; };
 
 export function AuditPage() {
-  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  const [tab, setTab] = useState<"till" | "office">("till");
   const [users, setUsers] = useState<User[]>([]);
+  useEffect(() => { api.users().then((r) => setUsers(r.users)).catch(() => {}); }, []);
+  return <div className="space-y-5 pt-6">
+    <PageHead title="İşlem Geçmişi" sub="Kim, ne zaman, ne yaptı? Kasa hareketleri 12 ay saklanır." />
+    <Tabs value={tab} onChange={setTab} items={[["till", "Kasa hareketleri"], ["office", "Site ve kullanıcılar"]]} />
+    {tab === "till" ? <TillLog users={users} /> : <OfficeLog users={users} />}
+  </div>;
+}
+
+/** Site, Google ve kullanıcı işlemleri; 0.1.24'ten önceki kasa kayıtları da buradadır. */
+function OfficeLog({ users }: { users: User[] }) {
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [user, setUser] = useState("");
   const [kind, setKind] = useState<Kind>("all"); const [q, setQ] = useState("");
   const [err, setErr] = useState("");
-  useEffect(() => { api.users().then((r) => setUsers(r.users)).catch(() => {}); }, []);
   useEffect(() => {
     let live = true;
     // Gün sınırları bu bilgisayarın saatine göre
@@ -37,18 +46,17 @@ export function AuditPage() {
   const range = (label: string, a: string, b: string) => <Chip on={from === a && to === b} onClick={() => { setFrom(a); setTo(b); }}>{label}</Chip>;
 
   return (
-    <div className="space-y-5 pt-6">
-      <PageHead title="İşlem Geçmişi" sub="Kim, ne zaman, ne yaptı?" />
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         {range("Tüm zamanlar", "", "")}{range("Bugün", iso(0), iso(0))}{range("Dün", iso(1), iso(1))}{range("Son 7 gün", iso(6), iso(0))}
         <Field label="Başlangıç"><input className="field !w-44" type="date" max={to || undefined} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="Bitiş"><input className="field !w-44" type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={q} onChange={setQ} placeholder="Masa, ürün ya da işlem ara…" />
+        <SearchBox value={q} onChange={setQ} placeholder="Kişi, ürün ya da işlem ara…" />
         <select className="field !w-56" aria-label="Kullanıcı" value={user} onChange={(e) => setUser(e.target.value)}><option value="">Bütün kullanıcılar</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}</select>
       </div>
-      <div className="flex flex-wrap gap-2">{(Object.keys(KINDS) as Kind[]).map((k) => { const [label, Icon] = KINDS[k]; return <Chip key={k} on={kind === k} onClick={() => setKind(k)} count={k === "all" ? found.length : found.filter((r) => kindOf(r) === k).length}><Icon size={18} /> {label}</Chip>; })}</div>
+      <div className="flex flex-wrap gap-2">{(Object.keys(KINDS) as Kind[]).filter((k) => k !== "till" || found.some((r) => kindOf(r) === k)).map((k) => { const [label, Icon] = KINDS[k]; return <Chip key={k} on={kind === k} onClick={() => setKind(k)} count={k === "all" ? found.length : found.filter((r) => kindOf(r) === k).length}><Icon size={18} /> {label}</Chip>; })}</div>
       {err && <Notice error>{err}</Notice>}
       {!rows && !err && <Loading />}
       {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-lg">{d}</h2><div className="card !py-1">
