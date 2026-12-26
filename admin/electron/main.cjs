@@ -6,6 +6,7 @@ const fs = require("fs");
 const updates = require("./updater.cjs");
 const youtube = require("./youtube.cjs");
 const autostart = require("./autostart.cjs");
+const device = require("./device.cjs");
 
 const SITE = process.env.MUSE_SITE_URL || "https://codewizardgenius.github.io/coffee-the-muse/";
 const DEV_URL = process.env.MUSE_DEV_URL; // geliştirmede vite adresi
@@ -42,6 +43,7 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   youtube.guard(win);
+  device.watch(win);
   if (view === "minimized") win.minimize();
   // Çarpıya basınca tepsiye iner; masa çağrıları duyulmaya devam eder. Kapatmak için tepsi > Çıkış.
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
@@ -105,6 +107,7 @@ app.whenReady().then(() => {
   });
   youtube.setup();
   autostart.start(() => win);
+  device.start(() => win);
   updates.start(() => win, youtube.playing); // preload.cjs bunun kanallarını kullanır, pencereden önce başlar
   createWindow();
   createTray();

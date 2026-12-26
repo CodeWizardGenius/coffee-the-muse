@@ -80,3 +80,18 @@ export interface PosReport {
   hours: Record<string, number>; days: Record<string, number>; openCount: number; openDue: number;
   orders: { id: string; tableName: string; total: number; discount: number; closedAt: number; closedBy: string; methods: PayMethod[]; items: string }[];
 }
+
+/** WhatsApp bildirimi (worker/src/notify.js) */
+export interface Recipient { phone: string; name: string; /** yeni Google yorumları */ reviews: boolean; /** cihaz özeti ve uyarıları */ devices: boolean }
+export interface NotifyRow { id: number; ts: number; kind: "reviews" | "devices" | "test"; phone: string; name: string; title: string; /** Meta kabul etti */ ok: boolean; /** Meta'nın hata kodu */ code: number; template: boolean; tries: number }
+export interface NotifyState { configured: boolean; /** Meta'nın onayladığı mesaj metni sunucuya girildi mi */ template: boolean; sender: { code: number; number: string } | null; recipients: Recipient[]; items: NotifyRow[] }
+
+/** Cihaz raporu (electron/device.cjs → worker/src/devices.js). Bellek ve disk MB cinsindendir; okunamayan değer null. */
+export type DeviceErrorType = "crash" | "hang" | "part" | "ui";
+export interface DeviceReport { id: string; errors: { id: string; type: DeviceErrorType; message: string; count: number; ago: number }[]; [k: string]: unknown }
+export interface Device {
+  id: string; name: string; os: string; bits: number | null; cpu: string; cores: number | null; ram: number | null; version: string; user_name: string;
+  started_at: number; start_ms: number | null; disk_free: number | null; disk_total: number | null; ram_pct: number | null; cpu_pct: number | null; app_mb: number | null; pc_hours: number | null;
+  first_seen: number; last_seen: number; /** son 20 dakikada haber geldi */ live: boolean; problems: { key: string; urgent: boolean; text: string }[];
+  errors: { id: string; ts: number; type: DeviceErrorType; message: string; count: number }[]; days: { day: string; reports: number; ram: number; cpu: number; app: number }[];
+}

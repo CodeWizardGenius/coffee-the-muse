@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ExternalLink, LogOut, Menu as MenuIcon, Moon, Settings, Sun, Trash2, WifiOff } from "lucide-react";
 import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
+import { startDeviceReports } from "../lib/deviceReport";
 import { useNotifications } from "../lib/notifications";
 import { GROUPS, mayOpen, ROLE_NAMES, SETTINGS, type Page } from "./nav";
 import { NotificationBell } from "./NotificationBell";
@@ -49,6 +50,7 @@ export function Layout() {
   }, []);
   useEffect(() => { main.current?.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+  useEffect(startDeviceReports, []);
   // Tepsi menüsü "Bakım modunu aç/kapat": Ayarlar ekranına götürür (yetki sunucuda kontrol edilir)
   useEffect(() => (window as any).muse?.onToggleMaintenance?.(() => goRef.current("/ayarlar")), []);
   useEffect(() => {

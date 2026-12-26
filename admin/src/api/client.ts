@@ -1,6 +1,6 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
 import { pin } from "../lib/pin";
-import type { TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import type { Device, DeviceReport, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
@@ -40,6 +40,11 @@ export const ERRORS: Record<string, string> = {
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
   whatsapp_not_configured: "WhatsApp bildirimi henüz kurulmadı.",
   whatsapp_failed: "WhatsApp mesajı gönderilemedi. Ayarları kontrol edin.",
+  whatsapp_no_recipient: "Bu mesajı isteyen bir numara yok. Önce Site ve Bildirimler'de numara ekleyin.",
+  invalid_phone: "Numara tanınmadı. 05… ile başlayan cep numarasını yazın.",
+  recipient_exists: "Bu numara zaten listede.",
+  recipient_limit: "En çok 5 numara eklenebilir.",
+  no_device_report: "Son 24 saatte hiçbir bilgisayardan haber gelmedi.",
   admin_not_configured: "Sunucu henüz kurulmadı.",
   google_not_configured: "Google hesabı henüz bağlanmadı. Yöneticiye söyleyin.",
   google_auth_failed: "Google bağlantısı yenilenemedi. Yöneticiye söyleyin.",
@@ -161,8 +166,14 @@ export const api = {
   pins: () => raw("GET", "/admin/pins") as Promise<{ users: { id: string; name: string }[] }>,
   checkPin: (id: string, code: string) => raw("POST", "/admin/pin", { id, pin: code }) as Promise<{ user: { id: string; name: string }; token: string }>,
 
-  notifyStatus: () => raw("GET", "/admin/notify/status") as Promise<{ configured: boolean }>,
-  notifyTest: () => raw("POST", "/admin/notify/test", {}),
+  notify: () => raw("GET", "/admin/notify") as Promise<NotifyState>,
+  notifyRecipient: (action: "add" | "set" | "remove", person: { phone: string } & Partial<Recipient>) => raw("POST", "/admin/notify/recipients", { action, ...person }) as Promise<{ recipients: Recipient[] }>,
+  /** phone verilmezse bütün numaralara gider */
+  notifyTest: (phone?: string) => raw("POST", "/admin/notify/test", { phone }) as Promise<{ sent: number; failed: number }>,
+  sendDevice: (report: DeviceReport) => raw("POST", "/admin/device", report),
+  devices: () => raw("GET", "/admin/devices") as Promise<{ devices: Device[] }>,
+  forgetDevice: (id: string) => raw("POST", "/admin/devices/forget", { id }),
+  sendDeviceSummary: () => raw("POST", "/admin/devices/send", {}) as Promise<{ sent: number; failed: number }>,
   calls: () => raw("GET", "/admin/calls") as Promise<{ open: TableCall[] }>,
   closeCall: (id: string) => raw("POST", "/admin/calls/close", { id }),
   reviews: () => raw("GET", "/admin/google/reviews") as Promise<{ rating: number | null; count: number | null; reviews: GReview[] }>,

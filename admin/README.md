@@ -21,6 +21,18 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
+### WhatsApp bildirimi
+**Ayarlar > Site ve Bildirimler > WhatsApp bildirimi** (yalnızca yönetici): alıcı numaralar, her numaranın hangi bildirimi aldığı, deneme mesajı ve son 90 günün gönderim geçmişi. Kurulum ve sunucu tarafı: `worker/README.md` > WhatsApp bildirimi.
+- "Gönderildi" yalnızca Meta'nın mesajı kabul ettiğini gösterir; telefona ulaştığı bilinmez (bunun için Meta webhook'u gerekir, kurulmadı).
+- Gitmeyen mesajın nedeni `src/lib/whatsapp.ts` içindeki kod listesinden gelir.
+
+## Cihazlar
+Uygulama girişten 30 saniye sonra ve 15 dakikada bir bilgisayarın durumunu sunucuya yollar (`electron/device.cjs` toplar, `src/lib/deviceReport.ts` açık oturumla gönderir). **Ayarlar > Cihazlar** sayfasını yalnızca yönetici görür.
+- Toplanan: bilgisayar adı, Windows sürümü, işlemci, bellek, boş disk, uygulama sürümü, açılış süresi, uygulamanın bellek kullanımı ve hatalar (çökme, donma, ekrandaki kod hatası). Hata metninden kullanıcı klasörü, e-posta ve uzun sayılar çıkarılır.
+- Boş disk 6 saatte bir PowerShell'e sorulur: Electron 22'nin Node'unda bunun işlevi yok.
+- Hatalar sunucu alana dek `device.json` içinde bekler; çöken uygulamanın hatası sonraki açılışta gider.
+- Ölçümler ve hatalar 30 gün saklanır. Eşikler ve WhatsApp özeti: `worker/src/devices.js`.
+
 ## Bilgisayar açılınca başlatma
 Uygulama Windows oturumu açılınca kendiliğinden başlar; Windows parola soruyorsa önce parola girilmelidir. İlk çalışmada açık gelir, **Ayarlar > Site ve Bildirimler > Otomatik başlatma**'dan o bilgisayar için kapatılır (`electron/autostart.cjs`). Görev Yöneticisi'nden kapatılırsa uygulama yeniden açmaz. Uygulama kaldırılınca kayıt da silinir.
 İnternet uygulamadan sonra gelirse oturum düşmez: "Sunucuya bağlanılıyor…" görünür, bağlanınca açılır. "Beni hatırla" ile açılan oturum 30 gün sürer, sonra yeniden giriş istenir.
