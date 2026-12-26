@@ -21,6 +21,10 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
+## Bilgisayar açılınca başlatma
+Uygulama Windows oturumu açılınca kendiliğinden başlar; Windows parola soruyorsa önce parola girilmelidir. İlk çalışmada açık gelir, **Ayarlar > Site ve Bildirimler > Otomatik başlatma**'dan o bilgisayar için kapatılır (`electron/autostart.cjs`). Görev Yöneticisi'nden kapatılırsa uygulama yeniden açmaz. Uygulama kaldırılınca kayıt da silinir.
+İnternet uygulamadan sonra gelirse oturum düşmez: "Sunucuya bağlanılıyor…" görünür, bağlanınca açılır. "Beni hatırla" ile açılan oturum 30 gün sürer, sonra yeniden giriş istenir.
+
 ## Kasa (masa, adisyon, ödeme, rapor)
 SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürünleri**, **Satış Raporu** (yalnızca yönetici). Sunucu tarafı `worker/src/pos.js` (`PosDO`), ilk masa ve ürün listesi `worker/src/pos-seed.js` içindedir; liste yalnızca ilk açılışta bir kez yüklenir.
 - SuitablePOS ile bağlantısı yoktur: birinde girilen sipariş diğerinde görünmez. Sitedeki menüden de bağımsızdır.

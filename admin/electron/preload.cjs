@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("muse", {
     ipcRenderer.invoke("update-ready").then(cb);
     return () => ipcRenderer.removeListener("update-ready", h);
   },
+  /** Değer verilirse açar/kapatır; şimdiki durumu döner. Kurulu uygulama değilse null. */
+  autostart: (on) => ipcRenderer.invoke("autostart", on),
   installUpdate: () => ipcRenderer.send("update-install"),
   onToggleMaintenance: (cb) => { ipcRenderer.on("toggle-maintenance", cb); return () => ipcRenderer.removeListener("toggle-maintenance", cb); }
 });

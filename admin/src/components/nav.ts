@@ -28,7 +28,7 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
 /** Yan menüde tek madde ("Ayarlar"); sayfalar arasında üstteki sekmelerle geçilir. */
 export const SETTINGS: Page[] = [
   { to: "/isletme", label: "İşletme", icon: Store, admin: true, words: "adres telefon çalışma saatleri tatil özel gün" },
-  { to: "/ayarlar", label: "Site ve Bildirimler", icon: Settings, admin: true, words: "bakım modu seo whatsapp" },
+  { to: "/ayarlar", label: "Site ve Bildirimler", icon: Settings, admin: true, words: "bakım modu seo whatsapp otomatik başlat açılış" },
   { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel şifre davet" },
   { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt" },
   { to: "/cop", label: "Çöp Kutusu", icon: Trash2, words: "silinen geri al" }

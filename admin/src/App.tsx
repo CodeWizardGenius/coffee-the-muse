@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { TitleBar } from "./components/TitleBar";
 import { Dialogs } from "./lib/dialog";
@@ -37,7 +38,8 @@ export function App() {
 }
 
 function Screens() {
-  const { user, loading } = useAuth();
+  const { user, loading, waiting } = useAuth();
+  if (waiting) return <div role="status" className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center"><Loader2 size={36} className="animate-spin text-caramel" aria-hidden="true" /><p className="text-2xl font-semibold">Sunucuya bağlanılıyor…</p><p className="opacity-80">İnternet gelince uygulama kendiliğinden açılır, yeniden giriş gerekmez.</p></div>;
   if (loading) return <div className="p-10">Yükleniyor…</div>;
   if (!user) return <Login />;
   const admin = user.role === "admin";

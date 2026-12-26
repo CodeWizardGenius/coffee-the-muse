@@ -5,6 +5,7 @@ const os = require("os");
 const fs = require("fs");
 const updates = require("./updater.cjs");
 const youtube = require("./youtube.cjs");
+const autostart = require("./autostart.cjs");
 
 const SITE = process.env.MUSE_SITE_URL || "https://codewizardgenius.github.io/coffee-the-muse/";
 const DEV_URL = process.env.MUSE_DEV_URL; // geliştirmede vite adresi
@@ -101,6 +102,7 @@ app.whenReady().then(() => {
     callback(file.startsWith(DIST) ? { path: file } : { error: -6 }); // dist dışına çıkışı engelle
   });
   youtube.setup();
+  autostart.start(() => win);
   updates.start(() => win, youtube.playing); // preload.cjs bunun kanallarını kullanır, pencereden önce başlar
   createWindow();
   createTray();
