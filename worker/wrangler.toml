@@ -3,6 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# Yönetim uygulamasının telefon sürümü: /yonetim/. Derlenmiş dosyalar git'te yoktur, deploy'dan önce: npm --prefix ../admin run phone
+[assets]
+directory = "./public"
+
 # Yeni Google yorumlarını 15 dakikada bir kontrol eder (WhatsApp bildirimi için)
 [triggers]
 crons = ["*/15 * * * *"]

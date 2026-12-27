@@ -90,9 +90,10 @@ Windows'ta `openssl` yoksa PowerShell alternatifi:
 
 Her secret için farklı bir değer kullanın. Secret'ları `.dev.vars` dosyasına veya repoya yazmayın.
 
-4. Deploy edin:
+4. Deploy edin (ilk satır, yönetim uygulamasının `/yonetim/` adresindeki telefon sürümünü `public/` içine derler; `public/` yoksa deploy durur):
 
 ```powershell
+npm --prefix ../admin run phone
 wrangler deploy
 ```
 
@@ -219,7 +220,7 @@ Panel ve site yerel sunucuda (`http://localhost:4173`) açılırken `config.js` 
 - PIN `STAFF_PIN_HASH` secret'ında PBKDF2-SHA256 (100.000 iterasyon) olarak tutulur.
 - 5 hatalı PIN denemesinden sonra giriş 15 dakika kilitlenir.
 - Personel oturumu `SESSION_SECRET` ile imzalanır; varsayılan 8 saat.
-- CORS yalnızca `ALLOWED_ORIGINS` listesindeki origin'lere açıktır.
+- CORS yalnızca `ALLOWED_ORIGINS` listesindeki origin'lere ve Worker'ın kendi adresine (telefon sürümü, `/yonetim/`) açıktır.
 - `POST /redeem` personel Bearer token'ı ister.
 - Secret'lar repoda yoktur; `.dev.vars` gitignore'dadır.
 

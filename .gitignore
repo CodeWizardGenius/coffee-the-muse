@@ -9,3 +9,6 @@ node_modules/
 .wrangler/
 worker/.dev.vars
 worker/.wrangler/
+
+# Telefon sürümünün derlenmiş hâli (npm --prefix admin run phone)
+worker/public/

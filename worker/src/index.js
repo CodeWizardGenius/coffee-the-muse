@@ -161,7 +161,8 @@ const buildCors = (request, env) => {
   const origin = request.headers.get("Origin");
   const allowed = parseOrigins(env);
 
-  if (!origin) return { allowed: true, headers: {} };
+  // Telefon sürümü (/yonetim/) bu sunucunun kendi adresinden açılır
+  if (!origin || origin === new URL(request.url).origin) return { allowed: true, headers: {} };
   if (!allowed.includes(origin)) return { allowed: false, headers: {} };
 
   return {

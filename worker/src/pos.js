@@ -8,7 +8,7 @@
    - Her değişiklik pos-log.js'e kaydedilir (kim, hangi masa, hangi ürün, eski/yeni değer), sonra pos-live.js ile açık
      ekranlara duyurulur. Durumu değiştiren yeni bir işlem yazarken tx() içinde this.log.write çağırın.
    ========================================================= */
-import { opsDayKey } from "./crypto.js";
+import { addDays, opsDayKey } from "./crypto.js";
 import { PosLive } from "./pos-live.js";
 import { CART_TYPES, PosLog, QUICK } from "./pos-log.js";
 import { SEED_PRODUCTS, SEED_TABLES } from "./pos-seed.js";
@@ -52,6 +52,7 @@ export class PosDO {
     this.env = env;
     this.queue = Promise.resolve(); // karta giden istekler sırayla
     this.timeZone = env.TIME_ZONE || "Europe/Istanbul";
+    this.hour = new Intl.DateTimeFormat("en-GB", { timeZone: this.timeZone, hour: "2-digit", hourCycle: "h23" });
     this.log = new PosLog(this.sql);
     this.live = new PosLive(ctx);
     this.sql.exec(`
@@ -77,6 +78,7 @@ export class PosDO {
       CREATE INDEX IF NOT EXISTS payments_order ON payments (order_id);
       CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, data BLOB NOT NULL);
+      CREATE TABLE IF NOT EXISTS day_sums (day TEXT PRIMARY KEY, data TEXT NOT NULL);
     `);
     // 0.1.15: ürün fotoğrafı (eski kayıtlarda sütun yok)
     if (!this.all("PRAGMA table_info(products)").some((c) => c.name === "image")) {
@@ -609,6 +611,7 @@ export class PosDO {
     if (table && this.one("SELECT 1 FROM orders WHERE table_id = ? AND status = 'open'", table.id)) throw err("table_busy", 409);
     const { total } = this.view(order);
     this.sql.exec("UPDATE payments SET void = 1 WHERE order_id = ?", order.id);
+    this.sql.exec("DELETE FROM day_sums WHERE day = ?", order.day);
     this.log.write(who, "undo", { order, from: tl(total), note: table ? "Adisyon yeniden açıldı" : "Satış iptal edildi" });
     this.touch(order.id);
     this.dirty(order.id, order.card_id);
@@ -630,27 +633,54 @@ export class PosDO {
       orders: orders.n, cardOrders: orders.cards, rewards: free.n, rewardAmount: free.amount, customers: rows.slice(0, 1000) };
   }
 
-  /** Kapanan adisyonların raporu. Satış, adisyonun KAPANDIĞI güne yazılır. */
-  op_report({ from, to }) {
+  /** Bir günün kapanan satışlarının toplamı */
+  daySum(day) {
+    const sum = { count: 0, guests: 0, subtotal: 0, discount: 0, reward: 0, total: 0, methods: {}, products: {}, hours: {} };
+    for (const row of this.all("SELECT * FROM orders WHERE day = ? AND status = 'paid'", day)) {
+      const o = this.view(row), hour = Number(this.hour.format(new Date(o.closedAt)));
+      sum.count += 1;
+      for (const key of ["guests", "subtotal", "discount", "reward", "total"]) sum[key] += o[key];
+      sum.hours[hour] = (sum.hours[hour] || 0) + o.total;
+      for (const p of o.payments) { const m = sum.methods[p.method] ||= { amount: 0, n: 0 }; m.amount += p.amount; m.n += 1; }
+      for (const l of o.lines) { const p = sum.products[l.productId] ||= { qty: 0, amount: 0 }; p.name = l.name; p.category = l.category; p.qty += l.qty; p.amount += l.qty * l.price; }
+    }
+    return sum;
+  }
+
+  /** Biten günün toplamı saklanır: yıllık rapor her açılışta bütün adisyonları okuyup ücretsiz planın günlük sınırını doldurmasın.
+      Bitmiş bir günü yalnızca op_undo değiştirir, o da saklanan toplamı siler. */
+  daySums(from, to) {
+    const today = this.today(), first = this.one("SELECT MIN(day) AS day FROM orders").day;
+    const kept = new Map(this.all("SELECT day, data FROM day_sums WHERE day >= ? AND day <= ?", from, to).map((r) => [r.day, r.data]));
+    const sums = [];
+    if (!first) return sums;
+    for (let day = from > first ? from : first; day <= to && day <= today; day = addDays(day, 1)) {
+      const old = kept.get(day), sum = old ? JSON.parse(old) : this.daySum(day);
+      if (!old && day < today) this.sql.exec("INSERT INTO day_sums (day, data) VALUES (?, ?)", day, JSON.stringify(sum));
+      if (sum.count) sums.push([day, sum]);
+    }
+    return sums;
+  }
+
+  /** Kapanan adisyonların raporu. Satış, adisyonun KAPANDIĞI güne yazılır. brief: adisyon listesi olmadan (Panel) */
+  op_report({ from, to, brief }) {
     const a = DAY.test(from) ? from : this.today();
     const b = DAY.test(to) ? to : a;
-    const range = "o.status = 'paid' AND o.day >= ? AND o.day <= ?";
-    const orders = this.all(`SELECT o.* FROM orders o WHERE ${range} ORDER BY o.closed_at DESC`, a, b).map((o) => this.view(o));
-    const sum = (key) => orders.reduce((n, o) => n + o[key], 0);
-    const hour = new Intl.DateTimeFormat("en-GB", { timeZone: this.timeZone, hour: "2-digit", hourCycle: "h23" });
-    const hours = {}; const days = {};
-    for (const o of orders) {
-      const h = Number(hour.format(new Date(o.closedAt)));
-      hours[h] = (hours[h] || 0) + o.total;
-      days[o.day] = (days[o.day] || 0) + o.total;
+    const all = { count: 0, guests: 0, subtotal: 0, discount: 0, reward: 0, total: 0 }, methods = {}, products = {}, hours = {}, days = {};
+    for (const [day, sum] of this.daySums(a, b)) {
+      for (const key of Object.keys(all)) all[key] += sum[key];
+      days[day] = sum.total;
+      for (const [h, v] of Object.entries(sum.hours)) hours[h] = (hours[h] || 0) + v;
+      for (const [method, v] of Object.entries(sum.methods)) { const m = methods[method] ||= { method, amount: 0, n: 0 }; m.amount += v.amount; m.n += v.n; }
+      for (const [id, v] of Object.entries(sum.products)) { const p = products[id] ||= { qty: 0, amount: 0 }; p.name = v.name; p.category = v.category; p.qty += v.qty; p.amount += v.amount; }
     }
     const open = this.all("SELECT * FROM orders WHERE status = 'open'").map((o) => this.view(o));
+    const orders = brief ? [] : this.all("SELECT * FROM orders WHERE status = 'paid' AND day >= ? AND day <= ? ORDER BY day DESC, closed_at DESC LIMIT 300", a, b).map((o) => this.view(o));
     return {
-      from: a, to: b, count: orders.length, guests: sum("guests"), subtotal: sum("subtotal"), discount: sum("discount"), reward: sum("reward"), total: sum("total"),
-      methods: this.all(`SELECT p.method, SUM(p.amount) AS amount, COUNT(*) AS n FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.void = 0 AND ${range} GROUP BY p.method ORDER BY amount DESC`, a, b),
-      products: this.all(`SELECT l.name, l.category, SUM(l.qty) AS qty, SUM(l.qty * l.price) AS amount FROM lines l JOIN orders o ON o.id = l.order_id WHERE l.qty > 0 AND ${range} GROUP BY l.product_id ORDER BY qty DESC, amount DESC`, a, b),
-      hours, days, openCount: open.length, openDue: open.reduce((n, o) => n + o.due, 0),
-      orders: orders.slice(0, 300).map(({ id, tableName, total, discount, closedAt, closedBy, payments, lines }) => ({ id, tableName, total, discount, closedAt, closedBy, methods: [...new Set(payments.map((p) => p.method))], items: lines.map((l) => `${l.qty}× ${l.name}`).join(", ") }))
+      from: a, to: b, today: this.today(), ...all, hours, days, openCount: open.length, openDue: open.reduce((n, o) => n + o.due, 0),
+      methods: Object.values(methods).sort((x, y) => y.amount - x.amount),
+      products: Object.values(products).sort((x, y) => y.qty - x.qty || y.amount - x.amount),
+      orders: orders.map(({ id, tableName, total, discount, closedAt, closedBy, payments, lines }) => ({ id, tableName, total, discount, closedAt, closedBy, methods: [...new Set(payments.map((p) => p.method))], items: lines.map((l) => `${l.qty}× ${l.name}`).join(", ") }))
     };
   }
 }

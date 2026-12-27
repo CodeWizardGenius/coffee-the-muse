@@ -109,6 +109,10 @@ export class AdminDO {
       this.sql.exec("ALTER TABLE users ADD COLUMN pin_fails INTEGER NOT NULL DEFAULT 0");
       this.sql.exec("ALTER TABLE users ADD COLUMN pin_locked INTEGER NOT NULL DEFAULT 0");
     }
+    // 0.1.28: bu andan önce açılan oturumlar geçersizdir (kaybolan telefon)
+    if (!this.sql.exec("PRAGMA table_info(users)").toArray().some((c) => c.name === "session_at")) {
+      this.sql.exec("ALTER TABLE users ADD COLUMN session_at INTEGER NOT NULL DEFAULT 0");
+    }
     this.notify = new NotifyStore(this.sql, env);
     this.devices = new DeviceStore(this.sql, env);
   }
@@ -240,9 +244,25 @@ export class AdminDO {
     return { ok: true, at: row.pin_at, user: { id: row.id, name: row.name || emailOf(row) } };
   }
 
-  op_updateUser({ id, role, active, name, pinMac, actor }) {
+  /** Kişinin bütün cihazlardaki oturumunu kapatır; hesabı ve şifresi durur. */
+  op_logoutUser({ id, actor }) {
     const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
     if (!row) throw this.err("not_found", 404);
+    this.sql.exec("UPDATE users SET session_at = ? WHERE id = ?", this.now(), id);
+    this.log(actor, "kullanıcı.oturum-kapat", emailOf(row) || row.name);
+    return { ok: true };
+  }
+
+  op_updateUser({ id, role, active, name, email, pinMac, actor }) {
+    const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
+    if (!row) throw this.err("not_found", 404);
+    if (email !== undefined) { // yalnızca PIN'i olan garsona sonradan kendi hesabı açılır; var olan e-posta değişmez
+      if (emailOf(row) || !EMAIL.test(email)) throw this.err("invalid_user");
+      if (this.sql.exec("SELECT 1 FROM users WHERE email = ?", email).toArray().length) throw this.err("email_taken", 409);
+      this.sql.exec("UPDATE users SET email = ? WHERE id = ?", email, id);
+      row.email = email;
+      this.log(actor, "kullanıcı.e-posta", email);
+    }
     const nextRole = role === undefined ? row.role : role;
     const nextActive = active === undefined ? row.active : (active ? 1 : 0);
     if (!ROLES.includes(nextRole)) throw this.err("invalid_role");
@@ -370,7 +390,7 @@ async function readBody(request, limit) {
 }
 
 const issue = (env, user, minutes) => signToken(env.SESSION_SECRET, {
-  v: 1, scope: "admin", uid: user.id, exp: Math.floor(Date.now() / 1000) + minutes * 60 });
+  v: 1, scope: "admin", uid: user.id, iat: Date.now(), exp: Math.floor(Date.now() / 1000) + minutes * 60 });
 
 async function readActor(request, env) {
   const header = request.headers.get("Authorization") || "";
@@ -380,6 +400,7 @@ async function readActor(request, env) {
   const { data } = await callAdmin(env, "getUser", { id: payload.uid });
   const row = data?.row;
   if (!row || !row.active) return null; // devre dışı bırakılan kullanıcı anında düşer
+  if (row.session_at && (payload.iat || 0) <= row.session_at) return null; // "Oturumları kapat"
   return { id: row.id, email: emailOf(row), name: row.name, role: row.role, until: Number(payload.exp) };
 }
 
@@ -496,7 +517,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if ((payload.pv || 0) !== await passwordMark(user.pass_hash)) return bad("invalid_token", 400); // tek kullanımlık
       const saved = await callAdmin(env, "setPassword", {
         id: user.id, passHash: await hashPassword(String(body.password)), previous: user.pass_hash, actor: user });
-      return out(saved.data, saved.status);
+      return out(saved.data.ok ? { ...saved.data, email: emailOf(user) } : saved.data, saved.status); // uygulama yeni şifreyle hemen giriş yapar
     }
 
     /* Kasanın ve mesajların canlı bağlantısı. Tarayıcı WebSocket'e oturum başlığı ekleyemez: "state" yanıtındaki 1 dakikalık bilet kullanılır. */
@@ -747,7 +768,17 @@ export async function handleAdmin(request, env, url, respond, headers) {
           v: 1, scope: "setpw", uid: created.data.user.id, pv: 0, exp: Math.floor(Date.now() / 1000) + 7 * 86400 });
         return out({ ...created.data, setupToken });
       }
-      const userMatch = path.match(/^\/admin\/users\/([0-9a-f-]{36})(\/reset)?$/i);
+      const userMatch = path.match(/^\/admin\/users\/([0-9a-f-]{36})(\/reset|\/logout)?$/i);
+      // Açık kasa ve mesaj ekranları da kapansın
+      const dropLive = async (uid) => {
+        if (env.POS) await callPos(env, "drop", { uid });
+        if (env.INBOX) await askInbox(env, "out", { uid });
+      };
+      if (userMatch && method === "POST" && userMatch[2] === "/logout") {
+        const { data, status } = await callAdmin(env, "logoutUser", { id: userMatch[1], actor });
+        if (data.ok) await dropLive(userMatch[1]);
+        return out(data, status);
+      }
       if (userMatch && method === "POST" && userMatch[2]) {
         const user = (await callAdmin(env, "getUser", { id: userMatch[1] })).data.row;
         if (!user) return bad("not_found", 404);
@@ -762,10 +793,10 @@ export async function handleAdmin(request, env, url, respond, headers) {
         if (body.pin && !PIN.test(body.pin)) return bad("invalid_pin");
         const updated = await callAdmin(env, "updateUser", {
           id: userMatch[1], role: body.role, active: body.active, name: body.name, actor,
+          email: body.email === undefined ? undefined : String(body.email).trim().toLowerCase(),
           pinMac: body.pin === undefined ? undefined : body.pin ? await staffPinMac(env.SESSION_SECRET, userMatch[1], body.pin) : "" });
         const { accessChanged, ...data } = updated.data;
-        if (accessChanged && env.POS) await callPos(env, "drop", { uid: userMatch[1] }); // açık kasa ve mesaj ekranı da kapansın
-        if (accessChanged && env.INBOX) await askInbox(env, "out", { uid: userMatch[1] });
+        if (accessChanged) await dropLive(userMatch[1]);
         return out(data, updated.status);
       }
     }
