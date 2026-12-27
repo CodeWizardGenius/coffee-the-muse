@@ -8,10 +8,13 @@
    ========================================================= */
 import { signToken, staffPinMac, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
 import { DeviceStore, deviceSummary } from "./devices.js";
+import { PAGE_FIELDS, readPage, savePage } from "./facebook.js";
+import { listChats, markOf, sendChat } from "./facebook-chats.js";
 import { sendWhatsApp, senderInfo, templateName, whatsappReady } from "./notify.js";
 import { NotifyStore, phoneOf } from "./notify-store.js";
 import { GbpError, purgeReviewsCache, listReviews, setReply, deleteReply, getMenu, pushMenu, saveMenu } from "./gbp.js";
 import { POS_OPS } from "./pos.js";
+import { ask as askInbox, callInbox, handleInbox, inboxFile, INBOX_OPS } from "./inbox.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const enc = new TextEncoder();
@@ -150,6 +153,14 @@ export class AdminDO {
   }
 
   /* ---- Kullanıcılar ---- */
+  /** Facebook yazışmaları: okundu ve silindi zamanı; en yeni 2000 sohbet tutulur (facebook-chats.js). */
+  op_facebookMark({ id, read = 0, gone = 0 }) {
+    const key = "facebook-chats", all = JSON.parse(this.op_kvGet({ key }).value || "{}"), old = all[id] || {};
+    all[id] = { read: Math.max(old.read || 0, read), gone: Math.max(old.gone || 0, gone) };
+    const at = ([, m]) => Math.max(m.read, m.gone);
+    return this.op_kvSet({ key, value: JSON.stringify(Object.fromEntries(Object.entries(all).sort((a, b) => at(b) - at(a)).slice(0, 2000))) });
+  }
+
   op_userCount() {
     return { ok: true, count: this.sql.exec("SELECT COUNT(*) AS c FROM users").one().c };
   }
@@ -416,6 +427,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
     }
     if (method === "GET" && path.startsWith("/media/") && env.MEDIA) {
       const key = decodeURIComponent(path.slice(7));
+      if (key.startsWith("inbox/")) return bad("not_found", 404); // müşterilerin WhatsApp dosyaları: yalnızca /admin/inbox/media
       const media = { ...headers, "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
       // Safari videoyu parça parça ister (Range); 206 gelmezse oynatmaz
       const asked = (request.headers.get("range") || "").match(/^bytes=(?:(\d+)-(\d*)|-(\d+))$/);
@@ -487,13 +499,14 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out(saved.data, saved.status);
     }
 
-    /* Kasanın canlı bağlantısı. Tarayıcı WebSocket'e oturum başlığı ekleyemez: "state" yanıtındaki 1 dakikalık bilet kullanılır. */
-    if (method === "GET" && path === "/admin/pos/live" && env.POS) {
+    /* Kasanın ve mesajların canlı bağlantısı. Tarayıcı WebSocket'e oturum başlığı ekleyemez: "state" yanıtındaki 1 dakikalık bilet kullanılır. */
+    const [liveScope, callLive] = path === "/admin/pos/live" && env.POS ? ["live", callPos] : path === "/admin/inbox/live" && env.INBOX ? ["inbox", callInbox] : [];
+    if (method === "GET" && liveScope) {
       if (request.headers.get("Upgrade") !== "websocket") return bad("upgrade_required", 426);
       const [name, ticket] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((x) => x.trim());
       const pass = name === "muse" ? await verifyToken(env.SESSION_SECRET, ticket) : null;
-      if (!pass || pass.scope !== "live" || pass.v !== 1 || Number(pass.exp) * 1000 < Date.now()) return bad("unauthorized", 401);
-      const res = await callPos(env, "live", null, { Upgrade: "websocket", "x-uid": pass.uid, "x-until": String(pass.until) });
+      if (!pass || pass.scope !== liveScope || pass.v !== 1 || Number(pass.exp) * 1000 < Date.now()) return bad("unauthorized", 401);
+      const res = await callLive(env, "live", null, { Upgrade: "websocket", "x-uid": pass.uid, "x-until": String(pass.until) });
       return new Response(null, { status: 101, webSocket: res.webSocket, headers: { "Sec-WebSocket-Protocol": "muse" } });
     }
 
@@ -598,6 +611,22 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out(data, res.status);
     }
 
+    /* WhatsApp mesajları (yönetici ve editör); sohbet silmek yalnızca yönetici */
+    if (method === "POST" && path.startsWith("/admin/inbox/")) {
+      const op = path.slice("/admin/inbox/".length);
+      if (!Object.hasOwn(INBOX_OPS, op)) return bad("not_found", 404);
+      if (INBOX_OPS[op]) { const denied = requireAdmin(); if (denied) return denied; }
+      if (!env.INBOX) return bad("inbox_not_configured", 503);
+      const { pin, device, ...body } = await readBody(request, 32768);
+      if (op === "media") return await inboxFile(env, body.id, headers);
+      const author = op === "send" ? (await tillActor(env, op, actor, pin, device)).actor : "";
+      const data = await handleInbox(env, op, body, author);
+      if (op === "state") data.live = await signToken(env.SESSION_SECRET, {
+        v: 1, scope: "inbox", uid: actor.id, until: actor.until, exp: Math.floor(Date.now() / 1000) + 60 });
+      if (op === "forget") await callAdmin(env, "auditAdd", { actor, action: "mesajlar.sil", target: data.target });
+      return out({ ok: true, ...data });
+    }
+
     /* Google Business Profile: yorum cevapları ve menü (yönetici ve editör) */
     if (path.startsWith("/admin/google/")) {
       try {
@@ -628,6 +657,30 @@ export async function handleAdmin(request, env, url, respond, headers) {
         if (error instanceof GbpError) return bad(error.code, error.status);
         throw error;
       }
+    }
+
+    /* Facebook Sayfasına gelen mesajlar (yönetici ve editör); yazışma silmek yalnızca yönetici */
+    if (method === "GET" && path === "/admin/facebook/chats") {
+      const marks = JSON.parse((await callAdmin(env, "kvGet", { key: "facebook-chats" })).data.value || "{}");
+      return out({ ok: true, ...(await listChats(env, marks, String(url.searchParams.get("after") || "").slice(0, 500))) });
+    }
+    if (method === "POST" && /^\/admin\/facebook\/chats\/(send|read|forget)$/.test(path)) {
+      const op = path.split("/").pop();
+      if (op === "forget") { const denied = requireAdmin(); if (denied) return denied; }
+      const body = await readBody(request, 16384), detail = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      const result = op === "send" ? await sendChat(env, body) : (await callAdmin(env, "facebookMark", markOf(body, op === "read" ? "read" : "gone"))).data;
+      if (op !== "read") await callAdmin(env, "auditAdd", { actor, action: op === "send" ? "facebook.mesaj" : "facebook.mesaj-sil", target: "chat", detail });
+      return out({ ok: true, ...result });
+    }
+
+    /* Facebook Sayfası bilgileri (yalnızca yönetici) */
+    if (path === "/admin/facebook" && (method === "GET" || method === "PUT")) {
+      const denied = requireAdmin(); if (denied) return denied;
+      if (method === "GET") return out({ ok: true, ...(await readPage(env)) });
+      const result = await savePage(env, await readBody(request, 16384));
+      const sent = [...result.saved, ...result.waiting];
+      if (sent.length) await callAdmin(env, "auditAdd", { actor, action: "facebook.düzenle", target: "page", detail: sent.map((key) => PAGE_FIELDS[key]).join(", ") });
+      return out({ ok: true, ...result });
     }
 
     /* Cihaz raporu: masaüstü uygulaması yollar (oturumu açık herkes), yalnızca yönetici görür */
@@ -711,7 +764,8 @@ export async function handleAdmin(request, env, url, respond, headers) {
           id: userMatch[1], role: body.role, active: body.active, name: body.name, actor,
           pinMac: body.pin === undefined ? undefined : body.pin ? await staffPinMac(env.SESSION_SECRET, userMatch[1], body.pin) : "" });
         const { accessChanged, ...data } = updated.data;
-        if (accessChanged && env.POS) await callPos(env, "drop", { uid: userMatch[1] }); // açık kasa ekranı da kapansın
+        if (accessChanged && env.POS) await callPos(env, "drop", { uid: userMatch[1] }); // açık kasa ve mesaj ekranı da kapansın
+        if (accessChanged && env.INBOX) await askInbox(env, "out", { uid: userMatch[1] });
         return out(data, updated.status);
       }
     }

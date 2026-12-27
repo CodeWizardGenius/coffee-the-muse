@@ -8,9 +8,11 @@ import { AdminDO, handleAdmin } from "./admin.js";
 import { PosDO } from "./pos.js";
 import { checkDevices } from "./devices.js";
 import { checkNewReviews } from "./notify.js";
+import { InboxDO, linkLine } from "./inbox.js";
+import { handleHook } from "./inbox-hook.js";
 import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation, reviewsCacheKey } from "./gbp.js";
 
-export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO, PosDO };
+export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO, PosDO, InboxDO };
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -241,10 +243,12 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(checkNewReviews(env));
     ctx.waitUntil(checkDevices(env));
+    ctx.waitUntil(linkLine(env));
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/whatsapp/webhook") return handleHook(request, env, ctx, url);
     const cors = buildCors(request, env);
 
     if (request.method === "OPTIONS") {

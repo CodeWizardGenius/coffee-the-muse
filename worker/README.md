@@ -38,9 +38,10 @@ Kodda geçen tüm `env.*` adları:
 - `SESSION_TTL_SECONDS`
 - `TIME_ZONE`
 - `CAFE_LOCATION` (`enlem,boylam`) ve `CAFE_RADIUS_METERS` (masa çağrısı konum kontrolü)
+- `META_PAGE_ID` (Facebook Sayfasının numarası)
 - `GBP_QUOTA_PROJECT` (isteğe bağlı; Business Profile API kotası kullanılacak Google Cloud projesi)
 
-**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`.
+**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`, `ADMIN`, `POS`, `INBOX`, `MEDIA`.
 
 ## Kurulum
 
@@ -478,3 +479,67 @@ Alıcı listesi uygulamadan ilk kez değiştirilince `WHATSAPP_NOTIFY_TO` artık
 | `GET /admin/devices` | yönetici | bilgisayarlar, sorunlar, son 7 gün, hatalar |
 | `POST /admin/devices/send` | yönetici | özeti şimdi gönderir |
 | `POST /admin/devices/forget` | yönetici | `{ id }` cihazı ve kayıtlarını siler |
+
+## Facebook Sayfası
+
+Uygulamadaki **Facebook Sayfası** bölümü Sayfa bilgilerini Meta Pages API ile okur ve yazar (`src/facebook.js`).
+
+1. Meta uygulamasına Sayfa yönetimi kullanım durumunu ekleyin; izinler: `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` ve sistem kullanıcısı kullanıldığı için `business_management`. Yalnızca kendi işletmenizin Sayfası için uygulama incelemesi (App Review) gerekmez.
+2. Meta Business'ta sistem kullanıcısına Sayfayı tam yetkiyle atayın ve bu izinlerle token üretin. Eski token'ları iptal etmeyin (Revoke tokens): WhatsApp bildirimi aynı kullanıcının token'ıyla çalışır.
+3. `wrangler secret put META_PAGE_TOKEN`. Sayfanın kendi anahtarı bu token'la her okumada Meta'dan alınır ve uygulamaya gönderilmez.
+
+| Uç | Yetki | İş |
+|---|---|---|
+| `GET /admin/facebook` | yönetici | Sayfa bilgileri; token girilmediyse `configured: false` |
+| `PUT /admin/facebook` | yönetici | Yalnızca değişen alanlar: `about`, `phone`, `email`, `website`, `hours`, `impressum` |
+
+- Her alan ayrı istekle gider; Meta birini kabul etmezse ötekiler yine kaydedilir. Yanıt: `saved` (geri okunarak görülen), `waiting` (kabul edilen ama henüz eski görünen), `failed` (alan → Meta hata kodu).
+- Adres yalnızca gösterilir. Kuruluş tarihi (Meta `start_info` alanını v26'da kaldırdı), fiyat aralığı (Meta geri okutmuyor), hizmet bölgesi, logo, kapak ve eylem düğmesi Facebook'ta değiştirilir.
+
+### Facebook Mesajları
+
+Uygulamadaki **Facebook Mesajları** bölümü Sayfaya gelen Messenger mesajlarını okur ve yanıtlar (`src/facebook-chats.js`). Mesajlar sunucuda saklanmaz, her seferinde Meta'dan okunur; yalnızca okundu ve silindi zamanları tutulur.
+
+| İstek | Kim | Ne yapar |
+|---|---|---|
+| `GET /admin/facebook/chats` | yönetici, editör | 25 sohbet, her birinin son 20 mesajı; `?after=` daha eskileri getirir |
+| `POST /admin/facebook/chats/send` | yönetici, editör | Yanıt gönderir (en çok 2000 harf, müşterinin son mesajından sonraki 24 saat içinde) |
+| `POST /admin/facebook/chats/read` | yönetici, editör | Okundu işareti; yalnızca uygulamada geçerlidir |
+| `POST /admin/facebook/chats/forget` | yönetici | Yazışmayı uygulamadan kaldırır; Meta mesaj silmeye izin vermediği için Facebook'ta kalır |
+
+- `META_PAGE_TOKEN` ayrıca `pages_messaging` izni ister. İzin yoksa bölüm bunu söyler, öteki bölümler çalışır.
+- Meta'nın belgesi, uygulamada görevi olmayan kişilerin mesajları için gelişmiş erişim (işletme doğrulaması ve uygulama incelemesi) istiyor. Müşteri mesajlarının geldiği görülünce `META_MESSAGES = "all"` yapılır, uygulamadaki uyarı kalkar.
+- Yanıt alınamayan gönderim (`meta: -1`) kendiliğinden yinelenmez: mesaj gitmiş olabilir.
+- Hata nedeni günlüğe `facebook_failed` ile yalnızca Meta hata kodu olarak yazılır.
+
+## WhatsApp mesajları
+
+Kafenin hattına yazılanlar uygulamadaki **WhatsApp Mesajları** sayfasında görünür ve oradan yanıtlanır. Gelenler `/whatsapp/webhook`'tan girer (`src/inbox-hook.js`), `InboxDO`'da saklanır (`src/inbox.js`) ve açık ekranlara canlı bağlantıyla gider. Bildirim gönderen numaradan bağımsızdır.
+
+Hat iki yoldan bağlanabilir; mesaj biçimi aynıdır:
+
+| | Doğrudan Meta | Aracı firma (360dialog) |
+|---|---|---|
+| Ne zaman | Test numarası ya da yalnızca API'de kullanılan numara | Telefondaki WhatsApp Business ile aynı anda kullanılan numara ("coexistence") |
+| Secret'lar | `INBOX_PHONE_ID`, `INBOX_ACCOUNT_ID`, `INBOX_HOOK_KEY`, `WHATSAPP_APP_SECRET`, `WHATSAPP_TOKEN` | `INBOX_360_KEY`, `INBOX_HOOK_KEY` |
+| Webhook | Uygulamanın WhatsApp ayarında adres ve doğrulama metni (`INBOX_HOOK_KEY`) | Adres ve `Authorization: Bearer <INBOX_HOOK_KEY>` başlığı |
+| Doğrulama | `X-Hub-Signature-256` imzası | Aynı başlık |
+
+- `INBOX_HOOK_KEY` en az 32 karakterlik rastgele bir metindir. `INBOX_360_KEY` girilince Meta secret'ları mesajlar için kullanılmaz.
+- Doğrudan Meta'da adresi kaydetmek yetmez: `INBOX_ACCOUNT_ID` (WhatsApp hesabının kimliği) girilince zamanlanmış iş hesabı uygulamaya bir kez abone eder (`subscribed_apps`); günlükte `inbox_linked` ya da `inbox_link_failed` görünür. Meta, uygulama yayınlanmadan bazı bildirimleri göndermez.
+- Webhook alanları: `messages`; coexistence'ta ayrıca `smb_message_echoes` (telefondan yazılan yanıtlar), `history` (eski yazışmalar), `smb_app_state_sync` (rehberdeki adlar), `account_update` (hat koptu uyarısı).
+- WhatsApp, müşterinin son mesajından 24 saat sonra serbest yanıtı kabul etmez; sunucu da göndermeden geri çevirir.
+- Yanıt, uygulamanın verdiği `cid` ile yazılır; bağlantı koparsa aynı istek ikinci mesaj göndermez.
+- Mesajlar ve dosyalar 180 gün (`KEEP_DAYS`) saklanır. Dosyalar R2'de `inbox/` altındadır; herkese açık `/media/` yolundan verilmez. İçerik ve numara günlüğe yazılmaz.
+- Sınıf `wrangler.toml`'daki `v5` geçişiyle oluşur; sonrasında `v4`'ten eski bir sürüme `wrangler rollback` yapılamayabilir.
+
+| Uç (`POST /admin/inbox/…`) | Yetki | İş |
+|---|---|---|
+| `state` | yönetici, editör | sohbetler, hattın durumu, canlı bağlantı bileti |
+| `chat` | yönetici, editör | `{ chat, before? }` 50'şer mesaj |
+| `send` | yönetici, editör | `{ chat, cid, text, reply? }` |
+| `read` | yönetici, editör | `{ chat }` okundu sayar, müşteride mavi tik çıkar |
+| `media` | yönetici, editör | `{ id }` mesajın dosyası |
+| `forget` | yönetici | `{ chat }` sohbeti ve dosyalarını siler |
+
+`GET /admin/inbox/live` canlı bağlantıdır (kasadakiyle aynı yapı, `src/pos-live.js`).

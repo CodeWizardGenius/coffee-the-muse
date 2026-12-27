@@ -23,6 +23,10 @@ GBP_QUOTA_PROJECT = "cafe-mapping-app"
 # Masa çağrısı: kafenin konumu (data/site.json → coordinates) ve kabul edilen uzaklık (metre)
 CAFE_LOCATION = "41.171321,27.4963077"
 CAFE_RADIUS_METERS = "100"
+# Facebook Sayfasının numarası (herkese açık). Düzenlemek için ayrıca META_PAGE_TOKEN secret'ı gerekir
+META_PAGE_ID = "1544973998701191"
+# Müşterilerin Facebook mesajlarının geldiği görülünce "all" yapılır (Meta "Advanced Access" onayı isteyebilir): uygulamadaki uyarı kalkar
+META_MESSAGES = "test"
 
 [[durable_objects.bindings]]
 name = "CARDS"
@@ -56,6 +60,10 @@ class_name = "AdminDO"
 name = "POS"
 class_name = "PosDO"
 
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "InboxDO"
+
 # Medya yükleme (galeri, site menüsü, duyurular, ana sayfa videosu). Kova: `wrangler r2 bucket create muse-media`
 [[r2_buckets]]
 binding = "MEDIA"
@@ -76,3 +84,7 @@ new_sqlite_classes = ["AdminDO"]
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["PosDO"]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["InboxDO"]
