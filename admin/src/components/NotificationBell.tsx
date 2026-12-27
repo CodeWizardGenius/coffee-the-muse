@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Bell, BellOff, Check, HandPlatter, ReceiptText, Star } from "lucide-react";
 import { errorText } from "../api/client";
 import { callText, useNotifications } from "../lib/notifications";
+import { PHONE } from "../lib/phone";
 import { Toggle, fmtDate } from "./ui";
 
 const ago = (ts: number) => { const m = Math.max(0, Math.floor((Date.now() - ts) / 60000)); return m < 1 ? "az önce" : m < 60 ? `${m} dk önce` : `${Math.floor(m / 60)} sa ${m % 60} dk önce`; };
@@ -36,7 +37,7 @@ export function NotificationBell() {
         {unread > 0 && <span className="absolute -right-2 -top-2 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-red-700 px-1.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label="Bildirimler" className="absolute right-0 top-full z-40 mt-2 max-h-[calc(100vh-150px)] w-[380px] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-4 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
+        <div role="dialog" aria-label="Bildirimler" className="absolute right-0 top-full z-40 mt-2 max-h-[calc(100vh-150px)] w-[min(380px,calc(100vw-2rem))] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-4 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
           <h2 className="text-xl">Bildirimler</h2>
           {problem && <p className="mt-3 flex gap-2 rounded-xl bg-amber-200 p-3 text-sm font-medium text-amber-950"><AlertTriangle size={18} className="shrink-0" /> {problem}</p>}
           {err && <p role="alert" className="mt-3 rounded-xl bg-red-700 p-3 text-sm font-medium text-white">{err}</p>}
@@ -65,7 +66,7 @@ export function NotificationBell() {
 
           <div className="mt-4 border-t border-espresso/10 pt-2 dark:border-cream/15">
             <Toggle checked={sound} onChange={setSound} label="Bildirim sesi" />
-            <Toggle checked={desktop} onChange={setDesktop} label="Windows bildirimi göster" />
+            {PHONE ? <p className="text-sm opacity-70">Uygulama ekranda açıkken çalar. Telefon kilitliyken haber vermez.</p> : <Toggle checked={desktop} onChange={setDesktop} label="Windows bildirimi göster" />}
             <button className="btn-ghost mt-2 w-full" onClick={test}><Bell size={18} /> Bildirimi dene</button>
           </div>
         </div>

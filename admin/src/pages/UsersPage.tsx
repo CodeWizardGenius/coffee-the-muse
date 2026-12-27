@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { Copy, Grid3x3, KeyRound, UserPlus } from "lucide-react";
-import { api, errorText } from "../api/client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Copy, Grid3x3, KeyRound, LogOut, Mail, Smartphone, UserPlus } from "lucide-react";
+import { api, errorText, PHONE_URL } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { ask } from "../lib/dialog";
 import { ROLE_NAMES } from "../components/nav";
 import { Field, Initial, Loading, Modal, Notice, PageHead, Pill, Toggle } from "../components/ui";
+import { PHONE } from "../lib/phone";
 import { pin } from "../lib/pin";
+import { qrCode } from "../lib/qr";
 import type { Role, User } from "../api/types";
 
 type Code = { name: string; code: string; days: number };
@@ -22,6 +24,7 @@ export function UsersPage() {
   const [invite, setInvite] = useState(false);
   const [code, setCode] = useState<Code | null>(null);
   const [pinFor, setPinFor] = useState<User | null>(null);
+  const [mailFor, setMailFor] = useState<User | null>(null);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const load = () => api.users().then((r) => setUsers(r.users));
   useEffect(() => { load().catch((e) => setErr(errorText(e))); }, []);
@@ -39,31 +42,65 @@ export function UsersPage() {
     if (u.active && !(await ask(`${label(u)} artık giriş yapamasın mı?\n\nHesabı silinmez, istediğinizde yeniden açabilirsiniz.`, "Hesabı kapat"))) return;
     run(() => api.updateUser(u.id, { active: !u.active }));
   };
+  const newCode = async (u: User) => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 });
+  const logoutAll = async (u: User) => {
+    const self = u.id === me?.id;
+    if (!(await ask(`${self ? "Hesabınızın" : `${label(u)} için`} bütün cihazlardaki oturumları kapatılsın mı?\n\nHesap ve şifre değişmez; ${self ? "burası dahil her yerde yeniden giriş yapmanız" : "yeniden e-posta ve şifreyle girmesi"} gerekir. Telefon kaybolduysa ardından Şifre kodu ile şifreyi de değiştirin.`, "Oturumları kapat"))) return;
+    run(() => api.logoutUser(u.id));
+  };
 
   return (
     <div className="space-y-5 pt-6">
       <PageHead title="Kullanıcılar" sub="Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
-      {err && !invite && !pinFor && <Notice error>{err}</Notice>}
+      {err && !invite && !pinFor && !mailFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
       {users && <div className="card !py-1">
         {users.map((u) => { const self = u.id === me?.id; return (
-          <div key={u.id} className="flex flex-wrap items-center gap-3 border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
+          <div key={u.id} className="flex flex-wrap items-center gap-3 md:justify-end border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
             <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
             <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || busy || !u.email} title={u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
             {u.role !== "kitchen" && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
-            {u.email && <button className="btn-ghost" disabled={busy} onClick={() => run(async () => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 }))}><KeyRound size={18} /> Şifre kodu</button>}
+            {u.email ? <>
+              <button className="btn-ghost" disabled={busy} onClick={() => run(() => newCode(u))}><KeyRound size={18} /> Şifre kodu</button>
+              {u.hasPassword && <button className="btn-ghost" disabled={busy} title="Telefonu kaybolduysa ya da başkasında kaldıysa" onClick={() => logoutAll(u)}><LogOut size={18} /> Oturumları kapat</button>}
+            </> : <button className="btn-ghost" disabled={busy} title="Telefondan kendi hesabıyla girebilsin" onClick={() => { setErr(""); setMailFor(u); }}><Mail size={18} /> E-posta ekle</button>}
             {!self && <button className="btn-ghost" disabled={busy} onClick={() => setActive(u)}>{u.active ? "Hesabı kapat" : "Hesabı aç"}</button>}
           </div>
         ); })}
       </div>}
-      {users && <PinSetting ready={users.some((u) => u.active && u.hasPin)} />}
+      {users && <PhoneHelp />}
+      {users && !PHONE && <PinSetting ready={users.some((u) => u.active && u.hasPin)} />}
       {invite && <InviteModal busy={busy} err={err} onClose={() => setInvite(false)} onSave={async (p) => {
         if (await run(async () => { const { setupToken } = await api.invite(p); if (setupToken) setCode({ name: p.name || p.email, code: setupToken, days: 7 }); })) setInvite(false); }} />}
       {pinFor && <PinModal user={pinFor} busy={busy} err={err} onClose={() => setPinFor(null)} onSave={async (value) => { if (await run(() => api.updateUser(pinFor.id, { pin: value }))) setPinFor(null); }} />}
+      {mailFor && <MailModal user={mailFor} busy={busy} err={err} onClose={() => setMailFor(null)} onSave={async (email) => { if (await run(async () => { await api.updateUser(mailFor.id, { email }); await newCode(mailFor); })) setMailFor(null); }} />}
       {code && <CodeModal value={code} onClose={() => setCode(null)} />}
     </div>
   );
+}
+
+const Qr = ({ text, label }: { text: string; label: string }) => {
+  const { path, size } = useMemo(() => qrCode(text, "L"), [text]);
+  return <svg viewBox={`0 0 ${size} ${size}`} className="w-52 max-w-full shrink-0 rounded-xl bg-white" shapeRendering="crispEdges" role="img" aria-label={label}><path d={path} fill="#1E1410" /></svg>;
+};
+
+function PhoneHelp() {
+  return <section className="card flex flex-wrap items-center gap-5"><Qr text={PHONE_URL} label="Telefon adresinin karekodu" />
+    <div className="min-w-[15rem] flex-1"><h2 className="flex items-center gap-2 text-xl"><Smartphone size={20} /> Telefondan kullanım</h2>
+      <ol className="mt-2 list-decimal space-y-1 pl-5"><li>Telefonun kamerasıyla karekodu okutun.</li><li>Kişi kendi e-postası ve şifresiyle girsin. PIN telefonda geçmez.</li><li>Ana ekrana ekleyin. iPhone: <b>Paylaş</b> › <b>Ana Ekrana Ekle</b>. Android: sağ üstteki <b>⋮</b> › <b>Ana ekrana ekle</b>. iPhone, ana ekrandan ilk açılışta girişi bir kez daha ister.</li></ol>
+      <p className="mt-2 break-all text-sm opacity-70">{PHONE_URL}</p></div>
+  </section>;
+}
+
+function MailModal({ user, busy, err, onClose, onSave }: { user: User; busy: boolean; err: string; onClose: () => void; onSave: (email: string) => void }) {
+  const [email, setEmail] = useState("");
+  return <Modal title={`${user.name} için e-posta`} onClose={onClose} footer={<button form="mail" className="btn-primary ml-auto" disabled={busy || !email.trim()}>Ekle ve şifre kodu oluştur</button>}>
+    <form id="mail" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(email.trim()); }}>
+      <Field label="E-postası" hint="Girişte kullanıcı adı olarak yazar; bu adrese e-posta gönderilmez. Sonradan değiştirilemez."><input className="field" type="email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <p>Kasadaki PIN'i aynı kalır. Kendi hesabıyla telefondan da girebilir.</p>
+      {err && <Notice error>{err}</Notice>}
+    </form></Modal>;
 }
 
 /** Bu bilgisayarın ayarı; hangi bilgisayarın ortak kullanıldığını yönetici bilir. */
@@ -96,7 +133,7 @@ function InviteModal({ busy, err, onClose, onSave }: { busy: boolean; err: strin
     <form id="invite" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ email: email.trim(), name: name.trim(), role, pin: waiter ? code : undefined }); }}>
       <Field label="Adı"><input className="field" autoFocus required={waiter} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       {waiter && <Field label="4 haneli PIN" hint="Ortak kasa bilgisayarında bununla tanınır."><input className="field !w-40 text-center text-2xl tracking-[0.5em]" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(digits(e.target.value))} /></Field>}
-      <Field label={waiter ? "E-postası (isteğe bağlı)" : "E-postası (girişte kullanır)"} hint={waiter ? "Kendi hesabıyla da girecekse yazın." : undefined}><input className="field" type="email" required={!waiter} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <Field label={waiter ? "E-postası (isteğe bağlı)" : "E-postası (girişte kullanır)"} hint={waiter ? "Telefondan da girecekse yazın." : undefined}><input className="field" type="email" required={!waiter} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <fieldset className="space-y-2"><legend className="label">Yetkisi</legend>
         {(Object.keys(ROLE_TEXT) as Role[]).map((k) => [k, ROLE_NAMES[k], ROLE_TEXT[k]] as const).map(([k, title, text]) =>
           <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-5 w-5 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>
@@ -112,7 +149,10 @@ function CodeModal({ value, onClose }: { value: Code; onClose: () => void }) {
     setCopied(true);
   };
   return <Modal title={`${value.name} için şifre kodu`} onClose={onClose} footer={<><button className="btn-ghost ml-auto" onClick={onClose}>Kapat</button><button autoFocus className="btn-primary" onClick={copy}><Copy size={18} /> {copied ? "Kopyalandı ✓" : "Kodu kopyala"}</button></>}>
-    <ol className="mb-4 list-decimal space-y-1 pl-5"><li>Kodu yalnızca {value.name} ile paylaşın.</li><li>Giriş ekranında <b>Kodum var</b>'a bassın.</li><li>Kodu yapıştırıp yeni şifresini yazsın.</li></ol>
-    <textarea ref={box} className="field font-mono text-xs" rows={4} readOnly aria-label="Şifre kodu" value={value.code} onFocus={(e) => e.target.select()} />
+    <div className="mb-5 flex flex-wrap items-center gap-5"><Qr text={`${PHONE_URL}#/kod/${value.code}`} label="Şifre belirleme karekodu" />
+      <div className="min-w-[13rem] flex-1"><h3 className="mb-1 text-lg">Telefonda</h3><p>{value.name}, karekodu kendi telefonunun kamerasıyla okutsun ve şifresini yazsın. Karekodu başkasına göstermeyin.</p></div></div>
+    <h3 className="mb-1 text-lg">Bilgisayarda</h3>
+    <p className="mb-3">Giriş ekranında <b>Kodum var</b>'a basıp aşağıdaki kodu yapıştırsın. Kodu yalnızca {value.name} ile paylaşın.</p>
+    <textarea ref={box} className="field font-mono text-xs" rows={3} readOnly aria-label="Şifre kodu" value={value.code} onFocus={(e) => e.target.select()} />
     <p className="mt-2 text-sm opacity-70">Kod {value.days} gün geçerli. Kapattıktan sonra yeniden görünmez, gerekirse yenisini oluşturun.</p></Modal>;
 }

@@ -49,8 +49,8 @@ function OfficeLog({ users }: { users: User[] }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         {range("Tüm zamanlar", "", "")}{range("Bugün", iso(0), iso(0))}{range("Dün", iso(1), iso(1))}{range("Son 7 gün", iso(6), iso(0))}
-        <Field label="Başlangıç"><input className="field !w-44" type="date" max={to || undefined} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Bitiş"><input className="field !w-44" type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="Başlangıç"><input className="field !w-36 md:!w-44" type="date" max={to || undefined} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Bitiş"><input className="field !w-36 md:!w-44" type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} placeholder="Kişi, ürün ya da işlem ara…" />

@@ -48,10 +48,11 @@ export function Dashboard() {
   useEffect(() => {
     if (!admin || !day) return;
     // bağlantı uyarısı üstte görünür, kutular son bilgiyi gösterir
-    const load = () => { api.pos<PosReport>("report", { from: shift(day, -6), to: day }).then(setWeek).catch(() => {}); };
+    const load = () => { if (document.hidden) return; api.pos<PosReport>("report", { from: shift(day, -6), to: day, brief: true }).then(setWeek).catch(() => {}); };
     load();
     const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
+    document.addEventListener("visibilitychange", load);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", load); };
   }, [admin, day]);
 
   const done = async (id: string) => {
@@ -77,7 +78,7 @@ export function Dashboard() {
         </div>)}
       </section>}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-3">
         {admin && <Tile to="/rapor" value={week ? tl(week.days[week.to] ?? 0) : "…"} label="Bugünkü satış" sub={week ? `7 günde ${tl(week.total)}` : ""} />}
         <Tile to="/masalar" value={till ? String(tables.length) : "…"} label="Dolu masa" sub={tables.length ? `Kalan ${tl(tables.reduce((n, o) => n + o.due, 0))}` : till ? "Bütün masalar boş" : ""} />
         <Tile to="/yorumlar" value={waiting === null ? "…" : String(waiting)} label="Cevap bekleyen yorum" sub={waiting === 0 ? "Hepsi cevaplandı" : ""} />
@@ -106,8 +107,8 @@ export function Dashboard() {
 }
 
 const Tile = ({ to, value, label, sub }: { to: string; value: string; label: string; sub: string }) => (
-  <Link to={to} className="card transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
-    <div className="font-serif text-4xl">{value}</div><div className="mt-1 font-semibold">{label}</div><div className="min-h-[1.25rem] truncate text-sm opacity-70">{sub}</div>
+  <Link to={to} className="card transition hover:border-caramel hover:bg-white dark:hover:bg-white/10 max-md:p-4">
+    <div className="font-serif text-2xl md:text-4xl">{value}</div><div className="mt-1 font-semibold">{label}</div><div className="min-h-[1.25rem] truncate text-sm opacity-70">{sub}</div>
   </Link>
 );
 const Action = ({ to, icon: Icon, title, text }: { to: string; icon: LucideIcon; title: string; text: string }) => (

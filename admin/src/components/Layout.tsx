@@ -11,13 +11,14 @@ import { QuickFind } from "./QuickFind";
 import { hasResume, YouTube } from "./YouTube";
 import { queueSize, SITE_URL } from "../api/client";
 
-// Dar pencerede yan menü kendiliğinden simgelere iner, genişleyince açılır.
-const WIDE = "(min-width: 1100px)";
+// Dar pencerede yan menü kendiliğinden simgelere iner, genişleyince açılır. Telefonda gizlidir, üstteki düğmeyle açılır.
+const WIDE = "(min-width: 1100px)", SMALL = "(max-width: 767px)";
 
 export function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(() => matchMedia(WIDE).matches);
+  const [small, setSmall] = useState(() => matchMedia(SMALL).matches);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const onYouTube = pathname === "/youtube";
@@ -30,25 +31,26 @@ export function Layout() {
   const office = role === "admin" || role === "editor"; // garson yalnızca masaları görür
   const settings = useMemo(() => SETTINGS.filter((p) => mayOpen(p, role)), [role]);
   const groups = useMemo(() => {
-    const allowed = GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => mayOpen(p, role)) })).filter((g) => g.pages.length);
-    if (!office) return allowed;
-    const last: Page = role === "admin" ? { to: settings[0].to, label: "Ayarlar", icon: Settings } : { to: "/cop", label: "Çöp Kutusu", icon: Trash2 };
-    return allowed.map((g, i) => (i === allowed.length - 1 ? { ...g, pages: [...g.pages, last] } : g));
+    const last: Page[] = !office ? [] : role === "admin" ? [{ to: settings[0].to, label: "Ayarlar", icon: Settings }] : [{ to: "/cop", label: "Çöp Kutusu", icon: Trash2 }];
+    return GROUPS.map((g, i) => ({ ...g, pages: [...g.pages.filter((p) => mayOpen(p, role)), ...(i === GROUPS.length - 1 ? last : [])] })).filter((g) => g.pages.length);
   }, [role, office, settings]);
   const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, role)), [role]);
   const inSettings = settings.some((p) => p.to === pathname);
   const badge: Record<string, number | null> = { "/yorumlar": waiting, "/mesajlar": messages, "/facebook-mesajlari": pageMessages };
   /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
-  const go = async (to: string) => { if (to.split("?")[0] === pathname || (await confirmLeave())) nav(to); };
+  const go = async (to: string) => { if (to.split("?")[0] === pathname || (await confirmLeave())) { if (small) setOpen(false); nav(to); } };
   const goRef = useRef(go); goRef.current = go;
 
   useEffect(() => {
-    const wide = matchMedia(WIDE);
-    const h = () => setOpen(wide.matches);
-    wide.addEventListener("change", h);
-    return () => wide.removeEventListener("change", h);
+    const wide = matchMedia(WIDE), phone = matchMedia(SMALL);
+    const h = () => { setOpen(wide.matches); setSmall(phone.matches); };
+    wide.addEventListener("change", h); phone.addEventListener("change", h);
+    return () => { wide.removeEventListener("change", h); phone.removeEventListener("change", h); };
   }, []);
-  useEffect(() => { main.current?.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+    main.current?.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" }); // telefonda yana kayan ayar sekmeleri
+  }, [pathname]);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
   useEffect(startDeviceReports, []);
   // Tepsi menüsü "Bakım modunu aç/kapat": Ayarlar ekranına götürür (yetki sunucuda kontrol edilir)
@@ -66,9 +68,16 @@ export function Layout() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", keys); };
   }, []);
 
+  const site = <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>;
+  const theme = <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>;
+  const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{role && ROLE_NAMES[role]}</div></div>;
+  const leave = <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>;
+  const waitingAll = allPages.reduce((n, p) => n + (badge[p.to] || 0), 0);
+
   return (
     <div className="flex h-full">
-      <aside className={`${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-3 text-cream transition-all dark:border-r dark:border-cream/10`}>
+      {small && open && <button className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} aria-label="Menüyü kapat" />}
+      <aside hidden={small && !open} className={`${small ? "fixed inset-y-0 left-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xl" : ""} ${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-3 text-cream transition-all dark:border-r dark:border-cream/10`}>
         <div className={`mb-4 flex items-center gap-3 ${open ? "pl-2" : "flex-col"}`}>
           <img src="./logo-mark.svg" alt="" className="h-11 w-11 shrink-0" />
           {open && <span className="flex-1 whitespace-nowrap font-serif text-xl">The Muse</span>}
@@ -91,30 +100,35 @@ export function Layout() {
             </div>
           ))}
         </nav>
+        {small && <div className="mt-4 space-y-3 border-t border-cream/15 pb-4 pt-4 [&_.btn-ghost]:border-cream/25">
+          <div className="flex items-center gap-2 px-1 [&>:first-child]:mr-auto [&>:first-child]:text-left">{me}{theme}{leave}</div>{office && <div className="grid">{site}</div>}
+        </div>}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         {!online && (
-          <div className="flex items-center gap-2 bg-amber-500 px-6 py-2 font-medium text-espresso">
+          <div className="flex items-center gap-2 bg-amber-500 px-4 py-2 md:px-6 font-medium text-espresso">
             <WifiOff size={18} /> Çevrimdışı – değişiklikler bağlantı gelince kaydedilecek{queueSize() ? ` (${queueSize()} bekliyor)` : ""}
           </div>
         )}
-        <header className="app-header shrink-0 border-b border-espresso/10 pl-6 py-3 dark:border-cream/15"><div className="page flex items-center gap-4">
-          {office ? <QuickFind pages={allPages} go={go} /> : <span className="mr-auto" />}
-          <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>
-          <NotificationBell />
-          <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>
-          <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{role && ROLE_NAMES[role]}</div></div>
-          <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>
+        <header className="app-header shrink-0 border-b border-espresso/10 py-2 pl-4 dark:border-cream/15 md:py-3 md:pl-6"><div className="page flex items-center gap-4">
+          {small ? <>
+            <button className="btn-ghost relative !px-3" onClick={() => setOpen(true)} aria-expanded={open} aria-label={`Menüyü aç${waitingAll ? `, ${waitingAll} bekliyor` : ""}`}><MenuIcon />{waitingAll > 0 && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-caramel" />}</button>
+            <span className="mr-auto font-serif text-xl">The Muse</span><NotificationBell />
+          </> : <>
+            {office ? <QuickFind pages={allPages} go={go} /> : <span className="mr-auto" />}
+            {site}<NotificationBell />{theme}{me}{leave}
+          </>}
         </div></header>
         <div className="relative min-h-0 flex-1">
-          <main ref={main} className="h-full overflow-auto px-6 pb-10"><div className="page">
-            {inSettings && settings.length > 1 && <nav aria-label="Ayarlar" className="flex flex-wrap gap-x-6 border-b border-espresso/15 pt-2 dark:border-cream/15">
-              {settings.map(({ to, label, icon: Icon }) => <button key={to} aria-current={to === pathname ? "page" : undefined} className={`tab !text-base ${to === pathname ? "tab-on" : ""}`} onClick={() => go(to)}><Icon size={18} /> {label}</button>)}
+          <main ref={main} className="h-full overflow-auto px-4 pb-10 md:px-6"><div className="page">
+            {inSettings && settings.length > 1 && <nav aria-label="Ayarlar" className="flex gap-x-6 border-b border-espresso/15 pt-2 dark:border-cream/15 max-md:overflow-x-auto max-md:overflow-y-hidden md:flex-wrap">
+              {settings.map(({ to, label, icon: Icon }) => <button key={to} aria-current={to === pathname ? "page" : undefined} className={`tab shrink-0 !text-base ${to === pathname ? "tab-on" : ""}`} onClick={() => go(to)}><Icon size={18} /> {label}</button>)}
             </nav>}
             <Outlet />
           </div></main>
           {youTubeOpen && <YouTube visible={onYouTube} />}
         </div>
+        <div id="bottom-bar" className="shrink-0" />
       </div>
     </div>
   );

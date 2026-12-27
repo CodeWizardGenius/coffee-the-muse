@@ -2,7 +2,7 @@
    load durumu baştan okur ve bağlantının 1 dakikalık biletini döndürür; bağlantı kurulamazsa en geç 10 saniyede bir yinelenir. */
 import { API_URL } from "../api/client";
 
-const BEAT_MS = 20000, RETRY_MAX_MS = 10000, KEEP_OPEN_MS = 5000;
+const BEAT_MS = 20000, PROBE_MS = 3000, RETRY_MAX_MS = 10000, KEEP_OPEN_MS = 5000;
 
 interface Options<M> {
   path: string; load: () => Promise<string>; message: (m: M) => void; live: (on: boolean) => void; error: (e: unknown) => void;
@@ -13,7 +13,7 @@ interface Options<M> {
 export function liveLine<M extends { t: string }>({ path, load, message, live, error, reset }: Options<M>) {
   let users = 0, tries = 0, retryTimer = 0, stopTimer = 0;
   let socket: WebSocket | null = null;
-  let stopBeat = () => {};
+  let stopBeat = () => {}, probe = () => {};
 
   async function connect() {
     clearTimeout(retryTimer);
@@ -34,6 +34,12 @@ export function liveLine<M extends { t: string }>({ path, load, message, live, e
       answered = false;
       if (ws.readyState === WebSocket.OPEN) ws.send("ping");
     }, BEAT_MS);
+    let probing = 0;
+    probe = () => { // telefon uykudayken bağlantı haber vermeden kopar: ekran açılınca bir sonraki yoklama beklenmez
+      if (ws.readyState !== WebSocket.OPEN || probing) return;
+      answered = false; ws.send("ping");
+      probing = window.setTimeout(() => { probing = 0; if (!answered) end(); }, PROBE_MS);
+    };
     ws.onclose = ws.onerror = end;
     ws.onmessage = ({ data }) => {
       answered = true;
@@ -43,7 +49,7 @@ export function liveLine<M extends { t: string }>({ path, load, message, live, e
       if (m.t === "hello") { tries = 0; live(true); }
       message(m);
     };
-    stopBeat = () => { clearInterval(beat); ws.onclose = ws.onerror = ws.onmessage = null; };
+    stopBeat = () => { clearInterval(beat); clearTimeout(probing); probe = () => {}; ws.onclose = ws.onerror = ws.onmessage = null; };
   }
   function close() {
     stopBeat(); clearTimeout(retryTimer);
@@ -52,7 +58,9 @@ export function liveLine<M extends { t: string }>({ path, load, message, live, e
     live(false);
   }
 
-  window.addEventListener("online", () => { if (users && !socket) { tries = 0; connect(); } });
+  const wake = () => { if (!users || document.hidden) return; if (socket) probe(); else { tries = 0; connect(); } };
+  window.addEventListener("online", wake);
+  document.addEventListener("visibilitychange", wake);
   window.addEventListener("muse-logout", () => { close(); reset(); });
 
   return () => {

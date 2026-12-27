@@ -36,7 +36,7 @@ export function ContentPage({ title, sub, c, onPublish = c.publish, children }: 
 
   return (
     <div>
-      <div className="sticky top-0 z-20 -mx-6 mb-5 border-b border-espresso/10 bg-cream/95 px-6 py-3 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
+      <div className="sticky top-0 z-20 -mx-4 mb-5 border-b border-espresso/10 bg-cream/95 px-4 py-3 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-3xl">{title}</h1>
           {ready && (dirty ? <Pill tone="wait"><Clock size={14} /> Kaydedilmedi</Pill>

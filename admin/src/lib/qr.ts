@@ -14,8 +14,8 @@ export const menuUrl = () => `${SITE_URL}menu.html`;
 export const tableUrl = (n: number) => `${SITE_URL}masa.html?masa=${n}`;
 
 /** Karekodun koyu kareleri: SVG yolu ve boşluk dahil kenar uzunluğu. */
-export function qrCode(text: string) {
-  const { _oQRCode: code } = new QRCode(document.createElement("div"), { text, width: 1, height: 1, correctLevel: QRCode.CorrectLevel.Q });
+export function qrCode(text: string, level: "L" | "Q" = "Q") {
+  const { _oQRCode: code } = new QRCode(document.createElement("div"), { text, width: 1, height: 1, correctLevel: QRCode.CorrectLevel[level] });
   const n = code.getModuleCount();
   let path = "";
   for (let y = 0; y < n; y++) {

@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, Delete, Lock, UserRound } from "lucide-react";
 import { api, ApiError, errorText } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { dismissDialog } from "../lib/dialog";
 import { pin, usePin } from "../lib/pin";
 import { Initial, Loading, Notice } from "./ui";
+
+const Locked = createContext(false);
+/** Kilitliyken içerideki ekran gizlidir ama çalışmayı sürdürür; dışarıya çizdiği düğmeleri kendisi gizlemelidir. */
+export const useLocked = () => useContext(Locked);
 
 type Person = { id: string; name: string };
 const IDLE_MS = 15_000, IDLE_BUSY_MS = 60_000;
@@ -41,7 +45,7 @@ export function PinGate({ children }: { children: ReactNode }) {
       <UserRound size={20} aria-hidden="true" /><span className="mr-auto text-lg">İşlemler <b>{who.name}</b> adına kaydediliyor</span>
       <button className="btn-ghost" onClick={() => pin.set(null)}><Lock size={18} /> Kilitle</button>
     </div>}
-    <div hidden={locked}>{children}</div>
+    <div hidden={locked}><Locked.Provider value={locked}>{children}</Locked.Provider></div>
     {locked && <div className="mx-auto max-w-2xl space-y-5 pt-10">
       {people ? <PinPad people={people} /> : !err && <Loading />}
       {err && !people && <><Notice error>{err}</Notice><button className="btn-primary" onClick={load}>Yeniden dene</button></>}

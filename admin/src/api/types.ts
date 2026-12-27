@@ -75,7 +75,7 @@ export interface TillEvent {
 }
 export interface TillEventFilter { from?: number; to?: number; userId?: string; tableId?: string; productId?: string; types?: string[]; before?: { ts: number; id: number } | null }
 export interface PosReport {
-  from: string; to: string; count: number; guests: number; subtotal: number; discount: number; reward: number; total: number;
+  from: string; to: string; /** kasa günü */ today: string; count: number; guests: number; subtotal: number; discount: number; reward: number; total: number;
   methods: { method: PayMethod; amount: number; n: number }[]; products: { name: string; category: string; qty: number; amount: number }[];
   hours: Record<string, number>; days: Record<string, number>; openCount: number; openDue: number;
   orders: { id: string; tableName: string; total: number; discount: number; closedAt: number; closedBy: string; methods: PayMethod[]; items: string }[];

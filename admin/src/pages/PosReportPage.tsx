@@ -1,24 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { api, errorText } from "../api/client";
-import { Field, fmtDate } from "../components/ui";
+import { Chip, Field, fmtDate } from "../components/ui";
 import { ask } from "../lib/dialog";
 import { METHODS, tl } from "../lib/pos";
+import { useTill } from "../lib/till";
 import type { PosReport } from "../api/types";
 
 export const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+
+const monthStart = (day: string, ago = 0) => { const d = new Date(`${day.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - ago); return d.toISOString().slice(0, 10); };
+const LIVE_MS = 2000, MANY_DAYS = 62;
+/** Uzun aralıkta çubuklar günlere değil aylara göredir. */
+const byMonth = (days: Record<string, number>) => {
+  const months: Record<string, number> = {};
+  for (const [d, v] of Object.entries(days)) months[d.slice(0, 7)] = (months[d.slice(0, 7)] || 0) + v;
+  return Object.entries(months).sort().map(([m, v]): [string, number] => [new Date(`${m}-01T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" }), v]);
+};
 
 export function PosReportPage() {
   const [today, setToday] = useState("");
   const [range, setRange] = useState({ from: "", to: "" }); // boş: sunucudaki bugün
   const [r, setR] = useState<PosReport | null>(null);
   const [err, setErr] = useState("");
+  const last = useRef(0); // geç gelen eski yanıt, yeni seçilen tarihlerin üzerine yazılmasın
   const load = useCallback(async () => {
-    try { const x = await api.pos<PosReport>("report", range); setR(x); setErr(""); if (!range.from) setToday(x.to); }
-    catch (e) { setErr(errorText(e)); }
+    const n = ++last.current;
+    try { const x = await api.pos<PosReport>("report", range); if (n === last.current) { setR(x); setErr(""); setToday(x.today); } }
+    catch (e) { if (n === last.current) setErr(errorText(e)); }
   }, [range]);
   useEffect(() => { load(); }, [load]);
+  // Bugünü içeren rapor kasayla birlikte ilerler
+  const { state } = useTill();
+  const live = !!r && r.to >= today, shown = useRef(state);
+  useEffect(() => {
+    if (!live) return;
+    const again = () => { if (!document.hidden) load(); };
+    const t = shown.current && shown.current !== state ? window.setTimeout(again, LIVE_MS) : 0;
+    shown.current = state;
+    document.addEventListener("visibilitychange", again);
+    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", again); };
+  }, [state, live, load]);
 
   const undo = async (o: PosReport["orders"][number]) => {
     const table = o.tableName !== "Hızlı satış";
@@ -26,26 +49,31 @@ export function PosReportPage() {
     try { await api.pos("undo", { id: o.id }); await load(); } catch (e) { setErr(errorText(e)); }
   };
 
-  const preset = (label: string, from: string, to: string) => <button className={r?.from === from && r?.to === to ? "btn-primary" : "btn-ghost"} disabled={!today} onClick={() => setRange({ from, to })}>{label}</button>;
+  const preset = (label: string, from: string, to: string) => <Chip on={r?.from === from && r?.to === to} onClick={() => setRange({ from, to })}>{label}</Chip>;
+  const months = !!r && shift(r.from, MANY_DAYS) < r.to;
   return (
     <div className="space-y-6 pt-6">
       <div><h1 className="text-3xl">Satış Raporu</h1><p className="mt-2 opacity-80">Gün 04.00'te değişir; gece yarısından sonraki satış önceki güne yazılır.</p></div>
       <div className="flex flex-wrap items-end gap-3">
-        {preset("Bugün", today, today)}{preset("Dün", today && shift(today, -1), today && shift(today, -1))}{preset("Son 7 gün", today && shift(today, -6), today)}{preset("Son 30 gün", today && shift(today, -29), today)}
+        {today && <>
+          {preset("Bugün", today, today)}{preset("Dün", shift(today, -1), shift(today, -1))}{preset("Son 7 gün", shift(today, -6), today)}{preset("Son 30 gün", shift(today, -29), today)}
+          {preset("Bu ay", monthStart(today), today)}{preset("Geçen ay", monthStart(today, 1), shift(monthStart(today), -1))}
+          {preset("Bu yıl", `${today.slice(0, 4)}-01-01`, today)}{preset("Geçen yıl", `${Number(today.slice(0, 4)) - 1}-01-01`, `${Number(today.slice(0, 4)) - 1}-12-31`)}
+        </>}
         <Field label="Başlangıç"><input type="date" className="field" value={r?.from ?? ""} max={r?.to} onChange={(e) => e.target.value && setRange({ from: e.target.value, to: r!.to })} /></Field>
         <Field label="Bitiş"><input type="date" className="field" value={r?.to ?? ""} min={r?.from} onChange={(e) => e.target.value && setRange({ from: r!.from, to: e.target.value })} /></Field>
       </div>
       {err && <p role="alert" className="font-semibold text-red-600">{err}</p>}
       {!r ? !err && <p>Yükleniyor…</p> : <>
-        <div className="grid gap-4 md:grid-cols-4">
-          <Stat value={tl(r.total)} label="Satış" /><Stat value={String(r.count)} label="Adisyon" />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 [&>:first-child]:max-md:col-span-2 [&>:last-child]:max-md:col-span-2">
+          <Stat value={tl(r.total)} label="Satış" /><Stat value={r.count.toLocaleString("tr-TR")} label="Adisyon" />
           <Stat value={tl(r.count ? Math.round(r.total / r.count) : 0)} label="Ortalama adisyon" /><Stat value={tl(r.discount + (r.reward ?? 0))} label="İndirim ve ikram" />
         </div>
         {r.openCount > 0 && <p className="card">Şu an <b>{r.openCount}</b> açık adisyon var, kalan <b>{tl(r.openDue)}</b>. Kapanınca rapora girer.</p>}
         <div className="grid gap-4 md:grid-cols-2">
           <div className="card"><h2 className="mb-3 text-xl">Ödeme türü</h2><Table rows={r.methods.map((m) => [`${METHODS[m.method]} (${m.n})`, tl(m.amount)])} /></div>
-          <div className="card"><h2 className="mb-3 text-xl">{r.from === r.to ? "Saatlere göre" : "Günlere göre"}</h2>
-            <Bars rows={r.from === r.to ? Array.from({ length: 24 }, (_, i) => (i + 4) % 24).filter((h) => r.hours[h]).map((h) => [`${String(h).padStart(2, "0")}.00`, r.hours[h]]) : Object.entries(r.days).sort().map(([d, v]) => [dayName(d), v])} /></div>
+          <div className="card"><h2 className="mb-3 text-xl">{r.from === r.to ? "Saatlere göre" : months ? "Aylara göre" : "Günlere göre"}</h2>
+            <Bars rows={r.from === r.to ? Array.from({ length: 24 }, (_, i) => (i + 4) % 24).filter((h) => r.hours[h]).map((h) => [`${String(h).padStart(2, "0")}.00`, r.hours[h]]) : months ? byMonth(r.days) : Object.entries(r.days).sort().map(([d, v]) => [dayName(d), v])} /></div>
         </div>
         <div className="card"><h2 className="mb-3 text-xl">Ürünler</h2><p className="mb-2 text-sm opacity-70">Tutarlar indirimden öncedir.</p>
           <div className="max-h-96 overflow-auto"><Table rows={r.products.map((p) => [`${p.qty}× ${p.name}`, tl(p.amount)])} /></div></div>

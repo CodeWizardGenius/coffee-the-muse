@@ -6,6 +6,7 @@ import { useAuth } from "./auth";
 import { toastText } from "./emoji";
 import { messageText, personName, pollChats, unreadChats, useFacebookChats } from "./facebookChats";
 import { chatName, onIncoming, unreadOf, useInbox, useInboxLine } from "./inbox";
+import { PHONE } from "./phone";
 import { messageLabel } from "./whatsapp";
 import type { GReview, TableCall } from "../api/types";
 
@@ -23,6 +24,8 @@ const readList = <T,>(key: string): T[] | null => {
 const save = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
 let audio: AudioContext | null = null;
+// Telefon, sayfaya bir kez dokunulmadan ses çalmaya izin vermez
+if (PHONE) window.addEventListener("pointerup", () => { audio ??= new AudioContext(); audio.resume().catch(() => {}); }, { once: true });
 type Kind = "call" | "review" | "message";
 const NOTES: Record<Kind, number[]> = { call: [784, 1046, 1318, 784, 1046, 1318], review: [659, 880], message: [988, 1319] };
 /** Çağrı: üç notalı, dikkat çeken zil. Yorum ve mesaj: iki notalı, yumuşak; mesajınki daha ince. */
@@ -70,6 +73,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const show = (kind: Kind, title: string, body: string, tag: string, to?: string) => {
     if (prefs.current.sound) ring(kind);
+    if (PHONE) { navigator.vibrate?.(kind === "call" ? [250, 120, 250] : 120); return; } // telefonda sistem bildirimi henüz yok
     if (!document.hasFocus()) bridge()?.attention?.();
     if (!prefs.current.desktop || !("Notification" in window) || Notification.permission !== "granted") return;
     const n = new Notification(toastText(title), { body: toastText(body), tag, silent: true, requireInteraction: kind === "call" });
@@ -99,10 +103,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let stop = false, callsBusy = false, reviewsBusy = false;
-    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    if (!PHONE && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
 
     const pollCalls = async () => {
-      if (callsBusy) return; callsBusy = true;
+      if (callsBusy || (PHONE && document.hidden)) return; callsBusy = true;
       try {
         const open = (await api.calls()).open.filter((c) => !closed.current.has(c.id));
         if (stop) return;
@@ -142,9 +146,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     // Garson yalnızca çağrıları alır, mutfak ikisini de almaz (sunucu da vermez)
     const timers: number[] = [];
-    if (role !== "kitchen") { pollCalls(); timers.push(window.setInterval(pollCalls, CALLS_EVERY)); }
+    if (role !== "kitchen") { pollCalls(); timers.push(window.setInterval(pollCalls, CALLS_EVERY)); if (PHONE) document.addEventListener("visibilitychange", pollCalls); }
     if (office) { pollReviews(); timers.push(window.setInterval(pollReviews, REVIEWS_EVERY)); pollChats(); timers.push(window.setInterval(pollChats, REVIEWS_EVERY)); }
-    return () => { stop = true; timers.forEach((t) => clearInterval(t)); };
+    return () => { stop = true; timers.forEach((t) => clearInterval(t)); document.removeEventListener("visibilitychange", pollCalls); };
   }, [role]);
 
   const value: Ctx = {

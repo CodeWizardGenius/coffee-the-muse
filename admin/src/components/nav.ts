@@ -1,4 +1,5 @@
 import type { Role } from "../api/types";
+import { PHONE } from "../lib/phone";
 import { Armchair, BarChart3, CheckCircle2, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
 export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
@@ -30,7 +31,7 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
     { to: "/galeri", label: "Galeri", icon: Image, words: "fotoğraf" },
     { to: "/duyurular", label: "Duyurular", icon: Megaphone, words: "kampanya şerit" }
   ] },
-  { title: "Diğer", pages: [{ to: "/youtube", label: "YouTube", icon: Youtube, words: "müzik video" }] }
+  { title: "Diğer", pages: PHONE ? [] : [{ to: "/youtube", label: "YouTube", icon: Youtube, words: "müzik video" }] }
 ];
 
 /** Yan menüde tek madde ("Ayarlar"); sayfalar arasında üstteki sekmelerle geçilir. */

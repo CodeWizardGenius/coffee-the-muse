@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRightLeft, Clock, Minus, Percent, Plus, Printer, Search, ShoppingBag, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Clock, Minus, Percent, Plus, Printer, ReceiptText, Search, ShoppingBag, Users, X } from "lucide-react";
 import { api, ApiError, errorText } from "../api/client";
 import { Field, Modal } from "../components/ui";
 import { CategoryIcon, ProductPhoto } from "../components/ProductPhoto";
 import { CardBox, type Coffee } from "../components/CardBox";
-import { PinGate } from "../components/PinGate";
+import { PinGate, useLocked } from "../components/PinGate";
 import { useAuth } from "../lib/auth";
 import { logCart, setCartAccount, type CartMove } from "../lib/cartLog";
+import { PHONE } from "../lib/phone";
 import { usePin } from "../lib/pin";
 import { useTill } from "../lib/till";
 import { ask, confirmLeave } from "../lib/dialog";
@@ -30,6 +31,17 @@ function Till() {
   useEffect(() => setCartAccount(user!.id), [user]);
   // Kilitlenince yarım sepet yoksa masalara dönülür; sıradaki kişi başkasının masasında başlamasın
   useEffect(() => { if (!who && !(window as any).__museDirty) setPlace(null); }, [who]);
+  const inside = !!place;
+  useEffect(() => { // telefonun geri tuşu açık masadan masalara döner, sayfadan çıkmaz
+    if (!PHONE || !inside) return;
+    let popped = false;
+    const mark = () => history.pushState(history.state, "");
+    const hash = location.hash;
+    const pop = async () => { if (await confirmLeave()) { popped = true; setPlace(null); } else mark(); };
+    mark();
+    window.addEventListener("popstate", pop);
+    return () => { window.removeEventListener("popstate", pop); if (!popped && location.hash === hash) history.back(); };
+  }, [inside]);
 
   if (!state) return <p className="pt-6 text-lg">{err || "Yükleniyor…"}</p>;
   if (place) {
@@ -53,7 +65,7 @@ function Till() {
         return tables.length > 0 && (
           <section key={area}>
             <h2 className="mb-3 text-2xl">{area}</h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 max-md:grid-cols-2">
               {tables.map((t) => {
                 const o = busy.find((x) => x.tableId === t.id);
                 return (
@@ -90,6 +102,9 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   const [modal, setModal] = useState<"pay" | "discount" | "move" | null>(null);
   const [quickCard, setQuickCard] = useState<PosCard | null>(null); // hızlı satışta adisyon henüz yok, kart burada durur
   const [quickReward, setQuickReward] = useState("");
+  const [side, setSide] = useState<"products" | "bill">(order ? "bill" : "products"); // dar ekranda ürünler ve adisyon sırayla görünür
+  const hidden = useLocked();
+  useEffect(() => { document.querySelector("main")?.scrollTo(0, 0); }, [side]);
   const quickId = useRef(crypto.randomUUID());
   const quickMethod = useRef<PayMethod | null>(null);
 
@@ -138,7 +153,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   };
   const patch = (id: string, p: Partial<CartLine>) => setCart(cartNow.current.map((l) => (l.id === id ? { ...l, ...p } : l)).filter((l) => l.qty > 0));
   const setQtyInCart = (line: CartLine, qty: number) => { patch(line.id, { qty }); log(qty ? "cart_qty" : "cart_remove", line.product, line.qty, qty, line.note); };
-  const save = async () => { const o = await send("add", { tableId: table!.id, lines: payload }); if (o) setMsg("Sipariş kaydedildi ✓"); return o; };
+  const save = async () => { const o = await send("add", { tableId: table!.id, lines: payload }); setSide("bill"); if (o) setMsg("Sipariş kaydedildi ✓"); return o; };
   const quick = async (method: PayMethod) => {
     quickMethod.current = method;
     const o = await send("quick", { id: quickId.current, lines: payload, method, expected: cartTotal, cardId: quickCard?.id, rewardLineId: freeLine?.id });
@@ -151,25 +166,27 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   };
   const back = async () => { if (await confirmLeave()) onBack(); };
 
+  const bar = document.getElementById("bottom-bar"); // Layout.tsx
   const products = state.products.filter((p) => (q.trim() ? has(p.name, q) : p.category === cat));
   const step = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
 
   return (
     <div className="grid gap-4 pt-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="space-y-4">
+      <div className={`space-y-4 ${side === "bill" ? "max-lg:hidden" : ""}`}>
+        {(err || offline) && <p role="alert" className="font-semibold text-red-600 lg:hidden">{err || offline}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn-ghost" onClick={back}><ArrowLeft size={20} /> Masalar</button>
           <div className="relative min-w-[12rem] flex-1"><Search className="absolute left-3 top-3.5 opacity-50" size={20} />
             <input className="field pl-10" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
-        {!q.trim() && <div className="flex flex-wrap gap-2">
-          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-[0.95rem] font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
+        {!q.trim() && <div className="flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 md:flex-wrap">
+          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-[0.95rem] font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
         </div>}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
           {products.map((p) => { const inCart = cart.reduce((n, l) => (l.product.id === p.id ? n + l.qty : n), 0); return (
             <button key={p.id} disabled={!p.available || locked || busy} onClick={() => add(p)}
               className={`relative flex items-center gap-3 rounded-2xl border p-2 text-left transition hover:bg-white disabled:opacity-45 dark:hover:bg-white/10 ${inCart ? "border-caramel bg-caramel/15" : "border-espresso/15 bg-white/60 dark:border-cream/15 dark:bg-white/5"}`}>
-              <ProductPhoto product={p} className="h-20 w-20 shrink-0 rounded-xl" />
+              <ProductPhoto product={p} className="h-16 w-16 shrink-0 rounded-xl md:h-20 md:w-20" />
               <span className="min-w-0 flex-1"><span className="line-clamp-2 font-semibold leading-snug">{p.name}</span>
                 <span className="mt-1 block">{p.available ? tl(p.price) : <b className="text-red-600 dark:text-red-400">Tükendi</b>}</span></span>
               {inCart > 0 && <span className="absolute -right-2 -top-2 flex h-8 min-w-[2rem] items-center justify-center rounded-full bg-caramel px-2 font-bold text-espresso">{inCart}</span>}
@@ -179,7 +196,8 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         </div>
       </div>
 
-      <aside className="card h-fit space-y-4 lg:sticky lg:top-4">
+      <aside className={`card h-fit space-y-4 max-md:p-4 lg:sticky lg:top-4 ${side === "products" ? "max-lg:hidden" : ""}`}>
+        <button className="btn-ghost w-full lg:hidden" onClick={back}><ArrowLeft size={20} /> Masalar</button>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-2xl">{table?.name ?? "Hızlı satış"}</h1>
           {order && <>
@@ -198,7 +216,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
             coffees={cart.filter((l) => l.product.stamp).map((l): Coffee => ({ id: l.id, name: l.product.name, price: l.product.price }))}
             onCard={(card) => { setQuickCard(card); setQuickReward(""); }} onReward={(lineId) => setQuickReward(lineId ?? "")} />}
 
-        <div className="max-h-[45vh] space-y-3 overflow-auto">
+        <div className="space-y-3 lg:max-h-[45vh] lg:overflow-auto">
           {order?.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-2">
               <button className={step} disabled={busy} onClick={() => setQty(l.id, l.name, l.qty, l.qty - 1)} aria-label={`${l.name} azalt`}>{l.qty > 1 ? <Minus size={18} /> : <X size={18} />}</button>
@@ -215,7 +233,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
                   <button className={step} disabled={locked || busy} onClick={() => setQtyInCart(l, l.qty + 1)} aria-label={`${l.product.name} artır`}><Plus size={18} /></button>
                   <span className="min-w-0 flex-1"><b>{l.qty}×</b> {l.product.name}</span><span>{tl(l.product.price * l.qty)}</span>
                 </div>
-                <input className="field !min-h-0 !py-2 text-sm" maxLength={120} disabled={locked || busy} placeholder="Not (şekersiz, az buzlu…)" value={l.note} onChange={(e) => patch(l.id, { note: e.target.value })} />
+                <input className="field !min-h-0 !py-2 lg:text-sm" maxLength={120} disabled={locked || busy} placeholder="Not (şekersiz, az buzlu…)" value={l.note} onChange={(e) => patch(l.id, { note: e.target.value })} />
               </div>
             ))}
           </div>}
@@ -240,14 +258,20 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         {order && !cart.length && <>
           {order.total > 0 ? <button className="btn-primary w-full text-lg" disabled={busy} onClick={() => setModal("pay")}>Ödeme al</button>
             : <button className="btn-primary w-full" disabled={busy} onClick={async () => { if (await run(() => api.pos("discount", { orderId: order.id, kind: "pct", value: 100 }))) onBack(); }}>Ücretsiz kapat</button>}
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid gap-2 ${PHONE ? "grid-cols-2" : "grid-cols-3"}`}>
             <button className="btn-ghost !px-2 text-sm" onClick={() => setModal("move")}><ArrowRightLeft size={18} /> Taşı</button>
             <button className="btn-ghost !px-2 text-sm" onClick={() => setModal("discount")}><Percent size={18} /> İndirim</button>
-            <button className="btn-ghost !px-2 text-sm" onClick={() => window.print()}><Printer size={18} /> Yazdır</button>
+            {!PHONE && <button className="btn-ghost !px-2 text-sm" onClick={() => window.print()}><Printer size={18} /> Yazdır</button>}
           </div>
         </>}
       </aside>
 
+      {!hidden && bar && createPortal(<div className="flex gap-2 border-t border-espresso/15 px-4 py-2 dark:border-cream/15 lg:hidden">
+        {side === "bill" ? <button className="btn-ghost flex-1" onClick={() => setSide("products")}><Plus size={20} /> Ürün ekle</button> : <>
+          <button className={`min-w-0 flex-1 !px-3 ${table && cart.length ? "btn-ghost" : "btn-primary"}`} onClick={() => setSide("bill")} aria-label={`Adisyonu aç: ${table?.name ?? "Hızlı satış"}`}><ReceiptText size={20} className="shrink-0" /> <span className="truncate">{table?.name ?? "Hızlı satış"}</span> {tl((order?.due ?? 0) + cartTotal)}</button>
+          {table && cart.length > 0 && !locked && <button className="btn-primary shrink-0 !px-4" disabled={busy} onClick={save}>Kaydet ({cart.reduce((n, l) => n + l.qty, 0)})</button>}
+        </>}
+      </div>, bar)}
       {order && createPortal(<Receipt order={order} />, document.body)}
       {order && modal === "pay" && <PayModal order={order} busy={busy} err={err} onClose={() => setModal(null)} onPay={async (id, method, amount) => {
         const o = await run(() => api.pos("pay", { orderId: order.id, id, method, amount }));
@@ -300,7 +324,7 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
     {valid && cash !== null && cash < value! && <p className="font-semibold text-red-600">Verilen nakit {tl(value! - cash)} eksik.</p>}
     {!valid && <p className="text-red-600">Tutar 0'dan büyük olmalı ve kalanı geçmemeli.</p>}
     {err && <p role="alert" className="text-red-600">{err}</p>}
-    <div className="grid grid-cols-3 gap-3">{(Object.keys(METHODS) as PayMethod[]).map((m) => <button key={m} className={m === "other" ? "btn-ghost" : "btn-primary"} disabled={busy || !valid} onClick={() => pay(m)}>{METHODS[m]}{valid && ` ${tl(value!)}`}</button>)}</div>
+    <div className="grid gap-3 md:grid-cols-3">{(Object.keys(METHODS) as PayMethod[]).map((m) => <button key={m} className={m === "other" ? "btn-ghost" : "btn-primary"} disabled={busy || !valid} onClick={() => pay(m)}>{METHODS[m]}{valid && ` ${tl(value!)}`}</button>)}</div>
     <p className="text-sm opacity-70">Kart çekimi POS cihazından yapılır; burada yalnızca kaydı tutulur.</p>
   </div></Modal>;
 }

@@ -72,6 +72,18 @@ Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garso
 - PIN yalnızca kasadaki kişiyi belirler, bilgisayarda açık olan hesabın yetkisini kısmaz. Bu yüzden ortak bilgisayarda yönetici değil, editör hesabı açık kalmalıdır.
 - PIN sunucuda özetlenmiş olarak saklanır; 5 yanlış denemede 5 dakika kilitlenir. E-postası olmayan garson yalnızca PIN ile çalışır.
 
+### Telefon sürümü
+Aynı uygulama telefon tarayıcısında `{WORKER}/yonetim/` adresinden açılır ve ana ekrana eklenebilir. `npm run phone` onu `worker/public/` içine derler (git'te yoktur); **Worker yayınlanmadan önce çalıştırılmalıdır**, yoksa telefonlarda eski sürüm kalır.
+- Karekodu ve adresi **Ayarlar > Kullanıcılar > Telefondan kullanım**'dadır. **Şifre kodu** penceresindeki karekod, kişinin telefonunda doğrudan şifre belirleme ekranını açar.
+- Telefonda PIN geçmez, herkes kendi hesabıyla girer. Yalnızca PIN'i olan garsona **E-posta ekle** ile hesap açılır.
+- Telefon kaybolursa **Oturumları kapat** kişinin bütün cihazlardaki oturumunu düşürür (`users.session_at`); ardından şifre kodu verilmelidir.
+- 768 pikselden dar ekranda menü düğmeyle açılır, 1024 pikselden darda ürünler ve adisyon sırayla görünür. Masaüstüne özgü bölümler (PIN sorma, adisyon yazdırma, YouTube, Windows bildirimi) telefonda yoktur (`src/lib/phone.ts` > `PHONE`).
+- Yok: telefon kilitliyken bildirim. iOS 15.4 ve üzeri gerekir. iPhone'da ana ekrana eklenen uygulama girişi bir kez daha ister.
+- Güvenlik başlıkları ve ana ekran bilgileri `phone/` klasöründedir; Worker'ın adresi değişirse `phone/_headers` içindeki `wss://` adresi de değişmelidir.
+
+### Satış Raporu
+Biten her günün toplamı `day_sums` tablosunda saklanır, uzun aralıklar bu yüzden hızlı açılır (`worker/src/pos.js` > `daySums`). Geçmiş bir satış geri alınınca o günün toplamı silinir ve yeniden hesaplanır. Bugünü içeren rapor, kasa değiştikçe kendiliğinden yenilenir.
+
 ### Canlı bağlantı
 Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/live.ts`, `src/lib/till.ts`, `worker/src/pos-live.js`): başka ekranda yapılan değişiklik beklemeden görünür. Bağlantı kurulamazsa durum en geç 10 saniyede bir yeniden okunur.
 
@@ -96,7 +108,7 @@ Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka 
 1. `cd worker`; `wrangler secret put ADMIN_BOOTSTRAP_TOKEN` (uzun rastgele değer).
 2. `wrangler r2 bucket create muse-media`, sonra `wrangler.toml`'daki `[[r2_buckets]]` satırlarının `#` işaretini kaldırın.
 3. `ALLOWED_ORIGINS` içinde `app://muse` (masaüstü uygulaması) bulunur; geliştirme için `http://localhost:1420` ekleyin.
-4. `wrangler deploy`.
+4. `npm --prefix ../admin run phone`, sonra `wrangler deploy`.
 5. İlk yönetici: `POST {WORKER}/admin/bootstrap` gövde `{ "token": "...", "email": "...", "password": "en az 10 karakter", "name": "..." }`.
 
 ## Otomatik güncelleme
@@ -113,6 +125,7 @@ Elle bakmak için: tepsi > Güncellemeleri denetle.
 ```powershell
 npm version patch --no-git-tag-version   # 0.1.9 -> 0.1.10
 # değişiklikleri commit edip push'layın
+# sunucu ya da telefon sürümü de değiştiyse önce: npm run phone, sonra worker klasöründe wrangler deploy
 npm run release                          # derler ve GitHub Releases'e yükler (gh ile giriş yapılmış olmalı)
 ```
 Sürüm numarası artmadan yayınlanan değişiklik bilgisayarlara ulaşmaz. Depo herkese açık olduğundan kurulum dosyası da herkese açıktır. Uygulama imzasızdır: ilk elle kurulumda SmartScreen uyarabilir. Güncellemede yalnızca dosyanın `latest.yml`'deki özeti (sha512) doğrulanır, yani güvenlik GitHub hesabının güvenliğine bağlıdır.

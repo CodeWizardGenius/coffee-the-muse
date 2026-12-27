@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ChefHat, Loader2 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { TitleBar } from "./components/TitleBar";
@@ -33,7 +33,7 @@ import { PosCustomersPage } from "./pages/PosCustomersPage";
 
 export function App() {
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="app flex flex-col overflow-hidden">
       <TitleBar />
       <UpdateBar />
       <div className="min-h-0 flex-1"><Screens /></div>
@@ -44,6 +44,8 @@ export function App() {
 
 function Screens() {
   const { user, loading, waiting } = useAuth();
+  const code = useLocation().pathname.match(/^\/kod\/(.+)$/)?.[1]; // karekodla ya da bağlantıyla gelen şifre kodu
+  if (code) return <Login key={code} given={code} />;
   if (waiting) return <div role="status" className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center"><Loader2 size={36} className="animate-spin text-caramel" aria-hidden="true" /><p className="text-2xl font-semibold">Sunucuya bağlanılıyor…</p><p className="opacity-80">İnternet gelince uygulama kendiliğinden açılır, yeniden giriş gerekmez.</p></div>;
   if (loading) return <div className="p-10">Yükleniyor…</div>;
   if (!user) return <Login />;

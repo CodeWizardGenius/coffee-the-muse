@@ -2,11 +2,14 @@
 import { pin } from "../lib/pin";
 import type { Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
-export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
+/** Telefon sürümünde boştur: sunucu, sayfanın açıldığı adrestir. */
+export const API_URL = (import.meta.env.VITE_API_URL as string || location.origin).replace(/\/$/, "");
+/** Aynı uygulamanın telefon tarayıcısında açılan adresi */
+export const PHONE_URL = `${API_URL}/yonetim/`;
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
 
 /** İşlem Geçmişi'nde görünen bilgisayar adı */
-const DEVICE: string = (window as any).muse?.device || "Tarayıcı";
+const DEVICE: string = (window as any).muse?.device || (navigator.userAgent.match(/iPhone|iPad|Android/)?.[0].replace("Android", "Android telefon") ?? "Tarayıcı");
 
 const TOKEN_KEY = "muse-admin-token";
 const CACHE_KEY = "muse-admin-cache:";
@@ -31,6 +34,7 @@ export const ERRORS: Record<string, string> = {
   unauthorized: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
   forbidden: "Bu işlem için yetkiniz yok.",
   weak_password: "Şifre en az 10 karakter olmalı.",
+  invalid_token: "Bu kod geçersiz ya da kullanılmış. Yöneticiden yeni kod isteyin.",
   invalid_user: "Geçerli bir e-posta yazın. E-postası olmayan garson için ad ve PIN gerekir.",
   email_required: "Bu kişinin e-postası yok, yalnızca PIN ile çalışabilir.",
   invalid_pin: "PIN 4 rakam olmalı.",
@@ -155,7 +159,7 @@ export const api = {
   login: (email: string, password: string, remember: boolean) =>
     raw("POST", "/admin/login", { email, password, remember }) as Promise<{ token: string; user: User }>,
   me: () => raw("GET", "/admin/me") as Promise<{ user: User }>,
-  setPassword: (token: string, password: string) => raw("POST", "/admin/set-password", { token, password }),
+  setPassword: (token: string, password: string) => raw("POST", "/admin/set-password", { token, password }) as Promise<{ email?: string }>,
 
   getContent: async <T,>(key: string) =>
     (await cachedGet<{ content: ContentRecord<T> | null }>(`/admin/content/${key}`)),
@@ -171,7 +175,9 @@ export const api = {
   /** setupToken yalnızca e-postası olana verilir */
   invite: (person: { email: string; name: string; role: string; pin?: string }) => raw("POST", "/admin/users", person) as Promise<{ setupToken?: string }>,
   /** pin boş yazıysa PIN kaldırılır */
-  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name">> & { pin?: string }) => raw("PATCH", `/admin/users/${id}`, patch),
+  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name" | "email">> & { pin?: string }) => raw("PATCH", `/admin/users/${id}`, patch),
+  /** Bütün cihazlardaki oturumunu kapatır */
+  logoutUser: (id: string) => raw("POST", `/admin/users/${id}/logout`, {}),
   resetUser: (id: string) => raw("POST", `/admin/users/${id}/reset`, {}) as Promise<{ setupToken: string }>,
   audit: (q: { from?: string; to?: string; user?: string; limit?: string }) => {
     const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);

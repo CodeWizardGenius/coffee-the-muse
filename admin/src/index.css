@@ -4,6 +4,9 @@
 
 /* Yazı, boşluk ve kartlar pencereyle birlikte büyür/küçülür: 900 px → 14 px, 1280 px → 15,4 px, 1920 px → 18,6 px */
 html { font-size: clamp(14px, calc(9px + 0.5vw), 19px); }
+@media (max-width: 767px) { html { font-size: 16px; } }
+/* iPhone ve iPad, yazısı 16 pikselden küçük alana dokununca sayfayı büyütür */
+@supports (-webkit-touch-callout: none) { html { font-size: max(16px, calc(9px + 0.5vw)); } .field { font-size: max(16px, 1rem) !important; } }
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
 body { @apply bg-cream text-espresso font-sans text-base antialiased; }
@@ -19,6 +22,13 @@ h1, h2, h3 { @apply font-serif; }
 /* Çubuk için yer hep ayrılır; üst sıra ile içerik aynı hizada kalır */
 main { scrollbar-gutter: stable; }
 .app-header { padding-right: calc(1.5rem + 10px); }
+@media (max-width: 767px) {
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  main { scrollbar-gutter: auto; }
+  .app-header { padding-right: 1rem; }
+}
+/* 100dvh: telefon tarayıcısının adres çubuğu altta kalan düğmeleri örtmesin; env(): çentik ve ana ekran çizgisi */
+.app { height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
 /* Yükseklik electron/main.cjs > BAR_HEIGHT ile aynı */
 .title-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: center; gap: 8px; background: #1E1410; color: #F3EBDD; border-bottom: 1px solid rgb(243 235 221 / 0.1); font-size: 13px; font-weight: 500; user-select: none; -webkit-app-region: drag; }
@@ -53,6 +63,7 @@ aside :focus-visible { outline-color: #F3EBDD; outline-offset: -3px; }
 @media (max-height: 930px) { .nav-item { min-height: 38px; } .nav-title { padding-top: 8px; padding-bottom: 0; } }
 @media (max-height: 830px) { .nav-item { min-height: 34px; } }
 @media (max-height: 740px) { .nav-item { min-height: 32px; } .nav-title { padding-top: 6px; } }
+@media (max-width: 767px) { .nav-item { min-height: 44px; } }
 
 /* "Menüyü yazdır": kâğıda yalnızca menü listesi çıkar */
 .print-menu { display: none; }
