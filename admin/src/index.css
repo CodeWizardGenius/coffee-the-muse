@@ -32,7 +32,7 @@ main { scrollbar-gutter: stable; }
 
 /* Yükseklik electron/main.cjs > BAR_HEIGHT ile aynı */
 .title-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: center; gap: 8px; background: #1E1410; color: #F3EBDD; border-bottom: 1px solid rgb(243 235 221 / 0.1); font-size: 13px; font-weight: 500; user-select: none; -webkit-app-region: drag; }
-.title-bar img { height: 26px; }
+.title-bar img { height: 26px; margin-top: -2px; } /* fincan simgenin altında: yazıyla aynı hizaya gelsin */
 
 @layer components {
   .page { @apply mx-auto w-full max-w-[88rem]; overflow-wrap: break-word; }

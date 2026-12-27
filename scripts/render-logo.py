@@ -244,7 +244,7 @@ def app(n):
 
 square = png(icon(mark, 180, fill=0.74, rounded=False))
 maskable = png(icon(mark, 512, fill=0.6, rounded=False))  # Android kenarları kırpar
-picture = base64.b64encode(png(icon(small, 192, fill=0.84, rounded=True))).decode()
+picture = base64.b64encode(png(icon(tiny, 192, fill=0.9, rounded=True))).decode()  # tarayıcı sekmesinde 16 piksel görünür
 favicon = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><title>Coffee The Muse</title><image width="192" height="192" href="data:image/png;base64,{picture}"/></svg>\n'.encode()
 badge = webp(scaled(mark, height=320), quality=90)
 
@@ -270,7 +270,7 @@ put("assets/img/og-image.jpg", packed(og.convert("RGB"), "JPEG", quality=88, opt
 
 # Yönetim uygulaması
 put("admin/public/logo.webp", webp(scaled(logo, width=1000), quality=88))  # A4 karekod kartına da basılır
-put("admin/public/logo-mark.webp", badge)
+put("admin/public/logo-mark.webp", webp(scaled(small, height=192), quality=92))  # başlık çubuğunda 26, yan menüde 48 piksel: ince çizgi orada kopar
 put("admin/public/favicon.svg", favicon)
 black = Image.new("RGBA", logo.size, (0, 0, 0, 255))
 black.putalpha(logo.getchannel("A"))
