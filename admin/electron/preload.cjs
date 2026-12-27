@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld("muse", {
   /** Bilgisayarın adı; kasa kayıtlarında hangi bilgisayardan yapıldığı görünsün */
   device: decodeURIComponent((process.argv.find((a) => a.startsWith("--muse-device=")) || "").slice(14)),
   /** Cihaz raporu (device.cjs): durumu verir; sunucu alınca deviceSent ile gönderilen hatalar silinir. */
-  deviceReport: () => ipcRenderer.invoke("device-report"),
+  deviceReport: (fresh) => ipcRenderer.invoke("device-report", fresh),
   deviceSent: (errors) => ipcRenderer.send("device-sent", errors),
   deviceError: (message) => ipcRenderer.send("device-error", String(message)),
   flushStorage: () => ipcRenderer.send("flush-storage"),

@@ -9,6 +9,8 @@ HTML + CSS + vanilla JS. Site tarafında build adımı yok; GitHub Pages'te doğ
 
 GitHub Pages, `main` dalına yapılan her push'ta otomatik olarak yeniden yayınlanır.
 
+**Menü, logo ve süper yönetici için kısa kullanım notu: [KULLANIM.md](KULLANIM.md)**
+
 ## Çalıştırma
 
 Klasörde basit bir yerel sunucu başlatın:
@@ -34,7 +36,7 @@ Ardından `http://localhost:4173` adresini açın.
 
 ## Veri
 
-Tek menü kaynağı `data/menu.json`:
+Menü yönetim uygulamasından düzenlenir (**Site Menüsü**) ve sunucudan okunur. `data/menu.json`, sunucuya ulaşılamadığında kullanılan yedektir:
 
 - `categories`: kategori kimliği, adı, başlık/vurgu, açıklama
 - `items`: ad, hacim/porsiyon, açıklama, `price`, `temperature` (`sicak` / `soguk` / `tatli`), `signature`, `allergens` (`sut`, `gluten`, `yumurta`, `kuruyemis`), `available`, `featured`, görsel yolları
@@ -50,7 +52,7 @@ Tek menü kaynağı `data/menu.json`:
 ## PWA
 
 - `manifest.webmanifest`: ad “The Muse”, `start_url` ve `scope` → `./` (GitHub Pages alt yolu için mutlak `/` yok)
-- Logo: kaynak `docs/logo/kaynak.jpg`. Değişirse `python scripts/render-logo.py` (Pillow gerekir) sitenin, telefon sürümünün ve masaüstü uygulamasının bütün logo ve ikonlarını yeniden üretir; elle çizilen tek dosya `assets/favicon.svg`. Paylaşım görseli (`assets/img/og-image.jpg`) ve kök sayfa deposu (`CodeWizardGenius.github.io`) ayrıca güncellenir
+- Logo: tek kaynak `assets/brand/logo.*`. Değişince `npm run update-logo` sitenin, telefon sürümünün ve masaüstü uygulamasının bütün logo ve ikonlarını, paylaşım görselini (`assets/img/og-image.jpg`) ve `sw.js` sürümünü yeniler (`scripts/render-logo.py`). Üretilen dosyalar elle değiştirilmez. Kök sayfa deposu (`CodeWizardGenius.github.io`) ayrıca güncellenir
 - İkonlar: `assets/icons/icon-192.png`, `icon-512.png` (any), `maskable-512.png` (maskable), `apple-touch-icon.png` (180), `favicon-32/48/96.png`, `favicon.svg`, kökte `favicon.ico`
 - `sw.js` kökte: HTML sayfaları ve `data/*.json` network-first (3,5 sn içinde yanıt yoksa veya çevrimdışıysa önbellek), CSS/JS/görseller cache-first; yollar göreli olduğu için `/coffee-the-muse/` alt dizininde çalışır
 - `menu.html?masa=N` hero'da masa rozeti gösterir; WhatsApp mesajlarına "(Masa N)" eklenir

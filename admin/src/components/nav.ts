@@ -1,12 +1,14 @@
-import type { Role } from "../api/types";
+import type { Role, User } from "../api/types";
 import { PHONE } from "../lib/phone";
 import { Armchair, BarChart3, CheckCircle2, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
-export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
+export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Yalnızca süper yönetici */ super?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
 export const ROLE_NAMES: Record<Role, string> = { admin: "Yönetici", editor: "Editör", waiter: "Garson", kitchen: "Mutfak" };
+export const roleName = (u: User) => (u.super ? "Süper Yönetici" : ROLE_NAMES[u.role]);
 /** Yalnızca menüyü düzenler; asıl yetki sunucudadır (worker/src/admin.js > mayUse). */
-export const mayOpen = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter);
+export const mayOpen = (p: Page, u?: User | null) => p.super ? !!u?.devices : mayOpenAs(p, u?.role);
+const mayOpenAs = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter);
 
 export const GROUPS: { title: string; pages: Page[] }[] = [
   { title: "", pages: [{ to: "/", label: "Panel", icon: BarChart3, words: "gösterge özet bugün" }] },
@@ -38,7 +40,7 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
 export const SETTINGS: Page[] = [
   { to: "/isletme", label: "İşletme", icon: Store, admin: true, words: "adres telefon çalışma saatleri tatil özel gün" },
   { to: "/ayarlar", label: "Site ve Bildirimler", icon: Settings, admin: true, words: "bakım modu seo whatsapp numara gönderim geçmişi otomatik başlat açılış" },
-  { to: "/cihazlar", label: "Cihazlar", icon: Monitor, admin: true, words: "bilgisayar disk bellek ram işlemci hata çökme sürüm rapor" },
+  { to: "/cihazlar", label: "Cihazlar ve Sistem", icon: Monitor, super: true, words: "bilgisayar telefon tablet donanım ağ ip mac pil batarya bilgileri disk bellek ram işlemci hata çökme sürüm rapor" },
   { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel garson pin şifre davet" },
   { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt garson sepet silinen iptal" },
   { to: "/cop", label: "Çöp Kutusu", icon: Trash2, words: "silinen geri al" }

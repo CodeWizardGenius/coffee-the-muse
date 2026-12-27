@@ -5,6 +5,7 @@ import { api, errorText, fetchSiteJson } from "../api/client";
 import { Chip, Empty, Loading, Notice, PageHead, SearchBox } from "../components/ui";
 import { Thumb } from "../components/Thumb";
 import { has } from "../lib/pos";
+import { onSite } from "../lib/menu";
 import type { MenuDoc } from "../api/types";
 
 const isOut = (i: { available?: boolean }) => i.available === false;
@@ -64,8 +65,9 @@ export function StockPage() {
   };
 
   const cats = [...(menu?.categories ?? [])].sort((a, b) => a.order - b.order);
-  const out = menu?.items.filter(isOut).length ?? 0;
-  const shown = cats.filter((c) => !cat || q.trim() || c.id === cat).map((c) => ({ c, items: menu!.items.filter((i) => i.category === c.id && (!onlyOut || isOut(i)) && has(i.name, q)) })).filter((x) => x.items.length);
+  const listed = menu ? onSite(menu) : [];
+  const out = listed.filter(isOut).length;
+  const shown = cats.filter((c) => !cat || q.trim() || c.id === cat).map((c) => ({ c, items: listed.filter((i) => i.category === c.id && (!onlyOut || isOut(i)) && has(i.name, q)) })).filter((x) => x.items.length);
   return (
     <div className="space-y-5 pt-6">
       <PageHead title="Var / Tükendi" sub={<>Biten ürüne dokunun, internet sitesinde anında <b>Tükendi</b> olur. Kasadaki ürünler <Link className="underline underline-offset-4" to="/kasa-urunleri">Kasa Ürünleri</Link>'nde ayrıdır.</>} />
@@ -75,7 +77,7 @@ export function StockPage() {
         <div className="sticky top-0 z-10 -mx-2 space-y-3 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
           <div className="flex flex-wrap items-center gap-3">
             <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
-            <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={menu.items.length}>Tümü</Chip>
+            <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={listed.length}>Tümü</Chip>
             <Chip on={onlyOut} onClick={() => setOnlyOut(true)} count={out}>Tükenenler</Chip>
           </div>
           <div className="flex flex-wrap gap-2"><Chip on={!cat} onClick={() => setCat("")}>Bütün kategoriler</Chip>{cats.map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}</div>
@@ -96,7 +98,7 @@ export function StockPage() {
             </div>
           </section>
         ))}
-        {!shown.length && (!menu.items.length ? <Empty icon={Coffee} title="Henüz ürün yok" text={<>Ürünleri <Link className="underline" to="/menu">Site Menüsü</Link> sayfasından ekleyin.</>} />
+        {!shown.length && (!listed.length ? <Empty icon={Coffee} title="Henüz ürün yok" text={<>Ürünleri <Link className="underline" to="/menu">Site Menüsü</Link> sayfasından ekleyin.</>} />
           : onlyOut && !out ? <Empty icon={CheckCircle2} title="Tükenen ürün yok" text="Bütün ürünler sitede VAR görünüyor." />
           : <Empty icon={SearchX} title="Ürün bulunamadı"><button className="btn-ghost" onClick={() => { setQ(""); setCat(""); setOnlyOut(false); }}>Bütün ürünleri göster</button></Empty>)}
       </>}

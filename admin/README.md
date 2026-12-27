@@ -16,7 +16,7 @@ npm run electron:start     # derleyip masaüstü penceresinde açar
 ```powershell
 npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 bit)
 ```
-İkonlar ve logolar `python scripts/render-logo.py` ile üretilir (kök klasörde; kaynak `docs/logo/kaynak.jpg`): `electron/icon.ico` (pencere, görev çubuğu, tepsi, exe, kısayol, installer), `electron/tray.png` ve `build/icon.icns` (macOS), `public/logo-print.webp` (adisyon çıktısı). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
+İkonlar ve logolar tek dosyadan, `assets/brand/logo.*`, üretilir (kök klasörde `npm run update-logo`; `npm run build` ve `npm run phone` da logo değiştiyse çalıştırır): `electron/icon.ico` (pencere, görev çubuğu, tepsi, exe, kısayol, installer), `electron/tray.png` ve `build/icon.icns` (macOS), `public/logo-print.webp` (adisyon çıktısı). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir, WhatsApp mesajları anında gelir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
@@ -45,12 +45,15 @@ Sayfaya yazılanlar burada okunur ve yanıtlanır (yönetici ve editör). Açık
 - Yazışmayı yalnızca yönetici siler; uygulamadan kalkar, Facebook'ta kalır. Tek mesaj silinemez (Meta izin vermiyor).
 - Son mesajın üzerinden 24 saat geçince yanıt kutusu kapanır. Sohbet başına son 20 mesaj görünür.
 
-## Cihazlar
-Uygulama girişten 30 saniye sonra ve 15 dakikada bir bilgisayarın durumunu sunucuya yollar (`electron/device.cjs` toplar, `src/lib/deviceReport.ts` açık oturumla gönderir). **Ayarlar > Cihazlar** sayfasını yalnızca yönetici görür.
-- Toplanan: bilgisayar adı, Windows sürümü, işlemci, bellek, boş disk, uygulama sürümü, açılış süresi, uygulamanın bellek kullanımı ve hatalar (çökme, donma, ekrandaki kod hatası). Hata metninden kullanıcı klasörü, e-posta ve uzun sayılar çıkarılır.
-- Boş disk 6 saatte bir PowerShell'e sorulur: Electron 22'nin Node'unda bunun işlevi yok.
-- Hatalar sunucu alana dek `device.json` içinde bekler; çöken uygulamanın hatası sonraki açılışta gider.
-- Ölçümler ve hatalar 30 gün saklanır. Eşikler ve WhatsApp özeti: `worker/src/devices.js`.
+## Cihazlar ve Sistem Bilgileri
+Bilgisayarlar (`electron/device.cjs`) ve telefon sürümü (`src/lib/deviceInfo.ts`) girişten 15 saniye sonra ve 5 dakikada bir durumunu sunucuya yollar (`src/lib/deviceReport.ts`). **Ayarlar > Cihazlar ve Sistem** sayfasını yalnızca süper yönetici görür; henüz atanmadıysa yöneticiler görür.
+- Sayfa açıkken açık cihazlardan yarım dakikada bir taze bilgi istenir: istek, ekranların 10 saniyede bir sorduğu masa çağrılarının yanıtıyla gider. Mutfak hesabı çağrı sormadığı için 5 dakikada bir bildirir.
+- Bilgisayar: model, bellek (toplam, kullanılan, boş), işlemci, çekirdek, anlık kullanım, disk, pil, yerel ve genel IP, bağlantı türü, gecikme, MAC, ekran, sürüm, açık kalma süresi, hatalar. Hata metninden kullanıcı klasörü, e-posta ve uzun sayılar çıkarılır.
+- Telefon ve tablet: tarayıcı işlemci modelini ve kullanımını, diski, yerel IP'yi, MAC adresini vermez; iPhone ayrıca pili, belleği ve bağlantı türünü vermez. Bunlar "Desteklenmiyor" yazar. Android'de model ve gerçek sürüm yalnızca Chrome tabanlı tarayıcılarda okunur.
+- Disk, ağ kartı, pil ve model PowerShell'e sorulur (saatte bir, ağ değişince ya da sayfa açıkken en çok 5 dakikada bir): Electron 22'nin Node'unda bunların işlevi yok. Komut Windows 7'deki PowerShell 2'de de çalışır.
+- Genel IP'yi cihaz değil sunucu yazar. Hatalar sunucu alana dek `device.json` içinde bekler; çöken uygulamanın hatası sonraki açılışta gider.
+- Ölçümler ve hatalar 30 gün, 90 gündür açılmayan telefonlar silinir. Eşikler ve WhatsApp özeti (yalnızca bilgisayarlar): `worker/src/devices.js`.
+- **Rapor indir**, ekrandaki cihazları Excel'de açılan CSV olarak kaydeder. Giriş ekranında çalışanlara bu bilgilerin toplandığı yazar.
 
 ## Bilgisayar açılınca başlatma
 Uygulama Windows oturumu açılınca kendiliğinden başlar; Windows parola soruyorsa önce parola girilmelidir. İlk çalışmada açık gelir, **Ayarlar > Site ve Bildirimler > Otomatik başlatma**'dan o bilgisayar için kapatılır (`electron/autostart.cjs`). Görev Yöneticisi'nden kapatılırsa uygulama yeniden açmaz. Uygulama kaldırılınca kayıt da silinir.
@@ -65,6 +68,9 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 - **Muse Kart**: adisyona müşterinin sitedeki sadakat kartı bağlanır (QR okuyucu, 8 haneli kart numarası ya da yedek kod). Adisyon kapanınca damga kazandıran her ürün 1 damga olur, 9 damgada bir kahve ikram edilir, artan damga kartta kalır. Damga ve ikramın doğrusu adisyondur: geri alınan satışın damgası da geri alınır. Karta ulaşılamazsa sunucu 5 dakikada bir yeniden dener. **Müşteri Devamlılığı** sayfası geliş sıklığını gösterir; ad ve telefon tutulmaz.
 - Ürün fotoğrafları kasanın kendi deposundadır (400 piksellik kare WebP), siteye çıkmaz. **Toplu fotoğraf** dosyaları adına göre eşleştirir: "Latte.jpg" → Latte. Fotoğrafı olmayan üründe kategori simgesi görünür.
 - Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
+
+### Süper yönetici
+`SUPER_ADMIN_EMAIL` gizli değişkenindeki hesaptır. Rolü `admin`'dir, ayrıca `users.super = 1` olur (`worker/src/admin.js` > `seedSuper`, `guard`): eski uygulama sürümleri de çalışmaya devam eder. Sunucu her başladığında eşleşme yeniden kurulur. Başka yöneticilerin bu hesaba ad, rol, PIN, şifre kodu ve oturum kapatma istekleri 403 `super_protected` ile reddedilir; bu e-postayla yeni hesap da açamazlar. Kendi rolünü o da düşüremez (`super_fixed`). Kurulum ve şifre unutma: kökteki `KULLANIM.md`.
 
 ### Garsonlar ve PIN
 Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garson** (yalnızca Masalar ve Kasa), **Mutfak** (ekranı henüz yok). Asıl denetim sunucudadır (`worker/src/admin.js` > `mayUse`); menüde gizlemek yalnızca görünüştür.
@@ -109,7 +115,7 @@ Yan menüdeki **YouTube** sayfası YouTube'u uygulamanın içinde açar. Başka 
 2. `wrangler r2 bucket create muse-media`, sonra `wrangler.toml`'daki `[[r2_buckets]]` satırlarının `#` işaretini kaldırın.
 3. `ALLOWED_ORIGINS` içinde `app://muse` (masaüstü uygulaması) bulunur; geliştirme için `http://localhost:1420` ekleyin.
 4. `npm --prefix ../admin run phone`, sonra `wrangler deploy`.
-5. İlk yönetici: `POST {WORKER}/admin/bootstrap` gövde `{ "token": "...", "email": "...", "password": "en az 10 karakter", "name": "..." }`.
+5. İlk yönetici: `POST {WORKER}/admin/bootstrap` gövde `{ "token": "...", "email": "...", "password": "en az 10 karakter", "name": "..." }`. `SUPER_ADMIN_EMAIL` girildiyse e-posta onunla aynı olmalıdır.
 
 ## Otomatik güncelleme
 Kurulu uygulama açılışta, uykudan uyanınca ve 30 dakikada bir GitHub Releases'e bakar; oradaki sürüm numarası daha büyükse arka planda indirir, kurulum ekranı göstermeden kurar ve yeniden açılır (`electron/updater.cjs`). Hiçbir düğmeye basmak gerekmez: bilgisayar 1 dakika kullanılmayınca ya da pencere 1 dakikadır tepsideyken/küçültülmüşken kurulur.

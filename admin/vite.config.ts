@@ -1,4 +1,4 @@
-import { cpSync } from "node:fs";
+import { cpSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
   if (phone) process.env.VITE_API_URL = ""; // API, sayfanın açıldığı sunucudadır (src/api/client.ts)
   return {
     plugins: [react(), phone && phoneFiles()],
+    define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync("package.json", "utf8")).version) }, // cihaz raporunda (src/lib/deviceInfo.ts)
     clearScreen: false,
     server: { port: 1420, strictPort: true },
     base: "./",

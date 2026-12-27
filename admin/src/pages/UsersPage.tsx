@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Grid3x3, KeyRound, LogOut, Mail, Smartphone, UserPlus } from "lucide-react";
+import { Copy, Grid3x3, KeyRound, LogOut, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import { api, errorText, PHONE_URL } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { ask } from "../lib/dialog";
@@ -51,21 +51,21 @@ export function UsersPage() {
 
   return (
     <div className="space-y-5 pt-6">
-      <PageHead title="Kullanıcılar" sub="Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
+      <PageHead title="Kullanıcılar" sub="Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür. Süper yöneticinin hesabını yalnızca kendisi değiştirebilir."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
       {err && !invite && !pinFor && !mailFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
       {users && <div className="card !py-1">
-        {users.map((u) => { const self = u.id === me?.id; return (
+        {users.map((u) => { const self = u.id === me?.id, locked = !!u.super && !self; return (
           <div key={u.id} className="flex flex-wrap items-center gap-3 md:justify-end border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
-            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
-            <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || busy || !u.email} title={u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
+            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{u.super && <Pill tone="info"><ShieldCheck size={14} /> Süper Yönetici</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
+            {locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <><select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || !!u.super || busy || !u.email} title={u.super ? "Süper yöneticinin yetkisi düşürülemez" : u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
             {u.role !== "kitchen" && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
             {u.email ? <>
               <button className="btn-ghost" disabled={busy} onClick={() => run(() => newCode(u))}><KeyRound size={18} /> Şifre kodu</button>
               {u.hasPassword && <button className="btn-ghost" disabled={busy} title="Telefonu kaybolduysa ya da başkasında kaldıysa" onClick={() => logoutAll(u)}><LogOut size={18} /> Oturumları kapat</button>}
             </> : <button className="btn-ghost" disabled={busy} title="Telefondan kendi hesabıyla girebilsin" onClick={() => { setErr(""); setMailFor(u); }}><Mail size={18} /> E-posta ekle</button>}
-            {!self && <button className="btn-ghost" disabled={busy} onClick={() => setActive(u)}>{u.active ? "Hesabı kapat" : "Hesabı aç"}</button>}
+            {!self && <button className="btn-ghost" disabled={busy} onClick={() => setActive(u)}>{u.active ? "Hesabı kapat" : "Hesabı aç"}</button>}</>}
           </div>
         ); })}
       </div>}

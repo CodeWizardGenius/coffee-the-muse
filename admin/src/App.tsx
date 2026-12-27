@@ -83,7 +83,7 @@ function Screens() {
         <Route path="cop" element={<TrashPage />} />
         {admin && <Route path="isletme" element={<BusinessPage />} />}
         {admin && <Route path="ayarlar" element={<SettingsPage />} />}
-        {admin && <Route path="cihazlar" element={<DevicesPage />} />}
+        {user.devices && <Route path="cihazlar" element={<DevicesPage />} />}
         {admin && <Route path="kullanicilar" element={<UsersPage />} />}
         {admin && <Route path="gecmis" element={<AuditPage />} />}
         <Route path="*" element={<Navigate to="/" />} />
