@@ -3,6 +3,8 @@
    - AdminDO: kullanıcılar, roller, içerik (taslak/yayın), çöp kutusu, işlem geçmişi
    - /admin/* uçları (Bearer oturum), /content/:anahtar (herkese açık, yalnızca yayınlanmış)
    - Mevcut /panel/* (PIN) uçlarına dokunmaz; site data/*.json'a düşmeye devam eder.
+   - Süper yönetici: SUPER_ADMIN_EMAIL gizli değişkenindeki hesap. Rolü "admin"dir, ek olarak users.super = 1 olur.
+     Diğer yöneticiler bu hesaba dokunamaz; eşleşme her başlangıçta yeniden kurulur (seedSuper).
    - Garson PIN'i: ortak kasa bilgisayarında kimin işlem yaptığını söyler. Tek başına giriş sağlamaz, bilgisayarın
      açık oturumu ile birlikte kullanılır. Kasa hareketlerinin kaydı pos-log.js'tedir.
    ========================================================= */
@@ -73,6 +75,14 @@ async function passwordMark(stored) {
   return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`setpw:${stored}`))));
 }
 
+/** Menüde gizlenen (pasif) kategoriler ve ürünler siteye ve Google'a hiç gitmez. */
+function withoutHidden(menu) {
+  if (!Array.isArray(menu?.items) || !Array.isArray(menu?.categories)) return menu;
+  const categories = menu.categories.filter((c) => !c.hidden);
+  const closed = new Set(menu.categories.filter((c) => c.hidden).map((c) => c.id));
+  return { ...menu, categories, items: menu.items.filter((i) => !i.hidden && !closed.has(i.category)) };
+}
+
 /* =========================================================
    AdminDO — tek örnek ("main"), senkron SQLite işlemleri
    ========================================================= */
@@ -113,8 +123,34 @@ export class AdminDO {
     if (!this.sql.exec("PRAGMA table_info(users)").toArray().some((c) => c.name === "session_at")) {
       this.sql.exec("ALTER TABLE users ADD COLUMN session_at INTEGER NOT NULL DEFAULT 0");
     }
+    // 0.1.30: süper yönetici
+    if (!this.sql.exec("PRAGMA table_info(users)").toArray().some((c) => c.name === "super")) {
+      this.sql.exec("ALTER TABLE users ADD COLUMN super INTEGER NOT NULL DEFAULT 0");
+    }
+    this.owner = String(env.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    this.seedSuper();
     this.notify = new NotifyStore(this.sql, env);
     this.devices = new DeviceStore(this.sql, env);
+  }
+
+  /** Güncellemede, sıfırlamada ve yedekten dönüşte süper yönetici aynı kalır. Değişken boşsa var olan işaret korunur. */
+  seedSuper() {
+    if (!this.owner) return;
+    this.sql.exec("UPDATE users SET super = 0 WHERE super = 1 AND email <> ?", this.owner);
+    const row = this.sql.exec("SELECT * FROM users WHERE email = ? AND (super = 0 OR role <> 'admin' OR active = 0)", this.owner).toArray()[0];
+    if (!row) return;
+    this.sql.exec("UPDATE users SET super = 1, role = 'admin', active = 1, updated_at = ? WHERE id = ?", this.now(), row.id);
+    this.log(null, "kullanıcı.süper", row.email);
+  }
+
+  /** Cihaz bilgilerini (IP, MAC) yalnızca süper yönetici görür. Henüz atanmadıysa yöneticiler görür: ekran sahipsiz kalmaz. */
+  withDevices(row) {
+    return row && { ...row, report: this.devices.asked, devices: !!row.super || (row.role === "admin" && !this.sql.exec("SELECT 1 FROM users WHERE super = 1").toArray().length) };
+  }
+
+  /** Süper yöneticinin hesabını yalnızca kendisi değiştirir. */
+  guard(row, actor) {
+    if (row.super && !actor?.super) throw this.err("super_protected", 403);
   }
 
   log(user, action, target, detail = "") {
@@ -124,7 +160,7 @@ export class AdminDO {
   }
 
   publicUser(row) {
-    return { id: row.id, email: emailOf(row), name: row.name, role: row.role, active: !!row.active,
+    return { id: row.id, email: emailOf(row), name: row.name, role: row.role, super: !!row.super, active: !!row.active,
       hasPassword: !!row.pass_hash, hasPin: !!row.pin_mac, created_at: row.created_at, updated_at: row.updated_at };
   }
 
@@ -173,6 +209,8 @@ export class AdminDO {
     const label = String(name || "").trim().slice(0, 80);
     const pinOnly = !email && role === "waiter" && label && pinMac; // e-postasız kişi yalnızca PIN ile tanınır
     if (!ROLES.includes(role) || (!EMAIL.test(email) && !pinOnly)) throw this.err("invalid_user");
+    // actor yalnızca ilk kurulumda boştur. Bu adresle hesap açan, giriş bağlantısını da alır: süper yönetici olabilirdi
+    if (this.owner && (actor ? email === this.owner && !actor.super : email !== this.owner)) throw this.err("super_protected", 403);
     const exists = this.sql.exec("SELECT id FROM users WHERE email = ?", email).toArray();
     if (exists.length) throw this.err("email_taken", 409);
     const t = this.now();
@@ -180,6 +218,7 @@ export class AdminDO {
       "INSERT INTO users (id, email, name, role, pass_hash, pin_mac, pin_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id, email || id, label, role, passHash || null, pinMac, pinMac ? t : 0, t, t);
     this.log(actor, "kullanıcı.ekle", email || label, role);
+    this.seedSuper();
     return { ok: true, user: this.publicUser(this.sql.exec("SELECT * FROM users WHERE id = ?", id).one()) };
   }
 
@@ -187,7 +226,7 @@ export class AdminDO {
     const rows = id
       ? this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()
       : this.sql.exec("SELECT * FROM users WHERE email = ?", email).toArray();
-    return { ok: true, row: rows[0] || null };
+    return { ok: true, row: this.withDevices(rows[0]) || null };
   }
 
   op_loginState({ email, success }) {
@@ -196,7 +235,7 @@ export class AdminDO {
     const t = this.now();
     if (success === undefined) {
       if (row.locked_until > t) throw this.err("locked", 429);
-      return { ok: true, row };
+      return { ok: true, row: this.withDevices(row) };
     }
     if (success) {
       this.sql.exec("UPDATE users SET fails = 0, locked_until = 0 WHERE id = ?", row.id);
@@ -248,6 +287,7 @@ export class AdminDO {
   op_logoutUser({ id, actor }) {
     const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
     if (!row) throw this.err("not_found", 404);
+    this.guard(row, actor);
     this.sql.exec("UPDATE users SET session_at = ? WHERE id = ?", this.now(), id);
     this.log(actor, "kullanıcı.oturum-kapat", emailOf(row) || row.name);
     return { ok: true };
@@ -256,8 +296,10 @@ export class AdminDO {
   op_updateUser({ id, role, active, name, email, pinMac, actor }) {
     const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
     if (!row) throw this.err("not_found", 404);
+    this.guard(row, actor);
     if (email !== undefined) { // yalnızca PIN'i olan garsona sonradan kendi hesabı açılır; var olan e-posta değişmez
       if (emailOf(row) || !EMAIL.test(email)) throw this.err("invalid_user");
+      if (email === this.owner && !actor.super) throw this.err("super_protected", 403);
       if (this.sql.exec("SELECT 1 FROM users WHERE email = ?", email).toArray().length) throw this.err("email_taken", 409);
       this.sql.exec("UPDATE users SET email = ? WHERE id = ?", email, id);
       row.email = email;
@@ -266,6 +308,7 @@ export class AdminDO {
     const nextRole = role === undefined ? row.role : role;
     const nextActive = active === undefined ? row.active : (active ? 1 : 0);
     if (!ROLES.includes(nextRole)) throw this.err("invalid_role");
+    if (row.super && (nextRole !== "admin" || !nextActive)) throw this.err("super_fixed", 409); // kendisi de yanlışlıkla düşüremez
     if (nextRole !== "waiter" && !emailOf(row)) throw this.err("email_required", 409);
     if (row.role === "admin" && row.active && (nextRole !== "admin" || !nextActive)) {
       const admins = this.sql.exec("SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND active = 1").one().c;
@@ -286,7 +329,10 @@ export class AdminDO {
   op_getContent({ key, publicOnly }) {
     const row = this.sql.exec("SELECT * FROM content WHERE key = ?", key).toArray()[0];
     if (!row) return { ok: true, content: null };
-    if (publicOnly) return { ok: true, content: row.published ? JSON.parse(row.published) : null };
+    if (publicOnly) {
+      const content = row.published ? JSON.parse(row.published) : null;
+      return { ok: true, content: key === "menu" ? withoutHidden(content) : content };
+    }
     return { ok: true, content: {
       key, status: row.status, draft: row.draft ? JSON.parse(row.draft) : null,
       published: row.published ? JSON.parse(row.published) : null,
@@ -367,7 +413,8 @@ export class AdminDO {
   }
 
   /* ---- Cihaz raporu (devices.js) ---- */
-  op_deviceReport({ report, userName }) { this.devices.report(report, userName); return { ok: true }; }
+  op_deviceReport({ report, userName, role, ip }) { this.devices.report(report, userName, role, ip); return { ok: true }; }
+  op_deviceAsk() { this.devices.ask(); return { ok: true }; }
   op_deviceList({ full }) { return { ok: true, devices: this.devices.list(full) }; }
   op_deviceForget({ id, actor }) { this.log(actor, "cihaz.çıkar", this.devices.forget(id)); return { ok: true }; }
 }
@@ -401,10 +448,10 @@ async function readActor(request, env) {
   const row = data?.row;
   if (!row || !row.active) return null; // devre dışı bırakılan kullanıcı anında düşer
   if (row.session_at && (payload.iat || 0) <= row.session_at) return null; // "Oturumları kapat"
-  return { id: row.id, email: emailOf(row), name: row.name, role: row.role, until: Number(payload.exp) };
+  return { id: row.id, email: emailOf(row), name: row.name, role: row.role, super: !!row.super, devices: row.devices, report: row.report, until: Number(payload.exp) };
 }
 
-const sanitizeUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+const sanitizeUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, super: !!u.super, devices: !!u.devices });
 const nameOf = (user) => user.name || user.email;
 
 const callPos = (env, op, body, headers) => env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`,
@@ -477,6 +524,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
         "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } });
     }
     if (!path.startsWith("/admin/")) return null;
+    if (method === "GET" && path === "/admin/ping") return out({ ok: true }); // cihaz raporundaki gecikme bununla ölçülür
 
     /* ---- İlk yönetici (yalnızca hiç kullanıcı yokken, ADMIN_BOOTSTRAP_TOKEN ile) ---- */
     if (method === "POST" && path === "/admin/bootstrap") {
@@ -603,7 +651,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
             body: JSON.stringify({ id: String((await readBody(request, 1024)).id || "") }) });
       const data = await res.json();
       if (!res.ok) return bad(String(data.error || "ops_error"), res.status);
-      return out(method === "GET" ? { ok: true, now: data.now, open: data.open } : { ok: true });
+      return out(method === "GET" ? { ok: true, now: data.now, open: data.open, report: actor.report } : { ok: true }); // report: cihaz durumunu yollasın (devices.js)
     }
 
     /* Garson PIN'i: açık oturumdaki bilgisayarda kimin işlem yaptığını belirler */
@@ -704,14 +752,15 @@ export async function handleAdmin(request, env, url, respond, headers) {
       return out({ ok: true, ...result });
     }
 
-    /* Cihaz raporu: masaüstü uygulaması yollar (oturumu açık herkes), yalnızca yönetici görür */
+    /* Cihaz raporu: bilgisayar ve telefonlar yollar (oturumu açık herkes), yalnızca süper yönetici görür: IP ve MAC adresleri de var */
     if (path === "/admin/device" && method === "POST") {
-      const sent = await callAdmin(env, "deviceReport", { report: await readBody(request, 16384), userName: nameOf(actor) });
+      const sent = await callAdmin(env, "deviceReport", { report: await readBody(request, 16384), userName: nameOf(actor), role: actor.super ? "super" : actor.role, ip: request.headers.get("cf-connecting-ip") || "" });
       return out(sent.data, sent.status);
     }
     if (path === "/admin/devices" || path.startsWith("/admin/devices/")) {
-      const denied = requireAdmin(); if (denied) return denied;
+      if (!actor.devices) return bad("super_only", 403);
       if (path === "/admin/devices" && method === "GET") return out((await callAdmin(env, "deviceList", { full: true })).data);
+      if (path === "/admin/devices/ask" && method === "POST") return out((await callAdmin(env, "deviceAsk")).data);
       if (path === "/admin/devices/forget" && method === "POST") {
         const { data, status } = await callAdmin(env, "deviceForget", { id: (await readBody(request, 1024)).id, actor });
         return out(data, status);
@@ -782,6 +831,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if (userMatch && method === "POST" && userMatch[2]) {
         const user = (await callAdmin(env, "getUser", { id: userMatch[1] })).data.row;
         if (!user) return bad("not_found", 404);
+        if (user.super && !actor.super) return bad("super_protected", 403);
         if (!emailOf(user)) return bad("email_required", 409);
         const setupToken = await signToken(env.SESSION_SECRET, {
           v: 1, scope: "setpw", uid: user.id, pv: await passwordMark(user.pass_hash), exp: Math.floor(Date.now() / 1000) + 2 * 86400 });

@@ -1,8 +1,9 @@
 /* =========================================================
    Coffee The Muse — Cihaz raporu
-   - Masaüstü uygulaması açılışta ve 15 dakikada bir durumunu yollar (admin/electron/device.cjs)
+   - Bilgisayarlar (admin/electron/device.cjs) ve telefon sürümü (admin/src/lib/deviceInfo.ts) açılışta ve 5 dakikada bir
+     durumunu yollar. Cihazlar sayfası açıkken istenir (ask): açık ekranlar 10 saniyede bir sorduğu masa çağrılarının yanıtında görür
    - DeviceStore: AdminDO içindeki tablolar. Ölçümler ve hatalar 30 gün saklanır
-   - Günlük özet ve acil uyarılar WhatsApp'a gider (checkDevices, cron)
+   - Günlük özet ve acil uyarılar WhatsApp'a gider (checkDevices, cron); yalnızca bilgisayarlar için
    ========================================================= */
 import { dayKey } from "./crypto.js";
 import { callAdmin, sendWhatsApp, whatsappReady } from "./notify.js";
@@ -10,9 +11,13 @@ import { callAdmin, sendWhatsApp, whatsappReady } from "./notify.js";
 const KEEP_MS = 30 * 86400000;
 const DAY_MS = 86400000;
 const HOUR_MS = 3600000;
-const MAX_DEVICES = 50;
+const MAX_DEVICES = 200;
 const DIGEST_HOUR = 10; // günlük özet bu saatten sonra, bir kez
-const LIVE_MS = 20 * 60000; // 15 dakikada bir haber gelir
+const LIVE_MS = 7 * 60000; // 5 dakikada bir haber gelir
+const LIVE_OLD_MS = 20 * 60000; // 0.1.29 ve öncesi: 15 dakikada bir
+const SAMPLE_MS = 10 * 60000;
+const WEB_KEEP_MS = 90 * DAY_MS; // tarayıcı verisi silinince telefon yeni bir cihaz olarak gelir, eskisi listede kalmasın
+const ASK_MS = 30000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 /** crash: uygulama ya da ekranı çöktü, hang: dondu, part: yardımcı süreç, ui: ekrandaki kod hatası */
@@ -27,6 +32,19 @@ const older = (a, b) => {
   for (let i = 0; i < 3; i += 1) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
   return false;
 };
+
+const MAC = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
+const IP = /^[0-9a-f.:]{3,45}$/i;
+const one = (value, list) => (list.includes(value) ? value : null);
+/** Ayrıntılar tek sütunda durur (JSON). Cihazın veremediği değer null'dır, ekranda "Desteklenmiyor" görünür. */
+const infoOf = (i, role) => (i && typeof i === "object" ? {
+  source: one(i.source, ["app", "web"]), kind: one(i.kind, ["desktop", "laptop", "tablet", "phone"]), role,
+  model: text(i.model, 80) || null, browser: text(i.browser, 60) || null, arch: text(i.arch, 20) || null, screen: text(i.screen, 40) || null,
+  realCores: num(i.realCores, 512), ramAbout: i.ramAbout === true, upMin: num(i.upMin, 1e7), ramFree: num(i.ramFree, 1e8), cpuNow: num(i.cpuNow, 100),
+  battery: i.battery === "none" ? "none" : num(i.battery, 100), charging: typeof i.charging === "boolean" ? i.charging : null,
+  localIp: IP.test(i.localIp) ? i.localIp : null, mac: MAC.test(i.mac) ? i.mac.toUpperCase() : null, adapter: text(i.adapter, 80) || null,
+  net: one(i.net, ["wifi", "ethernet", "cellular"]), speed: num(i.speed, 1e6), latency: num(i.latency, 60000)
+} : null);
 
 /** urgent: günlük özeti beklemeden haber verilir. */
 function problemsOf(d, newest) {
@@ -59,24 +77,36 @@ export class DeviceStore {
         id TEXT PRIMARY KEY, device_id TEXT NOT NULL, ts INTEGER NOT NULL, type TEXT NOT NULL, message TEXT NOT NULL, count INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS device_errors_ts ON device_errors (device_id, ts);
     `);
+    // 0.1.30: ayrıntılı donanım ve ağ bilgisi, telefonlar
+    if (!sql.exec("PRAGMA table_info(devices)").toArray().some((c) => c.name === "info")) {
+      sql.exec("ALTER TABLE devices ADD COLUMN info TEXT");
+      sql.exec("ALTER TABLE devices ADD COLUMN ip TEXT NOT NULL DEFAULT ''"); // internete çıktığı adres; cihaz değil sunucu yazar
+    }
+    this.askedAt = 0;
   }
 
+  ask() { this.askedAt = Date.now(); }
+  get asked() { return Date.now() - this.askedAt < ASK_MS; }
+
   /** Aynı hata numarası yeniden gelirse sayısı güncellenir: yanıt yolda kaybolsa da iki kez yazılmaz. */
-  report(b, userName) {
+  report(b, userName, role, ip) {
     const id = String(b.id || "").toLowerCase();
     if (!UUID.test(id) || !text(b.version, 20)) throw err("invalid_body");
     const known = this.sql.exec("SELECT 1 FROM devices WHERE id = ?", id).toArray().length;
     if (!known && this.sql.exec("SELECT COUNT(*) AS c FROM devices").one().c >= MAX_DEVICES) throw err("device_limit", 409);
     const now = Date.now();
+    const info = infoOf(b.info, role), web = info?.source === "web";
     const ago = num(b.startedAgo, 400 * DAY_MS) ?? 0; // bilgisayarın saati yanlış olabilir, süre gelir
-    this.sql.exec(`INSERT INTO devices (id, name, os, bits, cpu, cores, ram, version, user_name, started_at, start_ms, disk_free, disk_total, ram_pct, cpu_pct, app_mb, pc_hours, first_seen, last_seen)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
+    this.sql.exec(`INSERT INTO devices (id, name, os, bits, cpu, cores, ram, version, user_name, started_at, start_ms, disk_free, disk_total, ram_pct, cpu_pct, app_mb, pc_hours, first_seen, last_seen, info, ip)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
         name = excluded.name, os = excluded.os, bits = excluded.bits, cpu = excluded.cpu, cores = excluded.cores, ram = excluded.ram, version = excluded.version,
         user_name = excluded.user_name, started_at = excluded.started_at, start_ms = excluded.start_ms, disk_free = excluded.disk_free, disk_total = excluded.disk_total,
-        ram_pct = excluded.ram_pct, cpu_pct = excluded.cpu_pct, app_mb = excluded.app_mb, pc_hours = excluded.pc_hours, last_seen = excluded.last_seen`,
+        ram_pct = excluded.ram_pct, cpu_pct = excluded.cpu_pct, app_mb = excluded.app_mb, pc_hours = excluded.pc_hours, last_seen = excluded.last_seen,
+        info = excluded.info, ip = excluded.ip`,
       id, text(b.name, 60) || "Bilgisayar", text(b.os, 80), num(b.bits, 128), text(b.cpu, 80), num(b.cores, 512), num(b.ram, 1e8), text(b.version, 20), text(userName, 80),
-      now - ago, num(b.startMs, HOUR_MS), num(b.diskFree, 1e10), num(b.diskTotal, 1e10), num(b.ramPct, 100), num(b.cpuPct, 100), num(b.appMb, 1e7), num(b.pcHours, 1e6), now, now);
-    this.sql.exec("INSERT OR REPLACE INTO device_samples (device_id, ts, ram_pct, cpu_pct, app_mb) VALUES (?, ?, ?, ?, ?)", id, now, num(b.ramPct, 100), num(b.cpuPct, 100), num(b.appMb, 1e7));
+      now - ago, num(b.startMs, HOUR_MS), num(b.diskFree, 1e10), num(b.diskTotal, 1e10), num(b.ramPct, 100), num(b.cpuPct, 100), num(b.appMb, 1e7), num(b.pcHours, 1e6), now, now, info && JSON.stringify(info), IP.test(ip) ? ip : "");
+    const last = this.sql.exec("SELECT MAX(ts) AS ts FROM device_samples WHERE device_id = ?", id).one().ts;
+    if (!web && now - last >= SAMPLE_MS) this.sql.exec("INSERT OR REPLACE INTO device_samples (device_id, ts, ram_pct, cpu_pct, app_mb) VALUES (?, ?, ?, ?, ?)", id, now, num(b.ramPct, 100), num(b.cpuPct, 100), num(b.appMb, 1e7));
     for (const e of (Array.isArray(b.errors) ? b.errors : []).slice(0, 20)) {
       if (!UUID.test(String(e?.id || "")) || !ERROR_TYPES.includes(e.type)) continue;
       this.sql.exec(`INSERT INTO device_errors (id, device_id, ts, type, message, count) VALUES (?, ?, ?, ?, ?, ?)
@@ -87,19 +117,21 @@ export class DeviceStore {
     this.purged = now;
     this.sql.exec("DELETE FROM device_samples WHERE ts < ?", now - KEEP_MS);
     this.sql.exec("DELETE FROM device_errors WHERE ts < ?", now - KEEP_MS);
+    this.sql.exec("DELETE FROM devices WHERE last_seen < ? AND info LIKE '%\"source\":\"web\"%'", now - WEB_KEEP_MS);
   }
 
   /** full: son 7 günün günlük ortalamaları ve hata listesi de gelir (Cihazlar sayfası). */
   list(full) {
     const now = Date.now();
-    const rows = this.sql.exec("SELECT * FROM devices ORDER BY last_seen DESC").toArray();
-    const newest = rows.reduce((v, d) => (now - d.last_seen < 7 * DAY_MS && older(v, d.version) ? d.version : v), "0");
+    const rows = this.sql.exec("SELECT * FROM devices ORDER BY last_seen DESC").toArray().map((d) => ({ ...d, info: d.info ? JSON.parse(d.info) : null }));
+    const web = (d) => d.info?.source === "web"; // telefon sürümü bilgisayarlardan önce yenilenir
+    const newest = rows.reduce((v, d) => (!web(d) && now - d.last_seen < 7 * DAY_MS && older(v, d.version) ? d.version : v), "0");
     return rows.map((d) => {
       const h = this.sql.exec("SELECT COUNT(*) AS n, ROUND(AVG(ram_pct)) AS ram, ROUND(AVG(cpu_pct)) AS cpu FROM device_samples WHERE device_id = ? AND ts >= ?", d.id, now - HOUR_MS).one();
       const recent = {};
       for (const e of this.sql.exec("SELECT type, SUM(count) AS c FROM device_errors WHERE device_id = ? AND ts >= ? GROUP BY type", d.id, now - DAY_MS)) recent[e.type] = e.c;
-      const device = { ...d, live: now - d.last_seen < LIVE_MS, hour: h, recent };
-      device.problems = problemsOf(device, newest);
+      const device = { ...d, live: now - d.last_seen < (d.info ? LIVE_MS : LIVE_OLD_MS), hour: h, recent };
+      device.problems = web(d) ? [] : problemsOf(device, newest);
       if (full) {
         device.errors = this.sql.exec("SELECT id, ts, type, message, count FROM device_errors WHERE device_id = ? ORDER BY ts DESC LIMIT 20", d.id).toArray();
         device.days = this.days(d.id, now);
@@ -130,7 +162,7 @@ export class DeviceStore {
 
 /** Son 24 saatte açılmış bilgisayarların kısa özeti; hiçbiri açılmadıysa null. Sorunlu olanlar başta. */
 export function deviceSummary(devices, now = Date.now()) {
-  const seen = devices.filter((d) => now - d.last_seen < DAY_MS).sort((a, b) => b.problems.length - a.problems.length);
+  const seen = devices.filter((d) => d.info?.source !== "web" && now - d.last_seen < DAY_MS).sort((a, b) => b.problems.length - a.problems.length);
   if (!seen.length) return null;
   const bad = seen.filter((d) => d.problems.length).length;
   const line = (d) => `${d.name}: ${d.problems.length ? d.problems.map((p) => p.text).join(", ")

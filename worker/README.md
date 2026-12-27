@@ -26,6 +26,7 @@ Kodda geçen tüm `env.*` adları:
 | `STAFF_PIN_HASH` | Personel PIN'inin PBKDF2-SHA256 hash'i | `node scripts/hash-pin.mjs <PIN>` |
 | `STAMP_SECRET` | Damga QR token'ının HMAC-SHA256 imzası | `openssl rand -base64 32` |
 | `SESSION_SECRET` | Personel oturum token'ının HMAC imzası | `openssl rand -base64 32` |
+| `SUPER_ADMIN_EMAIL` | Yönetim uygulamasının süper yöneticisi; diğer yöneticiler bu hesaba dokunamaz (`admin/README.md` > Süper yönetici) | hesabın e-postası |
 | `GOOGLE_PLACES_API_KEY` | `GET /reviews` için Google Places API (New) anahtarı; yoksa uç 503 döner ve site el ile girilmiş puan değerlerini kullanır | Google Cloud Console → API anahtarı (Places API (New) için kısıtlı) |
 | `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REFRESH_TOKEN`, `GBP_LOCATION` | İsteğe bağlı. Google Business Profile API: yorumları işletme cevaplarıyla birlikte almak için | `node scripts/gbp-auth.mjs` (hepsini kaydeder; bkz. `GET /reviews`) |
 
@@ -476,10 +477,12 @@ Alıcı listesi uygulamadan ilk kez değiştirilince `WHATSAPP_NOTIFY_TO` artık
 | `GET /admin/notify` | yönetici | durum, gönderen numara, alıcılar, gönderim geçmişi |
 | `POST /admin/notify/recipients` | yönetici | `{ action: "add" \| "set" \| "remove", phone, name?, reviews?, devices? }` |
 | `POST /admin/notify/test` | yönetici | `{ phone? }`; boşsa bütün alıcılar |
-| `POST /admin/device` | oturumu açık herkes | bilgisayarın durum raporu |
-| `GET /admin/devices` | yönetici | bilgisayarlar, sorunlar, son 7 gün, hatalar |
-| `POST /admin/devices/send` | yönetici | özeti şimdi gönderir |
-| `POST /admin/devices/forget` | yönetici | `{ id }` cihazı ve kayıtlarını siler |
+| `POST /admin/device` | oturumu açık herkes | bilgisayar, tablet ya da telefonun durum raporu |
+| `GET /admin/ping` | herkes | gecikme ölçümü; veri döndürmez |
+| `GET /admin/devices` | süper yönetici | cihazlar, donanım ve ağ bilgisi, sorunlar, son 7 gün, hatalar |
+| `POST /admin/devices/ask` | süper yönetici | açık cihazlardan taze rapor ister |
+| `POST /admin/devices/send` | süper yönetici | özeti şimdi gönderir |
+| `POST /admin/devices/forget` | süper yönetici | `{ id }` cihazı ve kayıtlarını siler |
 
 ## Facebook Sayfası
 
