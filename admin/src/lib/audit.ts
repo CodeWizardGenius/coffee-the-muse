@@ -6,7 +6,7 @@ export const CONTENT_NAMES: Record<string, string> = { menu: "Menü", "menu-cate
 const ACTIONS: Record<string, string> = {
   "giriş": "Giriş yaptı", "kullanıcı.ekle": "Kullanıcı ekledi", "kullanıcı.güncelle": "Kullanıcıyı güncelledi", "kullanıcı.sıfırlama": "Şifre kodu oluşturdu", "kullanıcı.şifre": "Yeni şifre belirledi",
   "kullanıcı.oturum-kapat": "Bütün cihazlardaki oturumunu kapattı", "kullanıcı.e-posta": "Garsona kendi hesabını açtı",
-  "kullanıcı.pin": "Kasa PIN'i verdi", "kullanıcı.pin-sil": "Kasa PIN'ini kaldırdı", "kullanıcı.pin-kilit": "PIN'i çok kez yanlış girildi, kilitlendi",
+  "kullanıcı.süper": "Süper yönetici yapıldı", "kullanıcı.pin": "Kasa PIN'i verdi", "kullanıcı.pin-sil": "Kasa PIN'ini kaldırdı", "kullanıcı.pin-kilit": "PIN'i çok kez yanlış girildi, kilitlendi",
   "içerik.yayınla": "Yayınladı", "içerik.taslak": "Taslak kaydetti", "çöp.sil": "Sildi", "çöp.geri-al": "Çöpten geri aldı", "medya.yükle": "Fotoğraf yükledi",
   "google.yorum-cevabı": "Google yorumuna cevap yazdı", "google.cevap-sil": "Google yorum cevabını sildi",
   "google.menü-gönder": "Sitedeki menüyü Google'a gönderdi", "google.menü-düzenle": "Google menüsünü düzenledi",

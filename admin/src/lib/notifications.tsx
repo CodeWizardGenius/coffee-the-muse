@@ -8,6 +8,7 @@ import { messageText, personName, pollChats, unreadChats, useFacebookChats } fro
 import { chatName, onIncoming, unreadOf, useInbox, useInboxLine } from "./inbox";
 import { PHONE } from "./phone";
 import { messageLabel } from "./whatsapp";
+import { reportNow } from "./deviceReport";
 import type { GReview, TableCall } from "../api/types";
 
 const CALLS_EVERY = 10_000, REVIEWS_EVERY = 5 * 60_000;
@@ -108,7 +109,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const pollCalls = async () => {
       if (callsBusy || (PHONE && document.hidden)) return; callsBusy = true;
       try {
-        const open = (await api.calls()).open.filter((c) => !closed.current.has(c.id));
+        const answer = await api.calls();
+        if (answer.report) reportNow();
+        const open = answer.open.filter((c) => !closed.current.has(c.id));
         if (stop) return;
         const seen = new Set(readList<string>(SEEN_CALLS) ?? []);
         const fresh = open.filter((c) => !seen.has(c.id));

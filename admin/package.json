@@ -1,12 +1,13 @@
 {
   "name": "muse-admin",
   "private": true,
-  "version": "0.1.29",
+  "version": "0.1.30",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "phone": "tsc --noEmit && vite build --mode phone",
+    "logo": "node ../scripts/update-logo.mjs --build",
+    "build": "npm run logo && tsc --noEmit && vite build",
+    "phone": "npm run logo && tsc --noEmit && vite build --mode phone",
     "electron:dev": "set MUSE_DEV_URL=http://localhost:1420&& electron .",
     "electron:start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis --ia32 --x64",

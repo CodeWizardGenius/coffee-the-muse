@@ -1,11 +1,11 @@
 export type Role = "admin" | "editor" | "waiter" | "kitchen";
-export interface User { id: string; /** yalnızca PIN ile çalışan garsonda boştur */ email: string; name: string; role: Role; active?: boolean; hasPassword?: boolean; hasPin?: boolean; created_at?: number }
+export interface User { id: string; /** yalnızca PIN ile çalışan garsonda boştur */ email: string; name: string; role: Role; /** süper yönetici: hesabına başka yönetici dokunamaz */ super?: boolean; /** cihaz bilgilerini görebilir */ devices?: boolean; active?: boolean; hasPassword?: boolean; hasPin?: boolean; created_at?: number }
 
-export interface Category { id: string; name: string; title?: string; accent?: string; short?: string; description?: string; order: number }
+export interface Category { id: string; name: string; title?: string; accent?: string; short?: string; description?: string; order: number; hidden?: boolean }
 export interface MenuItem {
   id: string; category: string; name: string; portion?: string; description?: string;
   price: number | null; temperature?: "sicak" | "soguk" | "tatli"; signature?: boolean;
-  allergens: string[]; available: boolean; featured?: boolean; featuredOrder?: number;
+  allergens: string[]; available: boolean; /** pasif: sitede hiç görünmez */ hidden?: boolean; featured?: boolean; featuredOrder?: number;
   image?: string; imageLarge?: string;
   sizes?: { name: "Small" | "Medium" | "Large"; price: number | null }[];
   tags?: string[];
@@ -86,13 +86,20 @@ export interface Recipient { phone: string; name: string; /** yeni Google yoruml
 export interface NotifyRow { id: number; ts: number; kind: "reviews" | "devices" | "test"; phone: string; name: string; title: string; /** Meta kabul etti */ ok: boolean; /** Meta'nın hata kodu */ code: number; template: boolean; tries: number }
 export interface NotifyState { configured: boolean; /** Meta'nın onayladığı mesaj metni sunucuya girildi mi */ template: boolean; sender: { code: number; number: string } | null; recipients: Recipient[]; items: NotifyRow[] }
 
-/** Cihaz raporu (electron/device.cjs → worker/src/devices.js). Bellek ve disk MB cinsindendir; okunamayan değer null. */
+/** Cihaz raporu (electron/device.cjs ve lib/deviceInfo.ts → worker/src/devices.js). Bellek ve disk MB cinsindendir; okunamayan değer null. */
+export interface DeviceInfo {
+  /** app: bilgisayardaki uygulama, web: telefon sürümü */ source: "app" | "web" | null; kind: "desktop" | "laptop" | "tablet" | "phone" | null; role: Role | "super";
+  model: string | null; browser: string | null; arch: string | null; screen: string | null; /** cores: iş parçacığı */ realCores: number | null; upMin: number | null;
+  /** tarayıcı belleği yuvarlayarak verir */ ramAbout: boolean; ramFree: number | null; /** son 1 saniye */ cpuNow: number | null;
+  /** yüzde; none: pili yok */ battery: number | "none" | null; charging: boolean | null;
+  localIp: string | null; mac: string | null; adapter: string | null; net: "wifi" | "ethernet" | "cellular" | null; /** Mbit/sn */ speed: number | null; /** ms */ latency: number | null;
+}
 export type DeviceErrorType = "crash" | "hang" | "part" | "ui";
-export interface DeviceReport { id: string; errors: { id: string; type: DeviceErrorType; message: string; count: number; ago: number }[]; [k: string]: unknown }
+export interface DeviceReport { id: string; errors: { id: string; type: DeviceErrorType; message: string; count: number; ago: number }[]; info?: Partial<DeviceInfo>; [k: string]: unknown }
 export interface Device {
   id: string; name: string; os: string; bits: number | null; cpu: string; cores: number | null; ram: number | null; version: string; user_name: string;
   started_at: number; start_ms: number | null; disk_free: number | null; disk_total: number | null; ram_pct: number | null; cpu_pct: number | null; app_mb: number | null; pc_hours: number | null;
-  first_seen: number; last_seen: number; /** son 20 dakikada haber geldi */ live: boolean; problems: { key: string; urgent: boolean; text: string }[];
+  first_seen: number; last_seen: number; /** internete çıktığı adres */ ip: string; /** 0.1.29 ve öncesi göndermez */ info: DeviceInfo | null; /** son 7 dakikada haber geldi */ live: boolean; problems: { key: string; urgent: boolean; text: string }[];
   errors: { id: string; ts: number; type: DeviceErrorType; message: string; count: number }[]; days: { day: string; reports: number; ram: number; cpu: number; app: number }[];
 }
 

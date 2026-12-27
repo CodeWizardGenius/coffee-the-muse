@@ -1,0 +1,8 @@
+{
+  "name": "coffee-the-muse",
+  "private": true,
+  "description": "Kısa komutlar; kullanımı KULLANIM.md içinde",
+  "scripts": {
+    "update-logo": "node scripts/update-logo.mjs"
+  }
+}

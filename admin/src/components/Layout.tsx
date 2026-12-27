@@ -5,7 +5,7 @@ import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
 import { startDeviceReports } from "../lib/deviceReport";
 import { useNotifications } from "../lib/notifications";
-import { GROUPS, mayOpen, ROLE_NAMES, SETTINGS, type Page } from "./nav";
+import { GROUPS, mayOpen, roleName, SETTINGS, type Page } from "./nav";
 import { NotificationBell } from "./NotificationBell";
 import { QuickFind } from "./QuickFind";
 import { hasResume, YouTube } from "./YouTube";
@@ -29,12 +29,12 @@ export function Layout() {
   const { waiting, messages, pageMessages } = useNotifications();
   const role = user?.role;
   const office = role === "admin" || role === "editor"; // garson yalnızca masaları görür
-  const settings = useMemo(() => SETTINGS.filter((p) => mayOpen(p, role)), [role]);
+  const settings = useMemo(() => SETTINGS.filter((p) => mayOpen(p, user)), [user]);
   const groups = useMemo(() => {
     const last: Page[] = !office ? [] : role === "admin" ? [{ to: settings[0].to, label: "Ayarlar", icon: Settings }] : [{ to: "/cop", label: "Çöp Kutusu", icon: Trash2 }];
-    return GROUPS.map((g, i) => ({ ...g, pages: [...g.pages.filter((p) => mayOpen(p, role)), ...(i === GROUPS.length - 1 ? last : [])] })).filter((g) => g.pages.length);
-  }, [role, office, settings]);
-  const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, role)), [role]);
+    return GROUPS.map((g, i) => ({ ...g, pages: [...g.pages.filter((p) => mayOpen(p, user)), ...(i === GROUPS.length - 1 ? last : [])] })).filter((g) => g.pages.length);
+  }, [user, office, settings]);
+  const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, user)), [user]);
   const inSettings = settings.some((p) => p.to === pathname);
   const badge: Record<string, number | null> = { "/yorumlar": waiting, "/mesajlar": messages, "/facebook-mesajlari": pageMessages };
   /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
@@ -70,7 +70,7 @@ export function Layout() {
 
   const site = <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>;
   const theme = <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>;
-  const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{role && ROLE_NAMES[role]}</div></div>;
+  const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{user && roleName(user)}</div></div>;
   const leave = <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>;
   const waitingAll = allPages.reduce((n, p) => n + (badge[p.to] || 0), 0);
 

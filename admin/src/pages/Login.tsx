@@ -61,6 +61,7 @@ export function Login({ given }: { given?: string }) {
           <button type="button" className={given ? "invisible" : ""} onClick={() => setMode(mode === "forgot" ? "login" : "forgot")}>{mode === "forgot" ? "Girişe dön" : "Şifremi unuttum"}</button>
           {mode === "code" ? <button type="button" onClick={() => { if (given) return nav("/", { replace: true }); setMode("login"); setError(""); }}>Girişe dön</button> : <button type="button" onClick={() => { setMode("code"); setPassword(""); setError(""); }}>Kodum var</button>}
         </div>
+        <p className="text-sm opacity-70">Giriş yapınca bu cihazın teknik bilgileri (model, sistem sürümü, bellek, IP adresi gibi) işletmenin sistem yöneticisine iletilir.</p>
       </form>
     </div>
   );

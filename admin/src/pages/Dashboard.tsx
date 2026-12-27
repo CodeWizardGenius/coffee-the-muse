@@ -11,6 +11,7 @@ import { actionText, actorText, targetText } from "../lib/audit";
 import { useTill } from "../lib/till";
 import { EVENT_GROUPS, eventDetail, eventText } from "../lib/tillLog";
 import { Bars, dayName, shift } from "./PosReportPage";
+import { onSite } from "../lib/menu";
 import type { MenuDoc, PosReport, SiteDoc } from "../api/types";
 
 const REFRESH_MS = 60000;
@@ -60,7 +61,7 @@ export function Dashboard() {
     try { await closeCall(id); } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
   };
   const tables = till?.open.filter((o) => o.tableId) ?? [];
-  const out = menu?.items.filter((i) => i.available === false) ?? [];
+  const out = menu ? onSite(menu).filter((i) => i.available === false) : [];
   const state = site && openState(site);
 
   return (

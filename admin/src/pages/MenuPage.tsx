@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, Coffee, FolderOpen, Pencil, Percent, Plus, Printer, SearchX, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Coffee, EyeOff, FolderOpen, Pencil, Percent, Plus, Printer, SearchX, Star, Trash2, X } from "lucide-react";
 import { useContent } from "../lib/useContent";
 import { ContentPage } from "../components/PublishBar";
 import { Chip, Empty, Field, Modal, Pill, SearchBox, Tabs, Toggle } from "../components/ui";
 import { ask, confirmDelete, tell } from "../lib/dialog";
 import { toTrash } from "../lib/trash";
 import { parseTl } from "../lib/pos";
+import { onSite } from "../lib/menu";
 import { ImageField } from "../components/ImageField";
 import { Thumb } from "../components/Thumb";
 import type { Category, MenuDoc, MenuItem } from "../api/types";
@@ -33,9 +34,9 @@ const priceText = (i: MenuItem) => {
 };
 const blank = (category: string): MenuItem => ({ id: "", category, name: "", price: null, allergens: [], available: true, tags: [], sizes: [] });
 const EMPTY: MenuDoc = { categories: [], items: [] };
-type Filter = "all" | "out" | "noprice" | "featured";
+type Filter = "all" | "out" | "hidden" | "noprice" | "featured";
 const FILTERS: Record<Filter, [string, (i: MenuItem) => boolean]> = {
-  all: ["Tümü", () => true], out: ["Tükenenler", (i) => i.available === false], noprice: ["Fiyatı olmayanlar", (i) => !priceText(i)], featured: ["Öne çıkanlar", (i) => !!i.featured]
+  all: ["Tümü", () => true], out: ["Tükenenler", (i) => i.available === false], hidden: ["Gizlenenler", (i) => !!i.hidden], noprice: ["Fiyatı olmayanlar", (i) => !priceText(i)], featured: ["Öne çıkanlar", (i) => !!i.featured]
 };
 
 export function MenuPage() {
@@ -95,7 +96,7 @@ export function MenuPage() {
     <ContentPage title="Site Menüsü" c={c} sub="İnternet sitesindeki menü. Değişiklikler Yayınla'ya basınca siteye çıkar; kasadaki fiyatlar ayrıdır.">
       {createPortal(<section className="print-menu" aria-hidden="true">
         <header><h1>Menü</h1><img src="./logo.webp" alt="Coffee The Muse" /></header>
-        {cats.map((x) => { const rows = data.items.filter((i) => i.category === x.id && i.available !== false); return rows.length ? (
+        {cats.map((x) => { const rows = onSite(data).filter((i) => i.category === x.id && i.available !== false); return rows.length ? (
           <div key={x.id}><h2>{x.name}</h2>{rows.map((i) => <p key={i.id}><span><b>{i.name}</b>{i.description ? ` — ${i.description}` : ""}</span><span>{priceText(i)}</span></p>)}</div>
         ) : null; })}
       </section>, document.body)}
@@ -116,7 +117,7 @@ export function MenuPage() {
             <div key={x.id} className="flex items-center gap-2 border-t border-espresso/10 py-2 dark:border-cream/10">
               <button className="btn-ghost !px-3" disabled={!n} onClick={() => moveCat(n, -1)} aria-label={`${x.name} yukarı`}><ArrowUp size={18} /></button>
               <button className="btn-ghost !px-3" disabled={n === cats.length - 1} onClick={() => moveCat(n, 1)} aria-label={`${x.name} aşağı`}><ArrowDown size={18} /></button>
-              <div className="min-w-0 flex-1 pl-2"><b>{x.name}</b><div className="truncate text-sm opacity-70">{data.items.filter((i) => i.category === x.id).length} ürün{x.description && ` · ${x.description}`}</div></div>
+              <div className="min-w-0 flex-1 pl-2"><span className="flex flex-wrap items-center gap-2"><b>{x.name}</b>{x.hidden && <Pill tone="wait">Gizli</Pill>}</span><div className="truncate text-sm opacity-70">{data.items.filter((i) => i.category === x.id).length} ürün{x.description && ` · ${x.description}`}</div></div>
               <button className="btn-ghost !px-3" onClick={() => setCatEdit(x)} aria-label={`${x.name} düzenle`}><Pencil size={18} /></button>
               <button className="btn-ghost !px-3" onClick={() => delCat(x)} aria-label={`${x.name} sil`}><Trash2 size={18} /></button>
             </div>
@@ -134,14 +135,14 @@ export function MenuPage() {
             return <section key={x.id} className="card !py-3">
               <div className="flex items-center gap-3 pb-2">
                 <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={all} onChange={() => setSel(all ? sel.filter((s) => !items.some((i) => i.id === s)) : [...new Set([...sel, ...items.map((i) => i.id)])])} aria-label={`${x.name}: hepsini seç`} />
-                <h2 className="text-xl">{x.name}</h2><span className="text-sm opacity-60">{items.length} ürün</span>
+                <h2 className="text-xl">{x.name}</h2>{x.hidden && <Pill tone="wait">Kategori gizli</Pill>}<span className="text-sm opacity-60">{items.length} ürün</span>
               </div>
               {items.map((i) => (
                 <div key={i.id} className={`flex items-center gap-3 border-t border-espresso/10 py-2 dark:border-cream/10 ${sel.includes(i.id) ? "-mx-2 rounded-lg bg-caramel/15 px-2" : ""}`}>
                   <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label={`${i.name} seç`} />
                   <button className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80" onClick={() => setEdit(i)} aria-label={`${i.name} düzenle`}>
                     <Thumb src={i.image} icon={Coffee} className="h-12 w-12" />
-                    <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><b>{i.name}</b>{i.featured && <Star size={16} fill="currentColor" className="text-caramel" aria-label="Ana sayfada öne çıkıyor" />}{i.available === false && <Pill tone="bad">Tükendi</Pill>}</span>
+                    <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><b>{i.name}</b>{i.featured && <Star size={16} fill="currentColor" className="text-caramel" aria-label="Ana sayfada öne çıkıyor" />}{i.hidden && <Pill tone="wait">Gizli</Pill>}{i.available === false && <Pill tone="bad">Tükendi</Pill>}</span>
                       <span className="block truncate text-sm opacity-70">{i.description || "Açıklama yok"}</span></span>
                   </button>
                   {hasSizes(i) ? <button className="shrink-0 rounded-lg px-2 py-2 text-right text-sm font-semibold hover:bg-caramel/20" onClick={() => setEdit(i)} title="Boy fiyatlarını düzenle">{priceText(i)}</button>
@@ -161,6 +162,8 @@ export function MenuPage() {
             <button className="btn-primary !min-h-[44px] !px-4 !py-2" onClick={() => setBulk(true)}><Percent size={18} /> Fiyatları değiştir</button>
             <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: false }); setSel([]); }}>Tükendi yap</button>
             <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: true }); setSel([]); }}>Var yap</button>
+            {picked.some((i) => !i.hidden) && <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: true }); setSel([]); }}><EyeOff size={18} /> Gizle</button>}
+            {picked.some((i) => i.hidden) && <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: undefined }); setSel([]); }}>Göster</button>}
             <select className="min-h-[44px] rounded-xl border border-cream/30 bg-espresso px-3 font-semibold" value="" aria-label="Kategoriye taşı" onChange={(e) => { patchMany(sel, { category: e.target.value }); setSel([]); }}><option value="" disabled>Kategoriye taşı…</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
             <button className="btn !min-h-[44px] !px-3 !py-2 hover:bg-white/10" onClick={() => setSel([])} aria-label="Seçimi bırak"><X size={20} /></button>
           </div>}
@@ -197,7 +200,8 @@ function CatModal({ cat, onClose, onSave }: { cat: Category; onClose: () => void
   return <Modal title={cat.id ? "Kategoriyi düzenle" : "Yeni kategori"} onClose={onClose} footer={<><ApplyHint /><button form="cat-form" className="btn-primary" disabled={!v.name.trim()}>Tamam</button></>}>
     <form id="cat-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ ...v, name: v.name.trim() }); }}>
       <Field label="Ad"><input className="field" autoFocus required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
-      <Field label="Açıklama (isteğe bağlı)"><textarea className="field" value={v.description || ""} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field></form></Modal>;
+      <Field label="Açıklama (isteğe bağlı)"><textarea className="field" value={v.description || ""} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
+      <Toggle label={v.hidden ? "Pasif: kategori ve içindeki ürünler sitede görünmez" : "Aktif: sitede görünür"} checked={!v.hidden} onChange={(on) => setV({ ...v, hidden: on ? undefined : true })} /></form></Modal>;
 }
 
 function ItemModal({ item, cats, onClose, onSave, onDelete }: { item: MenuItem; cats: Category[]; onClose: () => void; onSave: (i: MenuItem) => void; onDelete: () => void }) {
@@ -220,6 +224,7 @@ function ItemModal({ item, cats, onClose, onSave, onDelete }: { item: MenuItem; 
       <div><span className="label">Etiketler</span><div className="flex flex-wrap gap-2">{TAGS.map((t) => <PickChip key={t} on={(v.tags || []).includes(t)} onClick={() => set({ tags: toggle(v.tags, t) })}>{t}</PickChip>)}</div></div>
       <div><span className="label">İçindeki alerjenler</span><div className="flex flex-wrap gap-2">{Object.entries(ALLERGENS).map(([t, label]) => <PickChip key={t} on={(v.allergens || []).includes(t)} onClick={() => set({ allergens: toggle(v.allergens, t) })}>{label}</PickChip>)}</div></div>
       <div className="grid gap-x-6 sm:grid-cols-2">
+        <Toggle label={v.hidden ? "Pasif: sitede hiç görünmez" : "Aktif: sitede görünür"} checked={!v.hidden} onChange={(on) => set({ hidden: on ? undefined : true })} />
         <Toggle label={v.available !== false ? "Var" : "Tükendi (sitede öyle görünür)"} checked={v.available !== false} onChange={(a) => set({ available: a })} />
         <Toggle label={`Ana sayfada öne çıkar (en fazla ${MAX_FEATURED})`} checked={!!v.featured} onChange={(f) => set({ featured: f })} />
       </div>
