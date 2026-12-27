@@ -1,8 +1,7 @@
 // Windows 7 uyumlu masaüstü kabuğu (Electron 22 = Windows 7'yi destekleyen son sürüm).
-const { app, BrowserWindow, Tray, Menu, protocol, shell, nativeImage, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, Tray, Menu, protocol, shell, ipcMain, dialog } = require("electron");
 const path = require("path");
 const os = require("os");
-const fs = require("fs");
 const updates = require("./updater.cjs");
 const youtube = require("./youtube.cjs");
 const autostart = require("./autostart.cjs");
@@ -16,7 +15,8 @@ const DIST = path.join(__dirname, "..", "dist");
 // (Worker ALLOWED_ORIGINS içine "app://muse" eklenir).
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-const ICON = path.join(__dirname, "icon.png");
+// Windows, .ico içinden ekran ölçeğine uyan boyu seçer; macOS tray@2x.png dosyasını kendisi bulur
+const ICON = path.join(__dirname, process.platform === "win32" ? "icon.ico" : "tray.png");
 
 // Windows bildirimleri bu kimlikle gösterilir (package.json > build.appId ile aynı olmalı)
 app.setAppUserModelId("tr.coffeethemuse.admin");
@@ -83,7 +83,7 @@ app.on("child-process-gone", (_e, d) => leaveWithWindows(d));
 app.on("render-process-gone", (_e, _wc, d) => leaveWithWindows(d));
 
 function createTray() {
-  tray = new Tray(fs.existsSync(ICON) ? nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }) : nativeImage.createEmpty());
+  tray = new Tray(ICON);
   tray.setToolTip("The Muse Yönetim");
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Siteyi aç", click: () => shell.openExternal(SITE) },

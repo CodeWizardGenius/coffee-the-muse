@@ -1,7 +1,7 @@
 {
   "name": "muse-admin",
   "private": true,
-  "version": "0.1.28",
+  "version": "0.1.29",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -50,7 +50,7 @@
     "afterPack": "electron/set-icon.cjs",
     "win": {
       "target": "nsis",
-      "icon": "build/icon.ico",
+      "icon": "electron/icon.ico",
       "signAndEditExecutable": false
     },
     "nsis": {

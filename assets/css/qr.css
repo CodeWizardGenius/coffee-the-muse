@@ -28,10 +28,9 @@
   gap: 0.65rem;
 }
 
-.qr-brand svg {
-  width: 38px;
-  height: 38px;
-  color: var(--cream);
+.qr-brand img {
+  width: auto;
+  height: 40px;
 }
 
 .qr-brand span {
@@ -242,25 +241,8 @@
 }
 
 .qr-card__logo {
-  width: clamp(2.4rem, 9vw, 3.1rem);
+  width: clamp(5.4rem, 20vw, 6.6rem);
   height: auto;
-  margin-bottom: 0.45rem;
-  color: var(--espresso);
-}
-
-.qr-card__brand small {
-  color: var(--copper-text);
-  font-size: 0.42rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
-}
-
-.qr-card__brand strong {
-  margin-top: 0.25rem;
-  font-family: var(--font-serif);
-  font-size: clamp(1.1rem, 3.4vw, 1.45rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
 }
 
 .qr-card__table {
@@ -379,6 +361,10 @@
     page-break-after: always;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .qr-card__logo {
+    width: 32mm;
   }
 
   .qr-card:last-child {

@@ -40,9 +40,8 @@
 }
 
 .masa-brand__mark {
-  width: 34px;
-  height: 34px;
-  color: var(--cream);
+  width: auto;
+  height: 36px;
 }
 
 .masa-brand__text {
@@ -1270,18 +1269,10 @@
   text-align: center;
 }
 
-.offline-card__mark {
-  width: 76px;
-  height: 76px;
+.offline-card__logo {
+  width: min(200px, 60vw);
+  height: auto;
   margin: 0 auto 1.4rem;
-  color: var(--cream);
-}
-
-.offline-card__eyebrow {
-  color: var(--copper-light);
-  font-size: 0.56rem;
-  font-weight: 800;
-  letter-spacing: 0.24em;
 }
 
 .offline-card h1 {
@@ -1292,7 +1283,7 @@
   letter-spacing: -0.04em;
 }
 
-.offline-card p:not(.offline-card__eyebrow) {
+.offline-card p {
   margin-top: 0.8rem;
   color: rgba(243, 235, 221, 0.62);
   font-size: 0.82rem;

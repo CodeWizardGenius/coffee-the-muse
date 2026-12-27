@@ -94,7 +94,7 @@ export function MenuPage() {
   return (
     <ContentPage title="Site Menüsü" c={c} sub="İnternet sitesindeki menü. Değişiklikler Yayınla'ya basınca siteye çıkar; kasadaki fiyatlar ayrıdır.">
       {createPortal(<section className="print-menu" aria-hidden="true">
-        <h1>The Muse · Menü</h1>
+        <header><h1>Menü</h1><img src="./logo.webp" alt="Coffee The Muse" /></header>
         {cats.map((x) => { const rows = data.items.filter((i) => i.category === x.id && i.available !== false); return rows.length ? (
           <div key={x.id}><h2>{x.name}</h2>{rows.map((i) => <p key={i.id}><span><b>{i.name}</b>{i.description ? ` — ${i.description}` : ""}</span><span>{priceText(i)}</span></p>)}</div>
         ) : null; })}

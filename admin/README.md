@@ -16,7 +16,7 @@ npm run electron:start     # derleyip masaüstü penceresinde açar
 ```powershell
 npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 bit)
 ```
-İkonlar `assets/icons/`ten üretilmiştir: `electron/icon.png` (pencere, tepsi), `build/icon.ico` (exe, kısayol, installer). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
+İkonlar ve logolar `python scripts/render-logo.py` ile üretilir (kök klasörde; kaynak `docs/logo/kaynak.jpg`): `electron/icon.ico` (pencere, görev çubuğu, tepsi, exe, kısayol, installer), `electron/tray.png` ve `build/icon.icns` (macOS), `public/logo-print.webp` (adisyon çıktısı). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
 
 ## Bildirimler
 Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir, WhatsApp mesajları anında gelir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).

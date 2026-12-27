@@ -50,7 +50,8 @@ Tek menü kaynağı `data/menu.json`:
 ## PWA
 
 - `manifest.webmanifest`: ad “The Muse”, `start_url` ve `scope` → `./` (GitHub Pages alt yolu için mutlak `/` yok)
-- İkonlar: `assets/icons/icon-192.png`, `icon-512.png` (any), `maskable-512.png` (maskable), `apple-touch-icon.png` (180), `favicon-32.png`; SVG kaynak dosyaları build dışı referans olarak kalır
+- Logo: kaynak `docs/logo/kaynak.jpg`. Değişirse `python scripts/render-logo.py` (Pillow gerekir) sitenin, telefon sürümünün ve masaüstü uygulamasının bütün logo ve ikonlarını yeniden üretir; elle çizilen tek dosya `assets/favicon.svg`. Paylaşım görseli (`assets/img/og-image.jpg`) ve kök sayfa deposu (`CodeWizardGenius.github.io`) ayrıca güncellenir
+- İkonlar: `assets/icons/icon-192.png`, `icon-512.png` (any), `maskable-512.png` (maskable), `apple-touch-icon.png` (180), `favicon-32/48/96.png`, `favicon.svg`, kökte `favicon.ico`
 - `sw.js` kökte: HTML sayfaları ve `data/*.json` network-first (3,5 sn içinde yanıt yoksa veya çevrimdışıysa önbellek), CSS/JS/görseller cache-first; yollar göreli olduğu için `/coffee-the-muse/` alt dizininde çalışır
 - `menu.html?masa=N` hero'da masa rozeti gösterir; WhatsApp mesajlarına "(Masa N)" eklenir
 - Chromium tabanlı tarayıcılarda `beforeinstallprompt` ile “Ana ekrana ekle”

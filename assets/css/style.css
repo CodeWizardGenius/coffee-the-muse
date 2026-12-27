@@ -137,13 +137,6 @@ address {
   outline-offset: 5px;
 }
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
 .container {
   width: min(calc(100% - (var(--gutter) * 2)), var(--max-width));
   margin-inline: auto;
@@ -507,73 +500,9 @@ a:focus-visible .arrow--up {
   text-align: center;
 }
 
-.preloader__mark-wrap {
-  position: relative;
-  width: 102px;
-  height: 102px;
-  margin-bottom: 1.6rem;
-}
-
-.preloader__mark {
-  width: 100%;
-  height: 100%;
-  color: var(--cream);
-  animation: markFloat 3.5s ease-in-out infinite;
-}
-
-.preloader__steam {
-  position: absolute;
-  top: -17px;
-  z-index: -1;
-  width: 2px;
-  height: 40px;
-  border-radius: 999px;
-  background: linear-gradient(to top, transparent, rgba(214, 161, 112, 0.5));
-  filter: blur(1px);
-  opacity: 0;
-  animation: steamRise 2.6s var(--ease-soft) infinite;
-}
-
-.preloader__steam--1 {
-  left: 35%;
-  animation-delay: 0.2s;
-}
-
-.preloader__steam--2 {
-  left: 49%;
-  height: 52px;
-  animation-delay: 1s;
-}
-
-.preloader__steam--3 {
-  left: 63%;
-  animation-delay: 1.75s;
-}
-
-.preloader__word {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.05rem;
-  font-family: var(--font-serif);
-  font-size: 2rem;
-  font-weight: 330;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.preloader__word span {
-  font-family: var(--font-sans);
-  font-size: 0.54rem;
-  font-weight: 700;
-  letter-spacing: 0.48em;
-  opacity: 0.55;
-  transform: translateX(0.24em);
-}
-
-.preloader__word em {
-  color: var(--copper-light);
-  font-weight: 330;
+.preloader__logo {
+  width: min(230px, 56vw);
+  height: auto;
 }
 
 .preloader__tagline {
@@ -607,18 +536,6 @@ a:focus-visible .arrow--up {
   0% { transform: scaleX(0); }
   55% { transform: scaleX(0.68); }
   100% { transform: scaleX(1); }
-}
-
-@keyframes markFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes steamRise {
-  0% { opacity: 0; transform: translateY(14px) scaleX(1); }
-  30% { opacity: 1; }
-  75% { opacity: 0; transform: translateY(-25px) scaleX(1.6); }
-  100% { opacity: 0; transform: translateY(-34px) scaleX(1.9); }
 }
 
 /* =========================================================
@@ -679,9 +596,8 @@ a:focus-visible .arrow--up {
 }
 
 .brand__mark {
-  width: 44px;
-  height: 44px;
-  color: var(--cream);
+  width: auto;
+  height: 46px;
   transition: transform 0.55s var(--ease-out);
 }
 
@@ -1971,10 +1887,9 @@ body.is-loaded .hero__line-inner {
   color: var(--cream-muted);
 }
 
-.about__signature svg {
-  width: 40px;
-  height: 40px;
-  color: var(--cream);
+.about__signature img {
+  width: auto;
+  height: 46px;
 }
 
 .about__signature span {
@@ -2470,10 +2385,9 @@ body.is-loaded .hero__line-inner {
   gap: 1rem;
 }
 
-.footer-brand > svg {
-  width: 72px;
-  height: 72px;
-  color: var(--cream);
+.footer-brand > img {
+  width: auto;
+  height: 76px;
 }
 
 .footer-brand > span {
@@ -2905,8 +2819,7 @@ body.is-loaded .hero__line-inner {
   }
 
   .brand__mark {
-    width: 38px;
-    height: 38px;
+    height: 42px;
   }
 
   .brand__name {
@@ -3080,11 +2993,6 @@ body.is-loaded .hero__line-inner {
     text-align: left;
   }
 
-  .footer__brand > svg {
-    width: 58px;
-    height: 58px;
-  }
-
   .nav-overlay__inner {
     padding-bottom: 1.3rem;
   }
@@ -3228,8 +3136,7 @@ body.is-loaded .hero__line-inner {
 
 @media (max-width: 400px) {
   .brand__mark {
-    width: 34px;
-    height: 34px;
+    height: 38px;
   }
 
   .brand__name {
@@ -3412,11 +3319,6 @@ body.is-loaded .hero__line-inner {
   padding-block: 2rem 4rem;
 }
 
-.legal-page__brand .brand__mark {
-  width: 44px;
-  height: 44px;
-}
-
 .legal-page__content {
   padding-top: 3.5rem;
 }
@@ -3490,11 +3392,6 @@ body.is-loaded .hero__line-inner {
   min-height: 100svh;
   margin-inline: auto;
   padding-block: 2rem;
-}
-
-.error-page__brand .brand__mark {
-  width: 44px;
-  height: 44px;
 }
 
 .error-page__content {
@@ -4207,9 +4104,9 @@ body:has(.site-closed:not([hidden])) {
   text-decoration: none;
 }
 
-.review-page__brand svg {
-  width: 40px;
-  height: 40px;
+.review-page__brand img {
+  width: auto;
+  height: 42px;
 }
 
 .review-page__brand span {

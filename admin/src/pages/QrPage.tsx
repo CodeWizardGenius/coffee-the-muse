@@ -91,13 +91,7 @@ function QrCard({ title, number, url, className }: CardData & { className?: stri
     <svg viewBox="0 0 105 148" className={className} role="img" aria-label={`${title}${number ? ` ${number}` : ""} QR kartı`}>
       <rect width={105} height={148} fill="#FFFDF8" />
       <rect x={6} y={6} width={93} height={136} fill="none" stroke="#1E1410" strokeOpacity={0.25} strokeWidth={0.2} />
-      <svg x={45} y={11} width={15} height={15} viewBox="76 76 370 370">
-        <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="#1E1410" strokeWidth={32} strokeLinecap="round" />
-        <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="#1E1410" stroke="#1E1410" strokeWidth={22} strokeLinejoin="round" />
-        <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B" />
-      </svg>
-      {text(31, 2.4, "COFFEE", { letterSpacing: 0.8, fontWeight: 600, fill: "#8A5526" })}
-      {text(37.5, 6.4, "The Muse", { className: "font-serif" })}
+      <image x={37.5} y={9} width={30} height={30} href="./logo.webp" />
       {text(53, 12.5, <>{title}{number && <tspan fill="#A8652F"> {number}</tspan>}</>, { className: "font-serif" })}
       <rect x={25} y={59} width={55} height={55} fill="#fff" stroke="#1E1410" strokeOpacity={0.2} strokeWidth={0.2} />
       <svg x={25} y={59} width={55} height={55} viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges"><path d={qr.path} fill="#1E1410" /></svg>

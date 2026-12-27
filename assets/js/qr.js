@@ -32,17 +32,13 @@
     return url.href;
   };
 
-  const LOGO = `<svg class="qr-card__logo" viewBox="76 76 370 370" fill="none" aria-hidden="true" focusable="false">
-      <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round"/>
-      <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="currentColor" stroke="currentColor" stroke-width="22" stroke-linejoin="round"/>
-      <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B"/>
-    </svg>`;
+  const LOGO = '<img class="qr-card__logo" src="../assets/img/logo.webp" alt="Coffee The Muse" width="560" height="563">';
 
   const makeCard = (masa, base) => {
     const card = document.createElement("article");
     card.className = "qr-card";
     card.innerHTML = `
-      <div class="qr-card__brand">${LOGO}<small>COFFEE</small><strong>The Muse</strong></div>
+      <div class="qr-card__brand">${LOGO}</div>
       <p class="qr-card__table">Masa <span>${masa}</span></p>
       <div class="qr-card__code" data-qr></div>
       <p class="qr-card__hint"><strong>Menü için okut</strong>Kameranızı karekoda tutun</p>
@@ -79,7 +75,7 @@
     const card = document.createElement("article");
     card.className = "qr-card qr-card--review";
     card.innerHTML = `
-      <div class="qr-card__brand">${LOGO}<small>COFFEE</small><strong>The Muse</strong></div>
+      <div class="qr-card__brand">${LOGO}</div>
       <p class="qr-card__table">Deneyiminizi<br>paylaşın</p>
       <div class="qr-card__code" data-qr></div>
       <p class="qr-card__hint"><strong>Google'da yorum yazın</strong>Görüşünüz bizim için değerli</p>

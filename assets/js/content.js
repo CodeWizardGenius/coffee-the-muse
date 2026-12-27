@@ -177,7 +177,7 @@
     screen.className = "site-maintenance";
     screen.setAttribute("role", "alertdialog");
     screen.setAttribute("aria-label", "Bakım modu");
-    screen.innerHTML = '<img src="assets/logo-mark.svg" width="96" height="96" alt=""><h1>Kısa bir mola veriyoruz ☕</h1><p>Sitemizi yeniliyoruz, birazdan buradayız.</p>';
+    screen.innerHTML = '<img src="assets/img/logo.webp" width="220" height="221" alt="Coffee The Muse"><h1>Kısa bir mola veriyoruz ☕</h1><p>Sitemizi yeniliyoruz, birazdan buradayız.</p>';
     Array.from(document.body.children).forEach((node) => { node.inert = true; });
     document.body.append(screen);
     document.documentElement.classList.add("is-maintenance");

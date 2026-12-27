@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v39";
+const VERSION = "muse-v40";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -44,9 +44,8 @@ const CORE_ASSETS = [
   "./assets/js/ScrollTrigger.min.js",
   "./assets/js/lenis.min.js",
   "./assets/js/vendor/qrcode.min.js",
-  "./assets/logo-mark.svg",
-  "./assets/icons/icon-source.svg",
-  "./assets/icons/maskable-source.svg",
+  "./assets/img/logo.webp",
+  "./assets/img/logo-mark.webp",
   "./assets/icons/apple-touch-icon.png",
   "./assets/favicon.svg",
   "./assets/icons/favicon-32.png",

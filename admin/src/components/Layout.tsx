@@ -79,7 +79,7 @@ export function Layout() {
       {small && open && <button className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} aria-label="Menüyü kapat" />}
       <aside hidden={small && !open} className={`${small ? "fixed inset-y-0 left-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xl" : ""} ${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-3 text-cream transition-all dark:border-r dark:border-cream/10`}>
         <div className={`mb-4 flex items-center gap-3 ${open ? "pl-2" : "flex-col"}`}>
-          <img src="./logo-mark.svg" alt="" className="h-11 w-11 shrink-0" />
+          <img src="./logo-mark.webp" alt="" className="h-12 w-auto shrink-0" />
           {open && <span className="flex-1 whitespace-nowrap font-serif text-xl">The Muse</span>}
           <button className="flex h-12 w-12 items-center justify-center rounded-xl hover:bg-white/10" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Menüyü daralt" : "Menüyü genişlet"}><MenuIcon /></button>
         </div>

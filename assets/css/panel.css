@@ -26,10 +26,9 @@
   gap: 0.65rem;
 }
 
-.panel-brand svg {
-  width: 38px;
-  height: 38px;
-  color: var(--cream);
+.panel-brand img {
+  width: auto;
+  height: 40px;
 }
 
 .panel-brand span {

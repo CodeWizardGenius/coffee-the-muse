@@ -346,7 +346,7 @@ function DiscountModal({ order, busy, err, onClose, onSave }: { order: PosOrder;
 /** Yalnızca kâğıtta görünür (index.css > .print-receipt). */
 function Receipt({ order }: { order: PosOrder }) {
   return <section className="print-receipt" aria-hidden="true">
-    <h1>Coffee The Muse</h1>
+    <img src="./logo-print.webp" alt="Coffee The Muse" />
     <p><span>{order.tableName}</span><span>{new Date().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span></p>
     <hr />
     {order.lines.map((l) => <p key={l.id}><span>{l.qty}× {l.name}{l.note && ` (${l.note})`}</span><span>{tl(l.price * l.qty)}</span></p>)}

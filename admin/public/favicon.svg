@@ -1,11 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="66 66 390 390" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
   <title id="t">Coffee The Muse</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="#1E1410" stroke-width="56"/>
-    <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="#1E1410" stroke="#1E1410" stroke-width="46"/>
-    <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#1E1410" stroke="#1E1410" stroke-width="24"/>
-    <path d="M350 268h20a47 47 0 0 1 0 94h-36" fill="none" stroke="#F6EDDF" stroke-width="32"/>
-    <path d="M101 208h40l87 104 87-104h40v90a127 127 0 0 1-254 0Z" fill="#F6EDDF" stroke="#F6EDDF" stroke-width="22"/>
-    <path d="M228 86Q241.1 154.9 310 168Q241.1 181.1 228 250Q214.9 181.1 146 168Q214.9 154.9 228 86Z" fill="#E08A4B"/>
-  </g>
+  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="470" y1="40" x2="850" y2="620">
+    <stop offset="0" stop-color="#FFD976"/><stop offset=".28" stop-color="#E9A233"/><stop offset=".46" stop-color="#FFEDA3"/><stop offset=".68" stop-color="#E39A2B"/><stop offset=".86" stop-color="#FFE48F"/><stop offset="1" stop-color="#EBA93A"/>
+  </linearGradient>
+  <rect width="512" height="512" rx="113" fill="#1E1410"/>
+  <path transform="translate(-165.0 48.0) scale(0.6481)" fill="url(#g)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round" fill-rule="evenodd" d="M592.8 74C592.8 143.1 676.7 130 676.7 175C676.7 214.5 573 220.4 573 282C573 330.8 639.6 319.2 639.6 356C639.6 375.3 609.3 397.8 624 395.1C634.8 378.8 655.7 371.3 655.7 347C655.7 321.9 629.4 316.1 629.4 298C629.4 251.9 736.4 252.7 736.4 183C736.4 100.2 623.6 104.1 623.6 45C623.6 29.3 631.5 18.2 642 7.4C619.8 7.9 592.8 46.5 592.8 74ZM438.5 411C438.5 508.9 513.6 637.3 617 637.3C673.9 637.3 737.2 602.5 764 551.4C819 546.8 902.9 533.7 902.9 461C902.9 423.8 871 408.9 838.2 408.9C824.6 408.9 811.6 412.3 798 412.5C795 412.4 796.3 394.8 796.3 392C796.3 348.6 730.9 353.1 689 353.1C682.1 353.1 677.1 352.4 677.1 361C677.1 365.8 682 367.5 686 367.6C701.5 371.5 758.2 375.6 758.2 395C758.2 415.2 633.6 425 615 425C594.8 425 486.2 422.8 486.2 397C486.2 377.7 585.2 368.1 602 365.8C607.8 365.1 610.6 364.7 610.6 358C610.6 351.7 598.1 353.1 594 353.1C552.1 353.1 438.5 355.7 438.5 411ZM758.2 429C757.9 502.6 716.1 602.7 629 602.7C549.6 602.7 499.6 516.3 495 446.4C537 448.8 562.3 453.5 607 453.5C664.8 453.5 705.6 437.9 758.2 429ZM820 433.7C836.4 433.7 860.4 449.5 860.4 471C860.4 509 812.1 528.3 780 524.8C784.9 496.1 794.2 468.7 795.2 437C797.7 434.4 816 433.7 820 433.7Z"/>
 </svg>
