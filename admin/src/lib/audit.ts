@@ -9,9 +9,10 @@ const ACTIONS: Record<string, string> = {
   "içerik.yayınla": "Yayınladı", "içerik.taslak": "Taslak kaydetti", "çöp.sil": "Sildi", "çöp.geri-al": "Çöpten geri aldı", "medya.yükle": "Fotoğraf yükledi",
   "google.yorum-cevabı": "Google yorumuna cevap yazdı", "google.cevap-sil": "Google yorum cevabını sildi",
   "google.menü-gönder": "Sitedeki menüyü Google'a gönderdi", "google.menü-düzenle": "Google menüsünü düzenledi",
+  "facebook.düzenle": "Facebook Sayfasını düzenledi", "facebook.mesaj": "Facebook mesajına yanıt yazdı", "facebook.mesaj-sil": "Facebook yazışmasını uygulamadan sildi",
   "kasa.qty": "Adisyonda adet azalttı", "kasa.discount": "Adisyona indirim yaptı", "kasa.move": "Masayı taşıdı", "kasa.undo": "Kapanan adisyonu geri aldı",
   "kasa.product": "Kasa ürününü değiştirdi", "kasa.table": "Masa listesini değiştirdi",
-  "whatsapp.ekle": "WhatsApp bildirimine numara ekledi", "whatsapp.çıkar": "WhatsApp bildiriminden numara çıkardı", "whatsapp.güncelle": "WhatsApp bildirimini değiştirdi", "cihaz.çıkar": "Cihazı listeden çıkardı",
+  "whatsapp.ekle": "WhatsApp bildirimine numara ekledi", "whatsapp.çıkar": "WhatsApp bildiriminden numara çıkardı", "whatsapp.güncelle": "WhatsApp bildirimini değiştirdi", "cihaz.çıkar": "Cihazı listeden çıkardı", "mesajlar.sil": "WhatsApp sohbetini sildi",
   "kasa.reward": "Muse Kart ikramı", "kasa.quick": "Muse Kart ikramı"
 };
 /** Kaç gün önce, "2026-12-26" biçiminde. resetHour: günün değiştiği saat */
@@ -25,7 +26,7 @@ export const actionText = (r: AuditRow) => ACTIONS[r.action] ?? r.action;
 
 /** Google yorum numarası ve dosya adı gibi teknik değerler yerine okunur karşılığı. */
 export const targetText = (r: AuditRow) => {
-  if (/^(google|kasa)\./.test(r.action)) return r.detail;
+  if (/^(google|kasa|facebook)\./.test(r.action)) return r.detail;
   if (r.action === "medya.yükle" || r.action === "kullanıcı.şifre" || r.action === "giriş") return "";
   const [key, ...label] = r.target.split(": "); // "menu: Latte" → "Menü: Latte"
   return CONTENT_NAMES[key] ? [CONTENT_NAMES[key], ...label].join(": ") : r.target;

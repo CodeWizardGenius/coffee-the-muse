@@ -5,12 +5,12 @@ import { Field, Toggle } from "../components/ui";
 import { ask, tell } from "../lib/dialog";
 import type { DayHours, SiteDoc, SpecialDay } from "../api/types";
 
-const DAYS: [string, string][] = [["monday", "Pazartesi"], ["tuesday", "Salı"], ["wednesday", "Çarşamba"], ["thursday", "Perşembe"], ["friday", "Cuma"], ["saturday", "Cumartesi"], ["sunday", "Pazar"]];
+export const DAYS: [string, string][] = [["monday", "Pazartesi"], ["tuesday", "Salı"], ["wednesday", "Çarşamba"], ["thursday", "Perşembe"], ["friday", "Cuma"], ["saturday", "Cumartesi"], ["sunday", "Pazar"]];
 const EMPTY = { name: "", description: "", phone: "", whatsapp: "", instagram: "", googleMapsUrl: "", address: { full: "" }, hours: {} } as SiteDoc;
 const USUAL: DayHours = { open: "10:00", close: "24:00" };
 
 /** Açılış ve kapanış; "24:00" ekranda 00:00 yazılır. */
-const Times = ({ label, open, close, disabled, onChange }: { label: string; open: string; close: string; disabled?: boolean; onChange: (p: { open?: string; close?: string }) => void }) => (
+export const Times = ({ label, open, close, disabled, onChange }: { label: string; open: string; close: string; disabled?: boolean; onChange: (p: { open?: string; close?: string }) => void }) => (
   <div className="flex items-center gap-2">
     <input className="field !w-32" type="time" aria-label={`${label} açılış`} disabled={disabled} value={open} onChange={(e) => onChange({ open: e.target.value })} /><span aria-hidden="true">–</span>
     <input className="field !w-32" type="time" aria-label={`${label} kapanış`} disabled={disabled} value={close === "24:00" ? "00:00" : close} onChange={(e) => onChange({ close: e.target.value === "00:00" ? "24:00" : e.target.value })} />

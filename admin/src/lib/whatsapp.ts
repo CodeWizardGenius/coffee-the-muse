@@ -18,5 +18,9 @@ const TEMPORARY = [1, 2, 131000, 131016, 131057];
 /** Yönetici ne yapacağını anlasın; tanınmayan kod araştırılabilsin diye yanında durur. */
 export const failReason = (code: number) => REASONS[code] ?? (TEMPORARY.includes(code) || (code >= 500 && code < 600) ? `Meta'da geçici bir sorun var (${code}).` : code >= 200 && code < 300 ? REASONS[10] : `Meta kabul etmedi (hata ${code}).`);
 
+const LABELS: Record<string, string> = { image: "Fotoğraf", video: "Video", audio: "Ses kaydı", document: "Belge", sticker: "Çıkartma", location: "Konum", contacts: "Kişi kartı", order: "Sipariş", revoked: "Mesaj silindi", media_placeholder: "Eski dosya", unsupported: "Yalnızca telefonda görünen mesaj" };
+/** Sohbet listesi ve bildirimde tek satır */
+export const messageLabel = (type: string, text: string) => [LABELS[type], text].filter(Boolean).join(": ") || "Mesaj";
+
 /** "905XXXXXXXXX" → "05XX XXX XX XX" */
 export const phoneText = (phone: string) => (/^90\d{10}$/.test(phone) ? `0${phone.slice(2, 5)} ${phone.slice(5, 8)} ${phone.slice(8, 10)} ${phone.slice(10)}` : `+${phone}`);

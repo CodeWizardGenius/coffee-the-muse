@@ -50,8 +50,9 @@ main { scrollbar-gutter: stable; }
 :where(a, button, select, summary):focus-visible, .peer:focus-visible + .switch { outline: 3px solid #C08552; outline-offset: 2px; }
 aside :focus-visible { outline-color: #F3EBDD; outline-offset: -3px; }
 /* Alçak ekranda (1366×768) yan menünün tamamı sığsın */
-@media (max-height: 850px) { .nav-item { min-height: 38px; } .nav-title { padding-top: 8px; padding-bottom: 0; } }
-@media (max-height: 740px) { .nav-item { min-height: 34px; } }
+@media (max-height: 930px) { .nav-item { min-height: 38px; } .nav-title { padding-top: 8px; padding-bottom: 0; } }
+@media (max-height: 830px) { .nav-item { min-height: 34px; } }
+@media (max-height: 740px) { .nav-item { min-height: 32px; } .nav-title { padding-top: 6px; } }
 
 /* "Menüyü yazdır": kâğıda yalnızca menü listesi çıkar */
 .print-menu { display: none; }

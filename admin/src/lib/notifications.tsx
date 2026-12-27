@@ -1,12 +1,16 @@
-// Masa çağrısı ve yeni Google yorumu bildirimleri: ses + Windows bildirimi + uygulama içi liste.
+// Masa çağrısı, WhatsApp mesajı ve yeni Google yorumu bildirimleri: ses + Windows bildirimi + uygulama içi liste.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, errorText } from "../api/client";
 import { useAuth } from "./auth";
+import { toastText } from "./emoji";
+import { messageText, personName, pollChats, unreadChats, useFacebookChats } from "./facebookChats";
+import { chatName, onIncoming, unreadOf, useInbox, useInboxLine } from "./inbox";
+import { messageLabel } from "./whatsapp";
 import type { GReview, TableCall } from "../api/types";
 
 const CALLS_EVERY = 10_000, REVIEWS_EVERY = 5 * 60_000;
-const SEEN_CALLS = "muse-seen-calls", SEEN_REVIEWS = "muse-seen-reviews", NEWS = "muse-new-reviews", SOUND = "muse-sound", DESKTOP = "muse-desktop-notify";
+const SEEN_PAGE = "muse-seen-facebook", SEEN_CALLS = "muse-seen-calls", SEEN_REVIEWS = "muse-seen-reviews", NEWS = "muse-new-reviews", SOUND = "muse-sound", DESKTOP = "muse-desktop-notify";
 
 export interface ReviewNews { id: string; author: string; rating: number; text: string; time: string; read: boolean }
 export const needsReply = (r: GReview) => !r.reply || r.reply.state === "rejected";
@@ -19,15 +23,16 @@ const readList = <T,>(key: string): T[] | null => {
 const save = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
 let audio: AudioContext | null = null;
-/** Çağrı: üç notalı, dikkat çeken zil. Yorum: iki notalı, yumuşak. */
-export async function ring(kind: "call" | "review") {
+type Kind = "call" | "review" | "message";
+const NOTES: Record<Kind, number[]> = { call: [784, 1046, 1318, 784, 1046, 1318], review: [659, 880], message: [988, 1319] };
+/** Çağrı: üç notalı, dikkat çeken zil. Yorum ve mesaj: iki notalı, yumuşak; mesajınki daha ince. */
+export async function ring(kind: Kind) {
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") await audio.resume();
     if (kind === "call") window.dispatchEvent(new Event("muse-ring")); // YouTube çalıyorsa zil duyulsun
-    const notes = kind === "call" ? [784, 1046, 1318, 784, 1046, 1318] : [659, 880];
     const peak = kind === "call" ? 0.4 : 0.22;
-    notes.forEach((freq, n) => {
+    NOTES[kind].forEach((freq, n) => {
       const at = audio!.currentTime + n * 0.18 + (kind === "call" && n > 2 ? 0.25 : 0);
       const osc = audio!.createOscillator(), gain = audio!.createGain();
       osc.type = "sine"; osc.frequency.value = freq;
@@ -43,6 +48,7 @@ export async function ring(kind: "call" | "review") {
 interface Ctx {
   calls: TableCall[]; news: ReviewNews[]; unread: number; problem: string;
   /** Cevap bekleyen Google yorumu; henüz bilinmiyorsa null */ waiting: number | null; setWaiting: (n: number) => void;
+  /** Okunmamış WhatsApp mesajı */ messages: number; /** Okunmamış Facebook mesajı */ pageMessages: number;
   sound: boolean; setSound: (v: boolean) => void; desktop: boolean; setDesktop: (v: boolean) => void;
   closeCall: (id: string) => Promise<void>; markRead: () => void; test: () => void;
 }
@@ -62,13 +68,34 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const prefs = useRef({ sound, desktop }); prefs.current = { sound, desktop };
   const closed = useRef(new Set<string>()); // kapatılan çağrı, yoldaki eski yanıtla geri gelmesin
 
-  const show = (kind: "call" | "review", title: string, body: string, tag: string, to?: string) => {
+  const show = (kind: Kind, title: string, body: string, tag: string, to?: string) => {
     if (prefs.current.sound) ring(kind);
     if (!document.hasFocus()) bridge()?.attention?.();
     if (!prefs.current.desktop || !("Notification" in window) || Notification.permission !== "granted") return;
-    const n = new Notification(title, { body, tag, silent: true, requireInteraction: kind === "call" });
+    const n = new Notification(toastText(title), { body: toastText(body), tag, silent: true, requireInteraction: kind === "call" });
     n.onclick = () => { bridge()?.showWindow?.(); window.focus(); if (to && !(window as any).__museDirty) nav(to); n.close(); };
   };
+
+  const office = role === "admin" || role === "editor"; // garsonun mesajlara yetkisi yok
+  useInboxLine(office);
+  const messages = unreadOf(useInbox().state);
+  useEffect(() => onIncoming((n, chat, m) => {
+    if (!chat || !m) return show("message", `${n} okunmamış WhatsApp mesajı`, "Okumak için tıklayın.", "inbox", "/mesajlar");
+    if (document.hasFocus() && (window as any).__museChat === chat.id) return; // sohbet zaten ekranda
+    show("message", chatName(chat), messageLabel(m.type, m.text).slice(0, 160), `inbox-${chat.id}`, `/mesajlar?sohbet=${chat.id}`);
+  }));
+
+  // Facebook mesajları: aynı mesaj ikinci kez haber verilmez; ilk çalışmada eskiler "görüldü" sayılır
+  const page = useFacebookChats().state;
+  useEffect(() => {
+    if (!page?.configured) return;
+    const known = localStorage.getItem(SEEN_PAGE), fresh = page.chats.filter((c) => c.unread && c.lastIn > Number(known));
+    localStorage.setItem(SEEN_PAGE, String(Math.max(Number(known), 1, ...page.chats.map((c) => c.lastIn))));
+    const [c] = fresh;
+    if (!known || !c || (document.hasFocus() && fresh.length === 1 && (window as any).__museChat === c.id)) return;
+    if (fresh.length > 1) return show("message", `${fresh.length} kişiden yeni Facebook mesajı`, fresh.map(personName).join(", ").slice(0, 160), "facebook", "/facebook-mesajlari");
+    show("message", `${personName(c)} (Facebook)`, messageText(c.messages.filter((m) => m.dir === "in").pop()!).slice(0, 160), `facebook-${c.id}`, `/facebook-mesajlari?kisi=${encodeURIComponent(c.id)}`);
+  }, [page]);
 
   useEffect(() => {
     let stop = false, callsBusy = false, reviewsBusy = false;
@@ -116,12 +143,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     // Garson yalnızca çağrıları alır, mutfak ikisini de almaz (sunucu da vermez)
     const timers: number[] = [];
     if (role !== "kitchen") { pollCalls(); timers.push(window.setInterval(pollCalls, CALLS_EVERY)); }
-    if (role === "admin" || role === "editor") { pollReviews(); timers.push(window.setInterval(pollReviews, REVIEWS_EVERY)); }
+    if (office) { pollReviews(); timers.push(window.setInterval(pollReviews, REVIEWS_EVERY)); pollChats(); timers.push(window.setInterval(pollChats, REVIEWS_EVERY)); }
     return () => { stop = true; timers.forEach((t) => clearInterval(t)); };
   }, [role]);
 
   const value: Ctx = {
-    calls, news, problem, waiting, setWaiting, unread: calls.length + news.filter((n) => !n.read).length,
+    calls, news, problem, waiting, setWaiting, messages, pageMessages: unreadChats(page), unread: calls.length + news.filter((n) => !n.read).length,
     sound, setSound: (v) => { localStorage.setItem(SOUND, v ? "1" : "0"); setSoundState(v); if (v) ring("review"); },
     desktop, setDesktop: (v) => { localStorage.setItem(DESKTOP, v ? "1" : "0"); setDesktopState(v); },
     closeCall: async (id) => { await api.closeCall(id); closed.current.add(id); setCalls((c) => c.filter((x) => x.id !== id)); },

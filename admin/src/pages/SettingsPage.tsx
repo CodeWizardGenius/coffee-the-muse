@@ -74,7 +74,7 @@ function Autostart() {
 
 function ThisComputer() {
   const { sound, setSound, desktop, setDesktop, test } = useNotifications();
-  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Bell size={20} /> Bu bilgisayardaki bildirimler</h2><p className="mt-1 opacity-80">Masa çağrısı ya da yeni Google yorumu gelince.</p>
+  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Bell size={20} /> Bu bilgisayardaki bildirimler</h2><p className="mt-1 opacity-80">Masa çağrısı, WhatsApp mesajı ya da yeni Google yorumu gelince.</p>
     <Toggle label="Ses çal" checked={sound} onChange={setSound} /><Toggle label="Windows bildirimi göster" checked={desktop} onChange={setDesktop} />
     <button className="btn-ghost mt-2" onClick={test}><Bell size={18} /> Dene</button></section>;
 }

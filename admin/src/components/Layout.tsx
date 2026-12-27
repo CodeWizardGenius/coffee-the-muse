@@ -25,7 +25,7 @@ export function Layout() {
   useEffect(() => { if (onYouTube) setYouTubeOpen(true); }, [onYouTube]);
   const [online, setOnline] = useState(navigator.onLine);
   const [dark, setDark] = useState(() => localStorage.getItem("muse-theme") ? localStorage.getItem("muse-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
-  const { waiting } = useNotifications();
+  const { waiting, messages, pageMessages } = useNotifications();
   const role = user?.role;
   const office = role === "admin" || role === "editor"; // garson yalnızca masaları görür
   const settings = useMemo(() => SETTINGS.filter((p) => mayOpen(p, role)), [role]);
@@ -37,7 +37,7 @@ export function Layout() {
   }, [role, office, settings]);
   const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, role)), [role]);
   const inSettings = settings.some((p) => p.to === pathname);
-  const badge: Record<string, number | null> = { "/yorumlar": waiting };
+  const badge: Record<string, number | null> = { "/yorumlar": waiting, "/mesajlar": messages, "/facebook-mesajlari": pageMessages };
   /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
   const go = async (to: string) => { if (to.split("?")[0] === pathname || (await confirmLeave())) nav(to); };
   const goRef = useRef(go); goRef.current = go;

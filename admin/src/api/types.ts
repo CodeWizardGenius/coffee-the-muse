@@ -95,3 +95,28 @@ export interface Device {
   first_seen: number; last_seen: number; /** son 20 dakikada haber geldi */ live: boolean; problems: { key: string; urgent: boolean; text: string }[];
   errors: { id: string; ts: number; type: DeviceErrorType; message: string; count: number }[]; days: { day: string; reports: number; ram: number; cpu: number; app: number }[];
 }
+
+/** WhatsApp mesajları (worker/src/inbox.js) */
+export interface InboxChat {
+  id: number; /** Müşteri numarasını gizlediyse boş */ phone: string; name: string; ts: number; type: string; text: string; dir: "in" | "out"; /** Müşterinin son mesajı */ lastIn: number; unread: number; /** Son yanıt gönderilemedi */ failed: boolean;
+}
+export interface InboxMessage {
+  id: string; /** Aynı saniyedeki mesajların sırası */ seq: number; /** Uygulamadan gönderilenin değişmeyen kimliği */ cid: string; chat: number; ts: number; dir: "in" | "out"; type: string; text: string; mime: string; /** Dosya adı; konumda "enlem,boylam" */ name: string; hasFile: boolean;
+  /** Yanıtlanan mesaj */ reply: string; reaction: string; mark: "" | "edited" | "revoked"; status: "" | "pending" | "sent" | "delivered" | "read" | "played" | "failed"; code: number;
+  /** Uygulamadan yazan kişi */ author: string; source: "app" | "phone";
+}
+export interface InboxState { rev: number; configured: boolean; chats: InboxChat[]; /** Hattın bağlantısının koptuğu an */ lostAt: number; windowMs: number; keepDays: number }
+
+/** Facebook Sayfası (worker/src/facebook.js) */
+export interface FacebookPage {
+  name: string; link: string; address: string; about: string; phone: string; email: string; website: string; impressum: string;
+  /** "mon_1_open": "10:00"; kapalı günün anahtarı yoktur */ hours: Record<string, string>;
+}
+export interface FacebookState { configured: boolean; link: string; page: FacebookPage | null }
+export interface FacebookSaved { /** geri okunamadıysa null */ page: FacebookPage | null; saved: (keyof FacebookPage)[]; /** kabul edildi, henüz eski görünüyor */ waiting: (keyof FacebookPage)[]; /** alan → Meta'nın hata kodu */ failed: Record<string, number> }
+
+/** Facebook Sayfasına gelen mesajlar (worker/src/facebook-chats.js) */
+export interface FacebookFile { id: string; name: string; type: "image" | "video" | "file"; /** Meta'nın süreli adresi; verilmediyse boş */ url: string }
+export interface FacebookMessage { id: string; ts: number; dir: "in" | "out"; text: string; files: FacebookFile[] }
+export interface FacebookChat { id: string; /** Kişinin bu Sayfaya özel kimliği */ to: string; name: string; ts: number; /** Kişinin son mesajı */ lastIn: number; unread: number; /** Eskiden yeniye, en çok 20 */ messages: FacebookMessage[] }
+export interface FacebookChats { configured: boolean; /** Meta onayı yok: müşterilerin mesajları eksik olabilir */ limited: boolean; windowMs: number; /** Meta'nın gelen kutusu */ inbox: string; chats: FacebookChat[]; /** Daha eski sohbet varsa dolu */ next: string }

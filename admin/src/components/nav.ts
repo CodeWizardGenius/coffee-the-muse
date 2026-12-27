@@ -1,5 +1,5 @@
 import type { Role } from "../api/types";
-import { Armchair, BarChart3, CheckCircle2, Coffee, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
+import { Armchair, BarChart3, CheckCircle2, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
 export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
@@ -15,9 +15,12 @@ export const GROUPS: { title: string; pages: Page[] }[] = [
     { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true, words: "ciro kazanç gün sonu" },
     { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true, words: "muse kart damga müdavim" }
   ] },
-  { title: "Google", pages: [
+  { title: "Müşteriyle iletişim", pages: [
+    { to: "/mesajlar", label: "WhatsApp Mesajları", icon: MessageCircle, words: "sohbet müşteri yanıt yaz" },
     { to: "/yorumlar", label: "Google Yorumları", icon: MessageSquare, words: "cevap yıldız puan" },
-    { to: "/google-menu", label: "Google'daki Menü", icon: MapPin, words: "haritalar" }
+    { to: "/google-menu", label: "Google'daki Menü", icon: MapPin, words: "haritalar" },
+    { to: "/facebook-mesajlari", label: "Facebook Mesajları", icon: MessagesSquare, words: "messenger sohbet müşteri yanıt yaz gelen kutusu" },
+    { to: "/facebook", label: "Facebook Sayfası", icon: Facebook, admin: true, words: "sosyal medya tanıtım künye çalışma saatleri" }
   ] },
   { title: "İnternet sitesi", pages: [
     { to: "/stok", label: "Var / Tükendi", icon: CheckCircle2, words: "stok bitti" },

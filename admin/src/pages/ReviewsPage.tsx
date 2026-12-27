@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, ExternalLink, Flag, Loader2, MessageSquare, Pencil, Play, RefreshCw, Search, Send, Star, Trash2 } from "lucide-react";
 import { ask as askUser } from "../lib/dialog";
 import { api, errorText } from "../api/client";
-import { Modal, Notice, PageHead, fmtDate } from "../components/ui";
+import { initialOf, Modal, Notice, PageHead, fmtDate } from "../components/ui";
 import { needsReply, useNotifications } from "../lib/notifications";
 import type { GReview } from "../api/types";
 
@@ -58,7 +58,7 @@ const Avatar = ({ r, big }: { r: GReview; big?: boolean }) => {
   const size = big ? "h-12 w-12 text-lg" : "h-10 w-10";
   return r.photo && !broken
     ? <img src={r.photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${size} shrink-0 rounded-full object-cover`} />
-    : <span aria-hidden className={`${size} flex shrink-0 items-center justify-center rounded-full bg-caramel/25 font-semibold`}>{r.author.charAt(0).toLocaleUpperCase("tr")}</span>;
+    : <span aria-hidden className={`${size} flex shrink-0 items-center justify-center rounded-full bg-caramel/25 font-semibold`}>{initialOf(r.author)}</span>;
 };
 
 const Status = ({ r }: { r: GReview }) => {

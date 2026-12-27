@@ -19,12 +19,31 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 İkonlar `assets/icons/`ten üretilmiştir: `electron/icon.png` (pencere, tepsi), `build/icon.ico` (exe, kısayol, installer). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
 
 ## Bildirimler
-Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
+Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir, WhatsApp mesajları anında gelir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
 
 ### WhatsApp bildirimi
 **Ayarlar > Site ve Bildirimler > WhatsApp bildirimi** (yalnızca yönetici): alıcı numaralar, her numaranın hangi bildirimi aldığı, deneme mesajı ve son 90 günün gönderim geçmişi. Kurulum ve sunucu tarafı: `worker/README.md` > WhatsApp bildirimi.
 - "Gönderildi" yalnızca Meta'nın mesajı kabul ettiğini gösterir; telefona ulaştığı bilinmez (bunun için Meta webhook'u gerekir, kurulmadı).
 - Gitmeyen mesajın nedeni `src/lib/whatsapp.ts` içindeki kod listesinden gelir.
+
+## WhatsApp Mesajları
+Kafenin hattına yazılanlar burada görünür ve buradan yanıtlanır (yönetici ve editör; garson göremez). Hattın bağlanması ve sunucu tarafı: `worker/README.md` > WhatsApp mesajları.
+- Bağlantıyı `NotificationsProvider` bütün sayfalarda açık tutar (`src/lib/inbox.ts`): yeni mesajda ses, Windows bildirimi ve menüde okunmamış sayısı çıkar.
+- Sohbet, pencere öndeyken açıksa okundu sayılır; müşteri o zaman mavi tik görür.
+- Yanıtlar yalnızca metindir. Müşterinin son mesajından 24 saat sonra yanıt kutusu kapanır.
+- Müşterinin fotoğrafı, sesi, videosu ve belgesi açılır; program ve sıkıştırılmış dosyalar indirilmez.
+- Yok: gruplar, aramalar, durumlar, dosya gönderme, yeni kişiye ilk mesaj.
+
+## Facebook Sayfası
+Kısa tanıtım, telefon, e-posta, site adresi, çalışma saatleri ve künye buradan değişir (yalnızca yönetici). Kurulum ve sunucu tarafı: `worker/README.md` > Facebook Sayfası.
+- Yalnızca değişen alanlar gider; kaydedilen bilgi Facebook'tan geri okunarak doğrulanır. Çevrimdışı kuyruğa alınmaz.
+- "İşletme sayfasından al" telefonu, e-postayı ve haftalık saatleri doldurur; kaydetmek ayrıca gerekir. Özel günler Facebook'a gitmez.
+- Adres, kuruluş tarihi, fiyat aralığı, hizmet bölgesi, logo, kapak ve WhatsApp düğmesi yalnızca Facebook'ta değişir.
+
+## Facebook Mesajları
+Sayfaya yazılanlar burada okunur ve yanıtlanır (yönetici ve editör). Açıkken 30 saniyede bir, başka sayfadayken 5 dakikada bir yenilenir; yeni mesajda ses ve bildirim gelir.
+- Yazışmayı yalnızca yönetici siler; uygulamadan kalkar, Facebook'ta kalır. Tek mesaj silinemez (Meta izin vermiyor).
+- Son mesajın üzerinden 24 saat geçince yanıt kutusu kapanır. Sohbet başına son 20 mesaj görünür.
 
 ## Cihazlar
 Uygulama girişten 30 saniye sonra ve 15 dakikada bir bilgisayarın durumunu sunucuya yollar (`electron/device.cjs` toplar, `src/lib/deviceReport.ts` açık oturumla gönderir). **Ayarlar > Cihazlar** sayfasını yalnızca yönetici görür.
@@ -54,7 +73,7 @@ Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garso
 - PIN sunucuda özetlenmiş olarak saklanır; 5 yanlış denemede 5 dakika kilitlenir. E-postası olmayan garson yalnızca PIN ile çalışır.
 
 ### Canlı bağlantı
-Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/till.ts`, `worker/src/pos-live.js`): başka ekranda yapılan değişiklik beklemeden görünür. Bağlantı kurulamazsa durum en geç 10 saniyede bir yeniden okunur.
+Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/live.ts`, `src/lib/till.ts`, `worker/src/pos-live.js`): başka ekranda yapılan değişiklik beklemeden görünür. Bağlantı kurulamazsa durum en geç 10 saniyede bir yeniden okunur.
 
 ### İşlem Geçmişi
 Adisyondaki her değişiklik, kaydıyla aynı veritabanı işleminde yazılır (`worker/src/pos-log.js`, `events` tablosu): kişi, bilgisayar, işlem, masa, ürün, eski ve yeni değer. Kaydedilmemiş sepetteki hareketler uygulamadan birkaç saniyede bir topluca gider, internet yoksa bilgisayarda bekler (`src/lib/cartLog.ts`). Kayıtlar 12 ay saklanır. 0.1.24'ten önceki kasa kayıtları **Site ve kullanıcılar** sekmesindedir.
@@ -109,3 +128,7 @@ Windows 10 öncesinde sunucu sertifikaları Windows'un değil, Electron'un için
 - CSV/Excel içe-dışa aktarma, canlı önizleme, görsel kırpma/döndürme ve markalı PDF menü yok. Menü PDF'i yazdır → PDF olarak kaydet.
 - Tepsideki "Bakım modunu aç/kapat" Ayarlar ekranını açar; anahtar orada elle çevrilir.
 - Paylaşım (Open Graph) başlığı ve görseli `index.html` içinde sabittir; uygulamadan değişmez.
+
+## Emojiler (Windows 7)
+
+Windows 7'de emoji yazı tipi olmadığı için uygulama yalnızca orada Twemoji'yi yükler (`src/lib/emoji.ts`, `src/assets/twemoji.woff2`); Windows bildirimlerinde emojiler metinden çıkarılır. Yazı tipi npm'deki `twemoji-colr-font` 15.0.3'ten alındı, paket artık desteklenmediği için dosya projede tutulur. Emoji çizimleri [Twemoji](https://github.com/twitter/twemoji), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); lisansın tamamı `public/twemoji-LICENSE.txt`.

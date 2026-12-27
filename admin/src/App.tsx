@@ -20,7 +20,10 @@ import { DevicesPage } from "./pages/DevicesPage";
 import { AuditPage } from "./pages/AuditPage";
 import { StockPage } from "./pages/StockPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
+import { MessagesPage } from "./pages/MessagesPage";
 import { GoogleMenuPage } from "./pages/GoogleMenuPage";
+import { FacebookPage } from "./pages/FacebookPage";
+import { FacebookChatsPage } from "./pages/FacebookChatsPage";
 import { TrashPage } from "./pages/TrashPage";
 import { Empty } from "./components/ui";
 import { PosPage } from "./pages/PosPage";
@@ -64,7 +67,10 @@ function Screens() {
         {admin && <Route path="musteriler" element={<PosCustomersPage />} />}
         <Route path="stok" element={<StockPage />} />
         <Route path="yorumlar" element={<ReviewsPage />} />
+        <Route path="mesajlar" element={<MessagesPage />} />
+        <Route path="facebook-mesajlari" element={<FacebookChatsPage />} />
         <Route path="google-menu" element={<GoogleMenuPage />} />
+        {admin && <Route path="facebook" element={<FacebookPage />} />}
         <Route path="menu" element={<MenuPage />} />
         <Route path="qr" element={<QrPage />} />
         <Route path="anasayfa" element={<HomePage />} />

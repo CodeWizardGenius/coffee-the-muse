@@ -1,6 +1,6 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
 import { pin } from "../lib/pin";
-import type { Device, DeviceReport, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import type { Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string || "").replace(/\/$/, "");
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string || "").replace(/\/?$/, "/");
@@ -38,6 +38,11 @@ export const ERRORS: Record<string, string> = {
   email_taken: "Bu e-posta zaten kayıtlı.",
   last_admin: "Son yönetici devre dışı bırakılamaz.",
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
+  inbox_not_configured: "Kafenin WhatsApp hattı henüz bağlanmadı.",
+  window_closed: "Müşterinin son mesajının üzerinden 24 saat geçti; WhatsApp buradan yazmaya izin vermiyor.",
+  invalid_message: "Mesaj boş olamaz ve 4096 karakteri geçemez.",
+  chat_missing: "Bu sohbet silinmiş.",
+  media_missing: "Dosya alınamadı; silinmiş olabilir. Telefondaki WhatsApp'tan bakın.",
   whatsapp_not_configured: "WhatsApp bildirimi henüz kurulmadı.",
   whatsapp_failed: "WhatsApp mesajı gönderilemedi. Ayarları kontrol edin.",
   whatsapp_no_recipient: "Bu mesajı isteyen bir numara yok. Önce Site ve Bildirimler'de numara ekleyin.",
@@ -57,6 +62,8 @@ export const ERRORS: Record<string, string> = {
   invalid_menu: "Menüde eksik ya da çok uzun bir bilgi var. Ad ve fiyatları kontrol edin.",
   menu_not_published: "Önce Site Menüsü sayfasından menüyü yayınlayın.",
   empty_menu: "Gönderilecek ürün yok.",
+  facebook_not_configured: "Facebook bağlantısı henüz kurulmadı.",
+  invalid_page_message: "Mesaj boş olamaz ve 2000 karakteri geçemez.",
   pos_not_configured: "Kasa sunucuda henüz kurulmadı.",
   order_closed: "Bu adisyon başka bir cihazda kapatılmış.",
   order_changed: "Adisyon başka bir cihazda değişmiş. Güncel hâline bakıp yeniden deneyin.",
@@ -79,7 +86,8 @@ export const ERRORS: Record<string, string> = {
 export const errorText = (e: unknown) =>
   e instanceof ApiError ? ERRORS[e.code] || `İşlem başarısız (${e.code}).` : "Bağlantı kurulamadı.";
 
-async function raw(method: string, path: string, body?: unknown, extra: RequestInit = {}) {
+/** blob: yanıt JSON değil, dosyadır */
+async function raw(method: string, path: string, body?: unknown, extra: RequestInit = {}, blob = false) {
   const token = tokenStore.get();
   const res = await fetch(API_URL + path, {
     method,
@@ -92,12 +100,19 @@ async function raw(method: string, path: string, body?: unknown, extra: RequestI
     body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
   });
   let data: any = null;
+  if (res.ok && blob) return res.blob();
   try { data = await res.json(); } catch { /* boş */ }
   if (!res.ok || data?.ok === false) {
     if (res.status === 401 && token) { tokenStore.clear(); window.dispatchEvent(new Event("muse-logout")); }
     throw new ApiError(data?.error || "error", res.status, data ?? {});
   }
   return data;
+}
+
+/** Yapanı kaydedilen işlemler: PIN'i giren kişi ve bilgisayarın adı da gider. */
+async function acted<T>(path: string, body: object, keepPin = false): Promise<T> {
+  try { return await raw("POST", path, { pin: pin.get()?.token, device: DEVICE, ...body }); }
+  catch (e) { if (e instanceof ApiError && e.code === "pin_expired" && !keepPin) pin.set(null); throw e; }
 }
 
 /** GET: çevrimdışıyken veya ağ hatasında son başarılı yanıt gösterilir. */
@@ -183,12 +198,20 @@ export const api = {
   saveGoogleMenu: (menus: GMenu[], base: string, force = false) => raw("PUT", "/admin/google/menu", { menus, base, force }) as Promise<GoogleMenuState & { items: number; unsaved?: string[] | null }>,
   syncGoogleMenu: () => raw("POST", "/admin/google/menu/sync", {}) as Promise<{ sections: number; items: number }>,
 
+  facebook: () => raw("GET", "/admin/facebook") as Promise<FacebookState>,
+  /** Yalnızca değişen alanlar gönderilir */
+  saveFacebook: (patch: Partial<FacebookPage>) => raw("PUT", "/admin/facebook", patch) as Promise<FacebookSaved>,
+  /** Sayfaya gelen mesajlar; kuyruğa alınmaz */
+  facebookChats: (after = "") => raw("GET", `/admin/facebook/chats${after ? `?after=${encodeURIComponent(after)}` : ""}`) as Promise<FacebookChats>,
+  facebookChat: <T = any,>(op: "send" | "read" | "forget", body: object) => raw("POST", `/admin/facebook/chats/${op}`, body) as Promise<T>,
+
   /** Kasa işlemleri (worker/src/pos.js). Çevrimdışı kuyruğa ALINMAZ: ödeme sonradan sessizce yazılmasın. */
-  pos: async <T = any,>(op: string, body: object = {}): Promise<T> => {
-    try { return await raw("POST", `/admin/pos/${op}`, { pin: pin.get()?.token, device: DEVICE, ...body }); }
-    catch (e) { if (e instanceof ApiError && e.code === "pin_expired" && op !== "log") pin.set(null); throw e; }
-  },
+  pos: <T = any,>(op: string, body: object = {}) => acted<T>(`/admin/pos/${op}`, body, op === "log"),
   tillEvents: (filter: TillEventFilter) => api.pos<{ items: TillEvent[]; next: { ts: number; id: number } | null }>("events", filter),
+
+  /** WhatsApp mesajları (worker/src/inbox.js); kuyruğa alınmaz */
+  inbox: <T = any,>(op: string, body: object = {}) => acted<T>(`/admin/inbox/${op}`, body),
+  inboxFile: (id: string) => raw("POST", "/admin/inbox/media", { id }, {}, true) as Promise<Blob>,
 
   posImage: (id: string) => `${API_URL}/pos-image/${id}`,
 
