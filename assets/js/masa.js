@@ -177,7 +177,7 @@
     if (state.filter !== "all" && state.filter !== "signature" && item.category !== state.filter) return false;
 
     if (!state.search) return true;
-    const haystack = `${item.name} ${item.description} ${item.portion} ${categoryName(item.category)}`.toLocaleLowerCase("tr");
+    const haystack = `${item.name} ${item.description || ""} ${item.portion || ""} ${categoryName(item.category)}`.toLocaleLowerCase("tr");
     return haystack.includes(state.search);
   };
 
@@ -227,7 +227,7 @@
     if (empty) empty.hidden = true;
     container.innerHTML = items
       .map((item) => {
-        const temperature = MuseMenu.TEMPERATURES[item.temperature] || MuseMenu.TEMPERATURES.sicak;
+        const temperature = MuseMenu.TEMPERATURES[item.temperature];
         const tempClass =
           item.temperature === "soguk"
             ? " masa-badge--cold"
@@ -240,7 +240,7 @@
         const soldOut = item.available === false;
         const badges = [
           item.signature ? '<span class="masa-badge masa-badge--signature">Muse imzası</span>' : "",
-          `<span class="masa-badge${tempClass}">${MuseMenu.temperatureIcon(item.temperature)}${temperature.label}</span>`,
+          temperature ? `<span class="masa-badge${tempClass}">${MuseMenu.temperatureIcon(item.temperature)}${temperature.label}</span>` : "",
           ...MuseMenu.itemTags(item).map((tag) => `<span class="masa-badge">${MuseMenu.escapeHtml(tag)}</span>`),
           soldOut ? '<span class="masa-badge masa-badge--soldout">Bugün yok</span>' : ""
         ].join("");
@@ -255,7 +255,7 @@
             </div>
             <span class="masa-item__price${MuseMenu.itemPrice(item, state.menu.currency) ? "" : " is-ask"}">${MuseMenu.escapeHtml(price)}</span>
           </div>
-          <p class="masa-item__desc">${MuseMenu.escapeHtml(item.description)}</p>
+          ${item.description ? `<p class="masa-item__desc">${MuseMenu.escapeHtml(item.description)}</p>` : ""}
           <div class="masa-item__meta">
             ${badges}
             ${MuseMenu.allergenChips(item.allergens)}
@@ -301,7 +301,7 @@
     if (item) {
       $("#masa-daily-label").textContent = dailyLabel(daily);
       $("#masa-daily-title").textContent = item.name;
-      $("#masa-daily-note").textContent = suggestion.note || item.description;
+      $("#masa-daily-note").textContent = suggestion.note || item.description || "";
 
       const image = $("#masa-daily-image");
       const media = image?.closest(".masa-daily__media");

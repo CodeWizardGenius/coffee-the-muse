@@ -4,7 +4,8 @@ import { api, ApiError, errorText } from "../api/client";
 import { Empty, Field, Loading, Modal, Notice, Pill, SearchBox } from "../components/ui";
 import { ask } from "../lib/dialog";
 import { has } from "../lib/pos";
-import { onSite } from "../lib/menu";
+import { onSite, tillOf, withTill } from "../lib/menu";
+import { useTill } from "../lib/till";
 import type { GItem, GLabel, GMenu, GPrice, GSection, MenuDoc } from "../api/types";
 
 type Draft = { menus: GMenu[]; saved: GMenu[]; version: string };
@@ -26,6 +27,7 @@ const count = (menus: GMenu[]) => menus.reduce((n, m) => n + (m.sections ?? []).
 
 export function GoogleMenuPage() {
   const [site, setSite] = useState<MenuDoc | null>(null);
+  const { state: till } = useTill();
   const [draft, setDraft] = useState<Draft | null>(kept);
   const [item, setItem] = useState<ItemEdit | null>(null);
   const [section, setSection] = useState<SectionEdit | null>(null);
@@ -81,7 +83,7 @@ export function GoogleMenuPage() {
   };
 
   const sync = async () => {
-    const n = site ? onSite(site).filter((i) => i.available).length : 0;
+    const n = site ? onSite(withTill(site, tillOf(till?.products))).filter((i) => i.available).length : 0;
     if (!(await ask(`Google'daki menünün TAMAMI, sitedeki yayınlanmış menüyle (${n} ürün) değiştirilecek. Bu ekranda yaptığınız düzenlemeler de silinir. Devam edilsin mi?`, "Değiştir"))) return;
     setBusy(true); setErr(""); setMsg("");
     try { const r = await api.syncGoogleMenu(); await load(); setMsg(`Google menüsü güncellendi: ${r.items} ürün ✓`); }

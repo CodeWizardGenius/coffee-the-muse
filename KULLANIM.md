@@ -5,14 +5,24 @@
 Yönetim uygulamasında ya da telefonda **Site Menüsü** sayfası:
 
 1. **Yeni kategori** / **Yeni ürün** ile ekleyin; var olanı değiştirmek için üstüne basın. Ad, açıklama, fotoğraf, fiyat (boy boy da olur), etiket ve alerjen girilir.
-2. Fiyat doğrudan listede yazılır. Toplu zam için ürünleri işaretleyip **Fiyatları değiştir**'i kullanın.
+2. Kasaya bağlı ürünün fiyatı ve tükendi bilgisi kasadan gelir, burada değişmez. Bağlı olmayan ürünün fiyatı doğrudan listede yazılır; toplu zam için ürünleri işaretleyip **Fiyatları değiştir**'i kullanın.
 3. Üç ayrı durum vardır:
    - **Var:** sitede satışta görünür.
    - **Tükendi:** sitede "Bugün yok" yazısıyla görünür.
    - **Pasif (Gizli):** sitede ve Google'a gönderilen menüde hiç görünmez, silinmez. Kategori pasif yapılırsa içindeki ürünler de görünmez.
 4. **Yayınla**'ya basın. Basmadan önce değişiklikler siteye çıkmaz.
 
-Kasadaki ürün ve fiyatlar ayrıdır: **Kasa Ürünleri** sayfası. `data/menu.json`, sunucuya ulaşılamadığında sitenin gösterdiği yedektir.
+### Kasadaki ürünleri siteye alma
+
+1. **Site Menüsü → Kasadan ekle**: kasadaki ürünler kategorileriyle gelir. Sitede aynı adla duran ürün kasadakine bağlanır, açıklaması ve fotoğrafı kalır.
+2. Siteye koymak istemediklerinizin işaretini kaldırın; bir daha sorulmaz, isterseniz aynı pencereden sonra eklersiniz.
+3. **Yayınla**'ya basın.
+
+Bundan sonra fiyat **Kasa Ürünleri**'nden, tükendi bilgisi **Var / Tükendi**'den ya da kasadan değişir; site yarım dakika içinde güncellenir, Yayınla'ya basmak gerekmez. Kasadan silinen ürün siteden de kalkar. Kasaya yeni ürün eklenince Site Menüsü'nün üstünde hatırlatma çıkar.
+
+Alerjeni girilmemiş üründe sitede "Alerjen için sorunuz" yazar. Alerjeni gerçekten olmayan üründe **Alerjen yok**'u seçin. Birden çok ürünü işaretleyip **Alerjen gir** ile topluca girebilirsiniz.
+
+`data/menu.json`, sunucuya ulaşılamadığında sitenin gösterdiği yedektir. Ürün listesi çok değişince `npm run sync-menu` ile yenilenir; fiyat yazılmaz, yedekte "Fiyat için sorunuz" görünür.
 
 ## Logoyu değiştirme (tek dosya)
 

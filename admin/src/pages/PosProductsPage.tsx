@@ -12,7 +12,7 @@ import type { PosProduct, PosState, PosTable } from "../api/types";
 type Filter = "all" | "out" | "nophoto";
 const NEW = "\u0000yeni";
 
-/** Kasadaki ürünler, fiyatlar, fotoğraflar ve masalar. Sitedeki menüden bağımsızdır. */
+/** Kasadaki ürünler, fiyatlar, fotoğraflar ve masalar. Site menüsüne bağlı ürünün fiyatı ve durumu sitede de değişir. */
 export function PosProductsPage() {
   const admin = useAuth().user?.role === "admin";
   const [state, setState] = useState<PosState | null>(null);
@@ -75,7 +75,7 @@ export function PosProductsPage() {
   return (
     <div className="space-y-5 pt-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto"><h1 className="text-3xl">Kasa Ürünleri</h1><p className="mt-1 opacity-80">Sipariş ekranındaki ürünler. Sitedeki menüyü değiştirmez.</p></div>
+        <div className="mr-auto"><h1 className="text-3xl">Kasa Ürünleri</h1><p className="mt-1 opacity-80">Sipariş ekranındaki ürünler. Site menüsüne bağlı olanların fiyatı ve durumu sitede de hemen değişir.</p></div>
         {admin && tab === "products" && <>
           <button className="btn-ghost" disabled={!!progress} onClick={() => files.current?.click()} title="Dosya adı ürün adıyla aynı olmalı"><Images size={20} /> {progress ? `Yükleniyor ${progress}` : "Toplu fotoğraf"}</button>
           <input ref={files} type="file" accept="image/*" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ""; if (list.length) bulk(list); }} />
@@ -169,7 +169,7 @@ function ProductModal({ product, category, cats, onClose, onDone }: { product: P
     } catch (e) { setErr(errorText(e)); setBusy(false); }
   };
   const remove = async () => {
-    if (!(await ask(`"${product!.name}" kasadan silinsin mi?\n\nEski satışlar raporda kalır.`, "Sil"))) return;
+    if (!(await ask(`"${product!.name}" kasadan silinsin mi?\n\nEski satışlar raporda kalır. Site menüsüne bağlıysa siteden de kalkar.`, "Sil"))) return;
     setBusy(true); setErr("");
     try { await api.pos("product", { id: product!.id, remove: true }); onDone(`${product!.name} silindi`); }
     catch (e) { setErr(errorText(e)); setBusy(false); }

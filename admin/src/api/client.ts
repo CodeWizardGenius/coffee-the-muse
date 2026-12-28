@@ -71,6 +71,7 @@ export const ERRORS: Record<string, string> = {
   empty_menu: "Gönderilecek ürün yok.",
   facebook_not_configured: "Facebook bağlantısı henüz kurulmadı.",
   invalid_page_message: "Mesaj boş olamaz ve 2000 karakteri geçemez.",
+  pos_unavailable: "Kasadaki fiyatlar okunamadı. Biraz sonra yeniden deneyin.",
   pos_not_configured: "Kasa sunucuda henüz kurulmadı.",
   order_closed: "Bu adisyon başka bir cihazda kapatılmış.",
   reason_required: "Neden seçilmedi.",

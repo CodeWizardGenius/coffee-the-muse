@@ -9,12 +9,13 @@ export interface Category { id: string; name: string; title?: string; accent?: s
 export interface MenuItem {
   id: string; category: string; name: string; portion?: string; description?: string;
   price: number | null; temperature?: "sicak" | "soguk" | "tatli"; signature?: boolean;
-  allergens: string[]; available: boolean; /** pasif: sitede hiç görünmez */ hidden?: boolean; featured?: boolean; featuredOrder?: number;
+  /** alan yoksa bilgi girilmedi, boş liste "alerjen yok" demektir */ allergens?: string[]; available: boolean; /** pasif: sitede hiç görünmez */ hidden?: boolean; featured?: boolean; featuredOrder?: number;
   image?: string; imageLarge?: string;
   sizes?: { name: "Small" | "Medium" | "Large"; price: number | null }[];
   tags?: string[];
+  /** kasadaki karşılığı: fiyat ve durum oradan gelir (lib/menu.ts > fromTill) */ posId?: string;
 }
-export interface MenuDoc { updated?: string; currency?: string; note?: string; categories: Category[]; items: MenuItem[] }
+export interface MenuDoc { updated?: string; currency?: string; note?: string; categories: Category[]; items: MenuItem[]; /** siteye konmayan kasa ürünleri */ posSkip?: string[] }
 
 export interface DayHours { open: string; close: string; closed?: boolean }
 export interface SpecialDay { date: string; label: string; closed: boolean; open?: string; close?: string }

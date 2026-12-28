@@ -800,6 +800,18 @@
   });
 
   /* ---------------- Günün önerisi ve duyuru ---------------- */
+  // Uygulamadan yayınlanan menü; yoksa ya da sunucuya ulaşılamazsa sitenin yedeği.
+  const loadMenu = async () => {
+    if (ops.menu) return;
+    const remote = await window.MUSE_CONTENT?.("menu");
+    if (remote?.items?.length && remote.categories) {
+      ops.menu = remote;
+      return;
+    }
+    const response = await fetch("data/menu.json", { cache: "no-cache" });
+    if (response.ok) ops.menu = await response.json();
+  };
+
   const populateDailySelect = () => {
     const select = $("#daily-item");
     const menu = ops.menu;
@@ -852,10 +864,7 @@
 
   const loadDaily = async () => {
     try {
-      if (!ops.menu) {
-        const response = await fetch("data/menu.json", { cache: "no-cache" });
-        if (response.ok) ops.menu = await response.json();
-      }
+      await loadMenu();
       populateDailySelect();
       const { response, data } = await request("/panel/daily");
       if (response.ok) renderDaily(data);
@@ -936,7 +945,7 @@
     if (warning) {
       warning.hidden = !missing;
       warning.textContent = missing
-        ? `${missing} ürünün fiyatı eksik; menüde “Fiyat için sorunuz” görünür. Fiyatlar panelden değil, data/prices.csv + yayın ile güncellenir.`
+        ? `${missing} ürünün fiyatı eksik; menüde “Fiyat için sorunuz” görünür. Fiyatlar yönetim uygulamasında Kasa Ürünleri ve Site Menüsü sayfalarından girilir.`
         : "";
     }
   };
@@ -949,11 +958,8 @@
 
   const loadStock = async () => {
     try {
-      if (!ops.menu) {
-        const response = await fetch("data/menu.json", { cache: "no-cache" });
-        if (!response.ok) throw new Error("menu");
-        ops.menu = await response.json();
-      }
+      await loadMenu();
+      if (!ops.menu) throw new Error("menu");
       const { response, data } = await request("/panel/menu/availability");
       if (!response.ok) {
         setMessage($("#stock-message"), "Stok durumu yüklenemedi.");

@@ -379,6 +379,10 @@ Hatalar:
 - `429 daily_limit` (masa başına günde varsayılan 20)
 - `429 busy` (dakika başına genel üst sınır)
 
+### `GET /content/menu`
+
+Yayındaki site menüsü (herkese açık, 30 saniye önbellek). `posId`'si olan ürünün `price` ve `available` değeri istek anında kasadan (`PosDO`, `GET menu`) yazılır; kasadan silinen ürün ve ürünü kalmayan kategori listeden düşer. Kasa okunamazsa fiyat `null` döner, Google'a gönderim ise `pos_unavailable` (503) ile durur. `posId` ve `posSkip` dışarıya verilmez.
+
 ### `GET /menu/availability`
 
 Müşteriye açık (`cache-control: no-store`). Panelden "Bugün yok" işaretlenen ürün kimliklerini döner. İşaretler her gün `resetHour` saatinde (varsayılan `04:00`, `Europe/Istanbul`) otomatik sıfırlanır.

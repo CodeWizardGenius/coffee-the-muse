@@ -684,8 +684,18 @@
       $$("[data-category-link]").forEach((link) => {
         const active = link.getAttribute("href") === `#${id}`;
         link.classList.toggle("is-active", active);
-        if (active) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
+        if (!active) {
+          link.removeAttribute("aria-current");
+          return;
+        }
+        link.setAttribute("aria-current", "true");
+        // Kategori çoksa çubuk yana kayar: açık olan kategori ortada kalsın.
+        const bar = link.parentElement;
+        const [linkBox, barBox] = [link.getBoundingClientRect(), bar.getBoundingClientRect()];
+        bar.scrollTo({
+          left: bar.scrollLeft + linkBox.left - barBox.left - (barBox.width - linkBox.width) / 2,
+          behavior: prefersReducedMotion ? "auto" : "smooth"
+        });
       });
     };
 

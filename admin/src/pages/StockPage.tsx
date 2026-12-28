@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Coffee, SearchX } from "lucide-react";
 import { api, errorText, fetchSiteJson } from "../api/client";
 import { Chip, Empty, Loading, Notice, PageHead, SearchBox } from "../components/ui";
 import { Thumb } from "../components/Thumb";
 import { has } from "../lib/pos";
-import { onSite } from "../lib/menu";
-import type { MenuDoc } from "../api/types";
+import { onSite, tillOf, withTill } from "../lib/menu";
+import { useTill } from "../lib/till";
+import type { MenuDoc, MenuItem } from "../api/types";
 
 const isOut = (i: { available?: boolean }) => i.available === false;
 
-/** Sade ekran: her ürün için tek dokunuşla VAR / TÜKENDİ. Dokunduğunuz anda sitede de değişir. */
+/** Sade ekran: her ürün için tek dokunuşla VAR / TÜKENDİ. Dokunduğunuz anda sitede de değişir. Kasaya bağlı ürünün durumu kasada tutulur. */
 export function StockPage() {
   const [menu, setMenu] = useState<MenuDoc | null>(null); // ekranda görünen
   const live = useRef<MenuDoc | null>(null); // sitede yayında olan
@@ -22,6 +23,11 @@ export function StockPage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [onlyOut, setOnlyOut] = useState(false);
+  const { state: pos, err: posErr, refresh: refreshTill } = useTill();
+  const [sent, setSent] = useState<Record<string, boolean>>({}); // kasadan yanıtı beklenen dokunuşlar
+  useEffect(() => setSent({}), [pos?.products]);
+  const view = useMemo(() => menu && withTill(menu, tillOf(pos?.products.map((p) => (p.id in sent ? { ...p, available: sent[p.id] } : p)))), [menu, pos?.products, sent]);
+  const waiting = !pos && !!menu?.items.some((i) => i.posId); // kasa okunmadan durum bilinmez
 
   /** Sunucudaki son hâli alır; böylece başka bilgisayarda yapılan fiyat değişikliği ezilmez. */
   const refresh = async () => {
@@ -36,6 +42,13 @@ export function StockPage() {
   const load = () => refresh().then(() => setMenu(live.current));
   useEffect(() => { load().catch((e) => setErr(errorText(e))); }, []);
 
+  const toggleTill = async ({ posId, name, ...i }: MenuItem) => {
+    const available = isOut(i);
+    setSent((s) => ({ ...s, [posId!]: available })); setErr(""); setMsg("");
+    try { await api.pos("stock", { id: posId, available }); setMsg(`${name}: kasada ve sitede ${available ? "VAR" : "TÜKENDİ"} ✓`); }
+    catch (e) { setSent(({ [posId!]: _, ...rest }) => rest); setErr(`${name} değiştirilemedi. ${errorText(e)}`); }
+    refreshTill();
+  };
   const toggle = (id: string) => {
     if (!menu) return;
     const available = isOut(menu.items.find((i) => i.id === id)!);
@@ -65,22 +78,23 @@ export function StockPage() {
   };
 
   const cats = [...(menu?.categories ?? [])].sort((a, b) => a.order - b.order);
-  const listed = menu ? onSite(menu) : [];
+  const listed = view ? onSite(view) : [];
   const out = listed.filter(isOut).length;
   const shown = cats.filter((c) => !cat || q.trim() || c.id === cat).map((c) => ({ c, items: listed.filter((i) => i.category === c.id && (!onlyOut || isOut(i)) && has(i.name, q)) })).filter((x) => x.items.length);
   return (
     <div className="space-y-5 pt-6">
-      <PageHead title="Var / Tükendi" sub={<>Biten ürüne dokunun, internet sitesinde anında <b>Tükendi</b> olur. Kasadaki ürünler <Link className="underline underline-offset-4" to="/kasa-urunleri">Kasa Ürünleri</Link>'nde ayrıdır.</>} />
-      {!menu && !err && <Loading />}
+      <PageHead title="Var / Tükendi" sub={<>Biten ürüne dokunun, internet sitesinde anında <b>Tükendi</b> olur. Kasaya bağlı ürün kasada da tükenir.</>} />
+      {(!menu ? !err : waiting && !posErr) && <Loading />}
       {!menu && err && <Notice error>{err}</Notice>}
-      {menu && <>
+      {waiting && posErr && <Notice error>Kasa okunamadı. {posErr}</Notice>}
+      {menu && !waiting && <>
         <div className="sticky top-0 z-10 -mx-2 space-y-3 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
           <div className="flex flex-wrap items-center gap-3">
             <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
             <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={listed.length}>Tümü</Chip>
             <Chip on={onlyOut} onClick={() => setOnlyOut(true)} count={out}>Tükenenler</Chip>
           </div>
-          <div className="flex flex-wrap gap-2"><Chip on={!cat} onClick={() => setCat("")}>Bütün kategoriler</Chip>{cats.map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}</div>
+          <div className="flex flex-wrap gap-2"><Chip on={!cat} onClick={() => setCat("")}>Bütün kategoriler</Chip>{cats.filter((c) => listed.some((i) => i.category === c.id)).map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}</div>
           {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
         </div>
         {shown.map(({ c, items }) => (
@@ -88,7 +102,7 @@ export function StockPage() {
             <h2 className="mb-3 text-2xl">{c.name}</h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-3">
               {items.map((i) => (
-                <button key={i.id} onClick={() => toggle(i.id)} aria-pressed={!isOut(i)} aria-label={`${i.name}: ${isOut(i) ? "tükendi" : "var"}`}
+                <button key={i.id} onClick={() => (i.posId ? toggleTill(i) : toggle(i.id))} aria-pressed={!isOut(i)} aria-label={`${i.name}: ${isOut(i) ? "tükendi" : "var"}`}
                   className={`flex min-h-[80px] items-center gap-3 rounded-2xl border-2 p-2.5 pr-3 text-left transition ${isOut(i) ? "border-red-700 bg-red-700/10 dark:border-red-500" : "border-transparent bg-white/70 hover:border-caramel dark:bg-white/5"}`}>
                   <Thumb src={i.image} icon={Coffee} className={`h-14 w-14 ${isOut(i) ? "opacity-50 grayscale" : ""}`} />
                   <span className="min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug">{i.name}</span>

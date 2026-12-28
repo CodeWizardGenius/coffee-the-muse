@@ -34,7 +34,7 @@ const temperature = (item) =>
     soguk: { label: "Soğuk", className: "menu-card__tag--cold" },
     tatli: { label: "Tatlı", className: "menu-card__tag--sweet" },
     karisik: { label: "Karışık", className: "menu-card__tag--mixed" }
-  })[item.temperature] || { label: "Sıcak", className: "" };
+  })[item.temperature];
 
 const temperatureIcon = (value) => {
   if (value === "soguk") {
@@ -49,8 +49,9 @@ const temperatureIcon = (value) => {
   return '<svg class="temp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3c-2 2.4 2 3.2 0 5.6M12 2c-2 2.4 2 3.2 0 5.6M16 3c-2 2.4 2 3.2 0 5.6M5 11h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 };
 
-const allergenChips = (allergens = []) =>
-  allergens
+// Alan yoksa bilgi girilmemiştir; site betiğiyle (assets/js/menu-data.js) aynı davranır.
+const allergenChips = (allergens) =>
+  !Array.isArray(allergens) ? '<span class="allergen-chip allergen-chip--ask">Alerjen için sorunuz</span>' : allergens
     .map((key) => {
       const labels = { sut: "Süt", gluten: "Gluten", yumurta: "Yumurta", kuruyemis: "Kuruyemiş" };
       const label = labels[key];
@@ -58,6 +59,8 @@ const allergenChips = (allergens = []) =>
       return `<span class="allergen-chip" title="${escapeHtml(label)} içerir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg><span>${escapeHtml(label)}</span></span>`;
     })
     .join("");
+
+const paragraph = (value) => (value ? `<p>${escapeHtml(value)}</p>` : "");
 
 const nav = categories
   .map(
@@ -73,17 +76,17 @@ const list = categories
         const temp = temperature(item);
         const price = formatPrice(item.price);
         const soldOut = item.available === false;
-        const tempClass = temp.className ? ` ${temp.className.replace("menu-card__tag", "menu-item__tag")}` : "";
-        return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" data-allergens="${escapeHtml((item.allergens || []).join(" "))}" data-category="${escapeHtml(item.category)}">
+        const tempClass = temp?.className ? ` ${temp.className.replace("menu-card__tag", "menu-item__tag")}` : "";
+        return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" ${Array.isArray(item.allergens) ? `data-allergens="${escapeHtml(item.allergens.join(" "))}"` : "data-allergens-unknown"} data-category="${escapeHtml(item.category)}">
           <div class="menu-item__main">
             <h3>${escapeHtml(item.name)} <span>${escapeHtml(item.portion || "")}</span></h3>
-            <p>${escapeHtml(item.description)}</p>
+            ${paragraph(item.description)}
             ${allergenChips(item.allergens)}
             ${item.allergenNote ? `<p class="menu-item__note">${escapeHtml(item.allergenNote)}</p>` : ""}
           </div>
           <div class="menu-item__side">
             ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
-            <span class="menu-item__tag${tempClass}">${temperatureIcon(item.temperature)}${temp.label}</span>
+            ${temp ? `<span class="menu-item__tag${tempClass}">${temperatureIcon(item.temperature)}${temp.label}</span>` : ""}
             <span class="menu-item__price${price ? "" : " menu-item__price--ask"}">${escapeHtml(price || "Fiyat için sorunuz")}</span>
             ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
           </div>
@@ -94,8 +97,8 @@ const list = categories
     return `<div class="menu-category" id="${escapeHtml(category.id)}">
           <header class="menu-category__head">
             <span class="menu-category__num">${String(index + 1).padStart(2, "0")}</span>
-            <h2>${escapeHtml(category.title)} <em>${escapeHtml(category.accent)}</em></h2>
-            <p>${escapeHtml(category.description)}</p>
+            <h2>${escapeHtml(category.title || category.name)} <em>${escapeHtml(category.accent)}</em></h2>
+            ${paragraph(category.description)}
           </header>
           <div class="menu-items">
             ${items}
@@ -121,7 +124,7 @@ const signatures = (menu.items || [])
       : "";
     return `<article class="signature-card">
             <div class="signature-card__media">${image}</div>
-            <div class="signature-card__body"><span>${String(index + 1).padStart(2, "0")}</span><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.description)}</p></div>
+            <div class="signature-card__body"><span>${String(index + 1).padStart(2, "0")}</span><h3>${escapeHtml(item.name)}</h3>${paragraph(item.description)}</div>
           </article>`;
   })
   .join("\n          ");

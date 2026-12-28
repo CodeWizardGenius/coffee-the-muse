@@ -11,7 +11,7 @@ import { actionText, actorText, targetText } from "../lib/audit";
 import { useTill } from "../lib/till";
 import { EVENT_GROUPS, eventDetail, eventText } from "../lib/tillLog";
 import { Bars, dayName, shift } from "./PosReportPage";
-import { onSite } from "../lib/menu";
+import { onSite, tillOf, withTill } from "../lib/menu";
 import type { MenuDoc, PosReport, SiteDoc } from "../api/types";
 
 const REFRESH_MS = 60000;
@@ -61,7 +61,7 @@ export function Dashboard() {
     try { await closeCall(id); } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
   };
   const tables = till?.open.filter((o) => o.tableId) ?? [];
-  const out = menu ? onSite(menu).filter((i) => i.available === false) : [];
+  const out = menu ? onSite(withTill(menu, tillOf(till?.products))).filter((i) => i.available === false) : [];
   const state = site && openState(site);
 
   return (
@@ -90,7 +90,7 @@ export function Dashboard() {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-3">
           <Action to="/masalar" icon={Armchair} title="Sipariş al" text="Masalar ve hızlı satış" />
           <Action to="/stok" icon={CheckCircle2} title="Ürün tükendi" text="Sitede Tükendi yap" />
-          <Action to="/menu" icon={Coffee} title="Sitede fiyat değiştir" text="Ürünler ve kategoriler" />
+          <Action to="/menu" icon={Coffee} title="Site menüsünü düzenle" text="Ürünler ve kategoriler" />
           <Action to="/yorumlar" icon={MessageSquare} title="Yorumlara cevap ver" text="Google yorumları" />
           <Action to="/galeri" icon={Image} title="Fotoğraf ekle" text="Sitedeki galeri" />
           <Action to="/duyurular?yeni=1" icon={Megaphone} title="Duyuru yaz" text="Kampanya, tatil, etkinlik" />

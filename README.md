@@ -36,12 +36,12 @@ Ardından `http://localhost:4173` adresini açın.
 
 ## Veri
 
-Menü yönetim uygulamasından düzenlenir (**Site Menüsü**) ve sunucudan okunur. `data/menu.json`, sunucuya ulaşılamadığında kullanılan yedektir:
+Menü yönetim uygulamasından düzenlenir (**Site Menüsü**) ve sunucudan okunur. `data/menu.json`, sunucuya ulaşılamadığında kullanılan yedektir ve `npm run sync-menu` ile yayındaki menüden yenilenir (fiyatsız). Kasaya bağlı ürünün fiyatını ve durumunu sunucu kasadan yazar (`worker/README.md`):
 
 - `categories`: kategori kimliği, adı, başlık/vurgu, açıklama
 - `items`: ad, hacim/porsiyon, açıklama, `price`, `temperature` (`sicak` / `soguk` / `tatli`), `signature`, `allergens` (`sut`, `gluten`, `yumurta`, `kuruyemis`), `available`, `featured`, görsel yolları
 
-`price: null` ise arayüzde fiyat gösterilmez. Fiyat değişince yalnızca JSON güncellenir.
+`price: null` ise "Fiyat için sorunuz" yazar. `allergens` boş liste ise alerjen yoktur; alan hiç yoksa bilgi girilmemiştir, "Alerjen için sorunuz" yazar ve alerjen süzgecinde ürün gizlenir. `temperature` yoksa rozet çizilmez.
 
 `data/daily.json`:
 
@@ -182,7 +182,7 @@ Gerçek koruma için doğrulama sunucuda yapılmalıdır. Bu repoda bunun hazır
 ### Menü
 
 1. `python -m http.server 4173`
-2. `/` ve `/menu.html` açılır; `data/menu.json` içindeki bir fiyatı/adı değiştirip sert yenileyin.
+2. `/` ve `/menu.html` açılır; 14 kategori ve 150'den fazla ürünle kategori çubuğu yana kayar, telefonda taşma olmaz.
 3. `node -e "JSON.parse(require('fs').readFileSync('data/menu.json','utf8'))"` ile JSON geçerliliğini kontrol edin.
 4. JavaScript kapalıyken menü yerine `noscript` mesajı görünür.
 

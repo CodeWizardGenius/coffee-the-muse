@@ -176,6 +176,7 @@ export class PosDO {
   async fetch(request) {
     const op = new URL(request.url).pathname.slice(1);
     if (op === "live") return this.live.accept(request, this.log.rev());
+    if (request.method === "GET" && op === "menu") return json({ ok: true, products: this.siteMenu() });
     if (request.method === "GET") { // fotoğraf: adresi tahmin edilemez, içeriği değişmez
       const row = op.startsWith("image/") && this.one("SELECT data FROM images WHERE id = ?", op.slice(6));
       return row ? new Response(row.data) : json({ ok: false, error: "not_found" }, 404);
@@ -200,6 +201,7 @@ export class PosDO {
   tx(fn) {
     const changed = this.changed = { orders: new Set(), tickets: new Set(), lists: false };
     const result = this.storage.transactionSync(fn);
+    if (changed.lists) this.menuCache = null;
     if (!changed.lists && !changed.orders.size && !changed.tickets.size) return result;
     const rev = this.log.rev();
     if (changed.lists) this.live.send({ t: "reload", rev }, "kitchen");
@@ -209,6 +211,12 @@ export class PosDO {
     return { ...result, rev };
   }
   touch(orderId) { this.changed.orders.add(orderId); }
+
+  /** Sitedeki menü için ürünlerin fiyatı ve durumu. Liste değişene kadar bellekten verilir: site ziyaretleri veritabanını okumaz. */
+  siteMenu() {
+    return this.menuCache ??= Object.fromEntries(this.all("SELECT id, price, available FROM products WHERE active = 1")
+      .map((p) => [p.id, { price: p.price, available: !!p.available }]));
+  }
 
   webSocketMessage() { /* ekranlar yalnızca dinler */ }
   webSocketClose() { /* bağlantı listesini çalışma ortamı tutar */ }

@@ -123,8 +123,12 @@
   const HIDDEN_TAGS = new Set(["Sıcak", "Soğuk"]); // zaten sıcaklık rozetiyle gösteriliyor
   const itemTags = (item) => (item.tags || []).filter((tag) => tag && !HIDDEN_TAGS.has(tag));
 
-  const allergenChips = (allergens = [], variant = "") =>
-    allergens
+  // Bilgi hiç girilmediyse "alerjen yok" sanılmasın: boş liste = yok, alan yok = bilinmiyor.
+  const allergensKnown = (item) => Array.isArray(item.allergens);
+
+  const allergenChips = (allergens, variant = "") => {
+    if (!Array.isArray(allergens)) return '<span class="allergen-chip allergen-chip--ask">Alerjen için sorunuz</span>';
+    return allergens
       .filter((key) => ALLERGENS[key])
       .map((key) => {
         const allergen = ALLERGENS[key];
@@ -134,6 +138,17 @@
         </span>`;
       })
       .join("");
+  };
+
+  // Yemeklerde sıcaklık girilmez; girilmediyse rozet hiç çizilmez.
+  const temperatureTag = (item, base) => {
+    const temperature = TEMPERATURES[item.temperature];
+    if (!temperature) return "";
+    const variant = temperature.className.replace("menu-card__tag", base);
+    return `<span class="${base}${variant ? ` ${variant}` : ""}">${temperatureIcon(item.temperature)}${temperature.label}</span>`;
+  };
+
+  const paragraph = (value) => (value ? `<p>${escapeHtml(value)}</p>` : "");
 
   const imageSet = (item, sizes) => {
     if (!item.image) return "";
@@ -243,7 +258,6 @@
 
     container.innerHTML = items
       .map((item, index) => {
-        const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
         const price = itemPrice(item, currency);
         const badges = [
           item.signature
@@ -258,13 +272,13 @@
           <article class="menu-card${item.available === false ? " is-soldout" : ""}">
             <div class="menu-card__media">
               ${item.image ? `<img ${imageSet(item, "(min-width: 900px) 32vw, 50vw")} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">` : ""}
-              <span class="menu-card__tag ${temperature.className}">${temperatureIcon(item.temperature)}${temperature.label}</span>
+              ${temperatureTag(item, "menu-card__tag")}
               <span class="menu-card__index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
               ${badges}
             </div>
             <div class="menu-card__body">
               <div class="menu-card__title-row"><h3>${escapeHtml(item.name)}</h3><span class="menu-card__mark" aria-hidden="true">+</span></div>
-              <p>${escapeHtml(item.description)}</p>
+              ${paragraph(item.description)}
               <p class="menu-card__meta">${escapeHtml([item.portion, price || "Fiyat için sorunuz"].filter(Boolean).join(" · "))}</p>
               ${allergenChips(item.allergens)}
             </div>
@@ -298,25 +312,24 @@
           <header class="menu-category__head">
             <span class="menu-category__num">${String(index + 1).padStart(2, "0")}</span>
             <h2>${escapeHtml(category.title || category.name)} <em>${escapeHtml(category.accent)}</em></h2>
-            <p>${escapeHtml(category.description)}</p>
+            ${paragraph(category.description)}
           </header>
           <div class="menu-items">
             ${items
               .map((item) => {
-                const temperature = TEMPERATURES[item.temperature] || TEMPERATURES.sicak;
                 const price = itemPrice(item, menu.currency);
                 const soldOut = item.available === false;
-                return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" data-allergens="${escapeHtml((item.allergens || []).join(" "))}" data-category="${escapeHtml(item.category)}">
+                return `<article class="menu-item${soldOut ? " is-soldout" : ""}" id="item-${escapeHtml(item.id)}" ${allergensKnown(item) ? `data-allergens="${escapeHtml(item.allergens.join(" "))}"` : "data-allergens-unknown"} data-category="${escapeHtml(item.category)}">
                   <div class="menu-item__main">
                     <h3>${escapeHtml(item.name)} <span>${escapeHtml(item.portion || "")}</span></h3>
-                    <p>${escapeHtml(item.description)}</p>
+                    ${paragraph(item.description)}
                     ${allergenChips(item.allergens)}
                     ${item.allergenNote ? `<p class="menu-item__note">${escapeHtml(item.allergenNote)}</p>` : ""}
                   </div>
                   <div class="menu-item__side">
                     ${item.signature ? '<span class="menu-item__badge">Muse imzası</span>' : ""}
                     ${itemTags(item).map((tag) => `<span class="menu-item__tag">${escapeHtml(tag)}</span>`).join("")}
-                    <span class="menu-item__tag${temperature.className ? ` ${temperature.className.replace("menu-card__tag", "menu-item__tag")}` : ""}">${temperatureIcon(item.temperature)}${temperature.label}</span>
+                    ${temperatureTag(item, "menu-item__tag")}
                     <span class="menu-item__price${price ? "" : " menu-item__price--ask"}">${escapeHtml(price || "Fiyat için sorunuz")}</span>
                     ${soldOut ? '<span class="menu-item__soldout">Bugün yok</span>' : ""}
                   </div>
@@ -354,7 +367,7 @@
           <div class="signature-card__body">
             <span>${String(index + 1).padStart(2, "0")}</span>
             <h3>${escapeHtml(item.name)}</h3>
-            <p>${escapeHtml(item.description)}</p>
+            ${paragraph(item.description)}
           </div>
         </article>`;
       })
@@ -397,7 +410,7 @@
         parts.push(`<p class="daily-note__suggestion">
           <span class="daily-note__label">${escapeHtml(dailyLabel(daily))}</span>
           <strong>${escapeHtml(item.name)}</strong>
-          <span>${escapeHtml(suggestion.note || item.description)}</span>
+          <span>${escapeHtml(suggestion.note || item.description || "")}</span>
           <a href="menu.html#item-${escapeHtml(item.id)}">Menüde gör <span class="arrow arrow--ne" aria-hidden="true">↗</span></a>
         </p>`);
       }
@@ -512,7 +525,8 @@
     itemTags,
     priceLabel,
     escapeHtml,
-    allergenChips
+    allergenChips,
+    paragraph
   };
 
   if (document.readyState === "loading") {

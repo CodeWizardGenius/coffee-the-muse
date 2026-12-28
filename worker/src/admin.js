@@ -464,6 +464,25 @@ const nameOf = (user) => user.name || user.email;
 const callPos = (env, op, body, headers) => env.POS.get(env.POS.idFromName("main")).fetch(`https://pos/${op}`,
   body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : { headers });
 
+/** Sitede ve Google'da görünen menü. Kasaya bağlı ürünün (posId) fiyatı ve durumu kasadan gelir, kasadan silinen ürün menüden düşer.
+    Kasa okunamazsa eski fiyat gösterilmez: site "Fiyat için sorunuz" yazar, `strict` ise hata verir. */
+async function siteMenu(env, strict = false) {
+  const content = (await callAdmin(env, "getContent", { key: "menu", publicOnly: true })).data.content;
+  if (!Array.isArray(content?.items) || !Array.isArray(content.categories)) return content;
+  const { posSkip, ...menu } = content; // siteye konmayan kasa ürünleri: yalnızca uygulama için
+  let till = null;
+  if (menu.items.some((i) => i.posId)) {
+    try { const res = await callPos(env, "menu"); if (res.ok) till = (await res.json()).products; } catch (error) { console.error("site-menu", error); }
+    if (!till && strict) throw Object.assign(new Error("pos_unavailable"), { code: "pos_unavailable", status: 503 });
+  }
+  const items = menu.items.flatMap(({ posId, ...item }) => {
+    if (!posId) return [item];
+    const now = till?.[posId];
+    return till && !now ? [] : [{ ...item, sizes: [], price: now ? now.price / 100 : null, available: now ? now.available : true }];
+  });
+  return { ...menu, items, categories: menu.categories.filter((c) => items.some((i) => i.category === c.id)) };
+}
+
 /** Kasada işlemi yapan: PIN girildiyse o kişi, girilmediyse bilgisayarın açık hesabı. */
 async function tillActor(env, op, account, pinToken, device) {
   const by = { account: "", device: String(device || "").replace(/\s+/g, " ").trim().slice(0, 60) };
@@ -497,8 +516,8 @@ export async function handleAdmin(request, env, url, respond, headers) {
     if (method === "GET" && path.startsWith("/content/")) {
       const key = path.slice("/content/".length);
       if (!PUBLIC_COLLECTIONS.has(key)) return bad("not_found", 404);
-      const { data } = await callAdmin(env, "getContent", { key, publicOnly: true });
-      return respond({ ok: true, content: data.content }, 200, { ...headers, "cache-control": "public, max-age=30" });
+      const content = key === "menu" ? await siteMenu(env) : (await callAdmin(env, "getContent", { key, publicOnly: true })).data.content;
+      return respond({ ok: true, content }, 200, { ...headers, "cache-control": "public, max-age=30" });
     }
     if (method === "GET" && path.startsWith("/media/") && env.MEDIA) {
       const key = decodeURIComponent(path.slice(7));
@@ -723,7 +742,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
           return out({ ok: true, ...result });
         }
         if (method === "POST" && path === "/admin/google/menu/sync") {
-          const published = (await callAdmin(env, "getContent", { key: "menu", publicOnly: true })).data.content;
+          const published = await siteMenu(env, true);
           if (!published) return bad("menu_not_published", 400);
           const result = await pushMenu(env, published);
           await callAdmin(env, "auditAdd", { actor, action: "google.menü-gönder", target: "foodMenus", detail: `${result.items} ürün` });

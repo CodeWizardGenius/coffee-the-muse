@@ -63,7 +63,7 @@ Uygulama Windows oturumu açılınca kendiliğinden başlar; Windows parola soru
 
 ## Kasa (masa, adisyon, ödeme, rapor)
 SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürünleri**, **Satış Raporu** (yalnızca yönetici). Sunucu tarafı `worker/src/pos.js` (`PosDO`), ilk masa ve ürün listesi `worker/src/pos-seed.js` içindedir; liste yalnızca ilk açılışta bir kez yüklenir.
-- SuitablePOS ile bağlantısı yoktur: birinde girilen sipariş diğerinde görünmez. Sitedeki menüden de bağımsızdır.
+- SuitablePOS ile bağlantısı yoktur: birinde girilen sipariş diğerinde görünmez. Site menüsü ürüne `posId` ile bağlanır (`src/lib/menu.ts`): bağlı ürünün fiyatı ve tükendi bilgisi kasadan okunur, sitede ayrıca saklanmaz.
 - Mali fiş kesmez, yazarkasaya ya da kart cihazına bağlanmaz; ödemenin yalnızca kaydını tutar.
 - İnternet gerekir. Bağlantı koparsa sipariş kuyruğa alınmaz, "Yeniden gönder" ile aynı kimlikle yinelenir ve iki kez yazılmaz.
 - Tutarlar kuruş cinsinden tam sayıdır. Gün 04.00'te değişir.

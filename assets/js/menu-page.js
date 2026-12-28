@@ -17,6 +17,7 @@
     const items = Array.from(document.querySelectorAll("[data-menu-full] .menu-item"));
     const normalizedQuery = query.trim().toLocaleLowerCase("tr");
     let visible = 0;
+    let unknown = 0;
 
     items.forEach((item) => {
       const category = item.closest(".menu-category");
@@ -24,7 +25,10 @@
       const haystack = `${item.textContent} ${categoryName}`.toLocaleLowerCase("tr");
       const allergens = (item.dataset.allergens || "").split(/\s+/).filter(Boolean);
       const matchesQuery = !normalizedQuery || haystack.includes(normalizedQuery);
-      const matchesAllergens = !allergens.some((allergen) => excluded.has(allergen));
+      // Alerjeni girilmemiş ürün "içermiyor" sayılmaz: süzgeç açıkken gösterilmez, sayısı yazılır.
+      const isUnknown = excluded.size > 0 && item.hasAttribute("data-allergens-unknown");
+      if (isUnknown && matchesQuery) unknown += 1;
+      const matchesAllergens = !isUnknown && !allergens.some((allergen) => excluded.has(allergen));
       const show = matchesQuery && matchesAllergens;
 
       item.hidden = !show;
@@ -40,7 +44,12 @@
     if (clear) clear.hidden = !filtering;
     if (status) {
       if (!filtering) status.textContent = "";
-      else status.textContent = visible ? `${visible} ürün gösteriliyor.` : "Bu filtrede ürün bulunamadı.";
+      else {
+        status.textContent = [
+          visible ? `${visible} ürün gösteriliyor.` : "Bu filtrede ürün bulunamadı.",
+          unknown ? `Alerjen bilgisi girilmemiş ${unknown} ürün gizlendi; bunlar için personelimize sorun.` : ""
+        ].filter(Boolean).join(" ");
+      }
     }
 
     allergenButtons.forEach((button) => {
