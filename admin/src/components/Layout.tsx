@@ -5,7 +5,7 @@ import { confirmLeave } from "../lib/dialog";
 import { useAuth } from "../lib/auth";
 import { startDeviceReports } from "../lib/deviceReport";
 import { useNotifications } from "../lib/notifications";
-import { GROUPS, mayOpen, roleName, SETTINGS, type Page } from "./nav";
+import { GROUPS, mayOpen, roleName, seesRoles, SETTINGS, type Page } from "./nav";
 import { NotificationBell } from "./NotificationBell";
 import { QuickFind } from "./QuickFind";
 import { hasResume, YouTube } from "./YouTube";
@@ -70,7 +70,7 @@ export function Layout() {
 
   const site = <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>;
   const theme = <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>;
-  const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div><div className="opacity-60">{user && roleName(user)}</div></div>;
+  const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div>{seesRoles(user) && <div className="opacity-60">{roleName(user)}</div>}</div>;
   const leave = <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>;
   const waitingAll = allPages.reduce((n, p) => n + (badge[p.to] || 0), 0);
 

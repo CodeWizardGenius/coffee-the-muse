@@ -6,6 +6,8 @@ export interface Page { to: string; label: string; icon: LucideIcon; admin?: boo
 
 export const ROLE_NAMES: Record<Role, string> = { admin: "Yönetici", editor: "Editör", waiter: "Garson", kitchen: "Mutfak" };
 export const roleName = (u: User) => (u.super ? "Süper Yönetici" : ROLE_NAMES[u.role]);
+/** Rolleri, kendi rolü dahil, yalnızca süper yönetici görür. Sunucu da başkasına göndermez (worker/src/admin.js > publicUser). */
+export const seesRoles = (u?: User | null): u is User => !!u?.devices;
 /** Yalnızca menüyü düzenler; asıl yetki sunucudadır (worker/src/admin.js > mayUse). */
 export const mayOpen = (p: Page, u?: User | null) => p.super ? !!u?.devices : mayOpenAs(p, u?.role);
 const mayOpenAs = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter);

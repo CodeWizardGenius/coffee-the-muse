@@ -1,11 +1,11 @@
 import { fmtDay } from "./pos";
-import type { AuditRow, User } from "../api/types";
+import type { AuditRow, Person } from "../api/types";
 
 export const CONTENT_NAMES: Record<string, string> = { menu: "Menü", "menu-category": "Menü kategorisi", site: "İşletme bilgileri", hero: "Ana sayfa", story: "Hikâye", gallery: "Galeri", announcements: "Duyurular", seo: "SEO", maintenance: "Bakım modu" };
 
 const ACTIONS: Record<string, string> = {
   "giriş": "Giriş yaptı", "kullanıcı.ekle": "Kullanıcı ekledi", "kullanıcı.güncelle": "Kullanıcıyı güncelledi", "kullanıcı.sıfırlama": "Şifre kodu oluşturdu", "kullanıcı.şifre": "Yeni şifre belirledi",
-  "kullanıcı.oturum-kapat": "Bütün cihazlardaki oturumunu kapattı", "kullanıcı.e-posta": "Garsona kendi hesabını açtı",
+  "kullanıcı.oturum-kapat": "Bütün cihazlardaki oturumunu kapattı", "kullanıcı.e-posta": "Kullanıcıya kendi hesabını açtı",
   "kullanıcı.süper": "Süper yönetici yapıldı", "kullanıcı.pin": "Kasa PIN'i verdi", "kullanıcı.pin-sil": "Kasa PIN'ini kaldırdı", "kullanıcı.pin-kilit": "PIN'i çok kez yanlış girildi, kilitlendi",
   "içerik.yayınla": "Yayınladı", "içerik.taslak": "Taslak kaydetti", "çöp.sil": "Sildi", "çöp.geri-al": "Çöpten geri aldı", "medya.yükle": "Fotoğraf yükledi",
   "google.yorum-cevabı": "Google yorumuna cevap yazdı", "google.cevap-sil": "Google yorum cevabını sildi",
@@ -34,7 +34,7 @@ export const targetText = (r: AuditRow) => {
 };
 
 /** İlk kurulumda adı bozuk harfle kaydedilen satırlarda kullanıcının şimdiki adı gösterilir. */
-export const actorText = (r: AuditRow, users: User[]) => {
+export const actorText = (r: AuditRow, users: Person[]) => {
   if (r.user_name && !r.user_name.includes("\uFFFD")) return r.user_name;
   const u = users.find((x) => x.id === r.user_id);
   return u?.name || u?.email || r.user_name || "Sistem";

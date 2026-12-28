@@ -1,5 +1,9 @@
 export type Role = "admin" | "editor" | "waiter" | "kitchen";
-export interface User { id: string; /** yalnızca PIN ile çalışan garsonda boştur */ email: string; name: string; role: Role; /** süper yönetici: hesabına başka yönetici dokunamaz */ super?: boolean; /** cihaz bilgilerini görebilir */ devices?: boolean; active?: boolean; hasPassword?: boolean; hasPin?: boolean; created_at?: number }
+interface Account { id: string; /** yalnızca PIN ile çalışan garsonda boştur */ email: string; name: string; /** süper yönetici: hesabına başka yönetici dokunamaz */ super?: boolean }
+/** Oturumu açık olan kişi */
+export interface User extends Account { role: Role; /** cihaz bilgilerini ve kullanıcıların rollerini görebilir (süper yönetici) */ devices?: boolean }
+/** Kullanıcılar listesindeki kişi. Rolleri göremeyene role ve super gelmez. */
+export interface Person extends Account { role?: Role; /** bu hesabı siz değiştiremezsiniz */ locked?: boolean; /** kasayı kullanmaz, PIN verilmez */ noPin?: boolean; active?: boolean; hasPassword?: boolean; hasPin?: boolean; created_at?: number }
 
 export interface Category { id: string; name: string; title?: string; accent?: string; short?: string; description?: string; order: number; hidden?: boolean }
 export interface MenuItem {

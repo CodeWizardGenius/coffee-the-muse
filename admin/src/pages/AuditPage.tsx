@@ -5,7 +5,7 @@ import { TillLog } from "../components/TillLog";
 import { Chip, Empty, Field, Loading, Notice, PageHead, SearchBox, Tabs } from "../components/ui";
 import { actionText, actorText, dayTitle, isoDay as iso, targetText } from "../lib/audit";
 import { clock, has } from "../lib/pos";
-import type { AuditRow, User } from "../api/types";
+import type { AuditRow, Person } from "../api/types";
 
 type Kind = "all" | "till" | "site" | "google" | "user";
 const KINDS: Record<Kind, [string, LucideIcon]> = { all: ["Hepsi", History], till: ["Kasanın eski kayıtları", Armchair], site: ["Site", Globe], google: ["Google", MapPin], user: ["Giriş ve kullanıcılar", Users] };
@@ -14,7 +14,7 @@ const LIMIT = 500;
 
 export function AuditPage() {
   const [tab, setTab] = useState<"till" | "office">("till");
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<Person[]>([]);
   useEffect(() => { api.users().then((r) => setUsers(r.users)).catch(() => {}); }, []);
   return <div className="space-y-5 pt-6">
     <PageHead title="İşlem Geçmişi" sub="Kim, ne zaman, ne yaptı? Kasa hareketleri 12 ay saklanır." />
@@ -24,7 +24,7 @@ export function AuditPage() {
 }
 
 /** Site, Google ve kullanıcı işlemleri; 0.1.24'ten önceki kasa kayıtları da buradadır. */
-function OfficeLog({ users }: { users: User[] }) {
+function OfficeLog({ users }: { users: Person[] }) {
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [user, setUser] = useState("");
   const [kind, setKind] = useState<Kind>("all"); const [q, setQ] = useState("");

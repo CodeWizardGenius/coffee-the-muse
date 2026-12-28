@@ -5,7 +5,7 @@ import { dayTitle, isoDay } from "../lib/audit";
 import { clock } from "../lib/pos";
 import { EVENT_GROUPS, eventDetail, eventIcon, eventText, typesOf } from "../lib/tillLog";
 import { useTill } from "../lib/till";
-import type { TillEvent, User } from "../api/types";
+import type { Person, TillEvent } from "../api/types";
 import { Chip, Empty, Field, Loading, Notice, fmtDate } from "./ui";
 
 const RESET_HOUR = 4; // kasa günü 04.00'te değişir (worker/src/pos.js)
@@ -15,7 +15,7 @@ const EVERY_MS = 30_000;
 const today = (ago = 0) => isoDay(ago, RESET_HOUR);
 
 /** Kasadaki her hareket: sepet, adisyon, ödeme, ürün ve masa listesi. Süzme sunucuda yapılır. */
-export function TillLog({ users }: { users: User[] }) {
+export function TillLog({ users }: { users: Person[] }) {
   const { state } = useTill();
   const [from, setFrom] = useState(today()); const [to, setTo] = useState(today());
   const [userId, setUserId] = useState(""); const [tableId, setTableId] = useState(""); const [productId, setProductId] = useState(""); const [kind, setKind] = useState("");

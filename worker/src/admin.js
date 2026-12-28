@@ -5,6 +5,7 @@
    - Mevcut /panel/* (PIN) uçlarına dokunmaz; site data/*.json'a düşmeye devam eder.
    - Süper yönetici: SUPER_ADMIN_EMAIL gizli değişkenindeki hesap. Rolü "admin"dir, ek olarak users.super = 1 olur.
      Diğer yöneticiler bu hesaba dokunamaz; eşleşme her başlangıçta yeniden kurulur (seedSuper).
+     Kullanıcıların rollerini de yalnızca o görür ve değiştirir (publicUser).
    - Garson PIN'i: ortak kasa bilgisayarında kimin işlem yaptığını söyler. Tek başına giriş sağlamaz, bilgisayarın
      açık oturumu ile birlikte kullanılır. Kasa hareketlerinin kaydı pos-log.js'tedir.
    ========================================================= */
@@ -143,7 +144,7 @@ export class AdminDO {
     this.log(null, "kullanıcı.süper", row.email);
   }
 
-  /** Cihaz bilgilerini (IP, MAC) yalnızca süper yönetici görür. Henüz atanmadıysa yöneticiler görür: ekran sahipsiz kalmaz. */
+  /** devices: cihaz bilgilerini (IP, MAC) ve kullanıcıların rollerini yalnızca süper yönetici görür. Henüz atanmadıysa yöneticiler görür: ekran sahipsiz kalmaz. */
   withDevices(row) {
     return row && { ...row, report: this.devices.asked, devices: !!row.super || (row.role === "admin" && !this.sql.exec("SELECT 1 FROM users WHERE super = 1").toArray().length) };
   }
@@ -159,8 +160,10 @@ export class AdminDO {
       Date.now(), user?.id || "", user?.name || user?.email || "", action, target, String(detail).slice(0, 500));
   }
 
-  publicUser(row) {
-    return { id: row.id, email: emailOf(row), name: row.name, role: row.role, super: !!row.super, active: !!row.active,
+  /** locked: bu hesabı isteyen değiştiremez. noPin: kasayı kullanmaz. Rolü göremeyene de gönderilir, düğmeler buna göre çıkar. */
+  publicUser(row, actor) {
+    return { id: row.id, email: emailOf(row), name: row.name, active: !!row.active, locked: !!row.super && !actor?.super, noPin: row.role === "kitchen",
+      ...(actor?.devices ? { role: row.role, super: !!row.super } : {}),
       hasPassword: !!row.pass_hash, hasPin: !!row.pin_mac, created_at: row.created_at, updated_at: row.updated_at };
   }
 
@@ -209,6 +212,7 @@ export class AdminDO {
     const label = String(name || "").trim().slice(0, 80);
     const pinOnly = !email && role === "waiter" && label && pinMac; // e-postasız kişi yalnızca PIN ile tanınır
     if (!ROLES.includes(role) || (!EMAIL.test(email) && !pinOnly)) throw this.err("invalid_user");
+    if (actor && !actor.devices && role !== "waiter") throw this.err("super_only", 403); // rolleri göremeyen yalnızca garson ekler
     // actor yalnızca ilk kurulumda boştur. Bu adresle hesap açan, giriş bağlantısını da alır: süper yönetici olabilirdi
     if (this.owner && (actor ? email === this.owner && !actor.super : email !== this.owner)) throw this.err("super_protected", 403);
     const exists = this.sql.exec("SELECT id FROM users WHERE email = ?", email).toArray();
@@ -219,7 +223,7 @@ export class AdminDO {
       id, email || id, label, role, passHash || null, pinMac, pinMac ? t : 0, t, t);
     this.log(actor, "kullanıcı.ekle", email || label, role);
     this.seedSuper();
-    return { ok: true, user: this.publicUser(this.sql.exec("SELECT * FROM users WHERE id = ?", id).one()) };
+    return { ok: true, user: this.publicUser(this.sql.exec("SELECT * FROM users WHERE id = ?", id).one(), actor) };
   }
 
   op_getUser({ id, email }) {
@@ -257,8 +261,8 @@ export class AdminDO {
     return { ok: true };
   }
 
-  op_listUsers() {
-    return { ok: true, users: this.sql.exec("SELECT * FROM users ORDER BY created_at").toArray().map((r) => this.publicUser(r)) };
+  op_listUsers({ actor }) {
+    return { ok: true, users: this.sql.exec("SELECT * FROM users ORDER BY created_at").toArray().map((r) => this.publicUser(r, actor)) };
   }
 
   /** Kasa ekranında adı görünenler */
@@ -297,6 +301,7 @@ export class AdminDO {
     const row = this.sql.exec("SELECT * FROM users WHERE id = ?", id).toArray()[0];
     if (!row) throw this.err("not_found", 404);
     this.guard(row, actor);
+    if (role !== undefined && !actor.devices) throw this.err("super_only", 403);
     if (email !== undefined) { // yalnızca PIN'i olan garsona sonradan kendi hesabı açılır; var olan e-posta değişmez
       if (emailOf(row) || !EMAIL.test(email)) throw this.err("invalid_user");
       if (email === this.owner && !actor.super) throw this.err("super_protected", 403);
@@ -387,12 +392,13 @@ export class AdminDO {
   }
 
   /* ---- İşlem geçmişi ---- */
-  op_auditList({ from, to, userId, limit }) {
+  op_auditList({ from, to, userId, limit, actor }) {
     const rows = this.sql.exec(
-      `SELECT * FROM audit WHERE ts >= ? AND ts <= ? AND (? = '' OR user_id = ?) ORDER BY id DESC LIMIT ?`,
-      Number(from) || 0, Number(to) || 8.64e15, userId || "", userId || "",
+      `SELECT * FROM audit WHERE ts >= ? AND ts <= ? AND (? = '' OR user_id = ?) AND (? = 1 OR action <> 'kullanıcı.süper') ORDER BY id DESC LIMIT ?`,
+      Number(from) || 0, Number(to) || 8.64e15, userId || "", userId || "", actor?.devices ? 1 : 0,
       Math.min(Math.max(Number(limit) || 100, 1), 500)).toArray();
-    return { ok: true, items: rows };
+    // Kullanıcı kayıtlarının ayrıntısında rol yazar
+    return { ok: true, items: actor?.devices ? rows : rows.map((r) => (r.action.startsWith("kullanıcı.") ? { ...r, detail: "" } : r)) };
   }
 
   op_auditAdd({ actor, action, target, detail }) {
@@ -798,12 +804,12 @@ export async function handleAdmin(request, env, url, respond, headers) {
     if (path === "/admin/users" || path.startsWith("/admin/users/") || path === "/admin/audit") {
       const denied = requireAdmin(); if (denied) return denied;
 
-      if (method === "GET" && path === "/admin/users") return out((await callAdmin(env, "listUsers")).data);
+      if (method === "GET" && path === "/admin/users") return out((await callAdmin(env, "listUsers", { actor })).data);
       if (method === "GET" && path === "/admin/audit") {
         const q = url.searchParams;
         return out((await callAdmin(env, "auditList", {
           from: Date.parse(q.get("from") || "") || 0, to: Date.parse(q.get("to") || "") || 0,
-          userId: q.get("user") || "", limit: q.get("limit") })).data);
+          userId: q.get("user") || "", limit: q.get("limit"), actor })).data);
       }
       if (method === "POST" && path === "/admin/users") { // davet: e-posta servisi yok → bağlantı kodu döner
         const body = await readBody(request, 4096);

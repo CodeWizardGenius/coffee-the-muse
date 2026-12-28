@@ -1,6 +1,6 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
 import { pin } from "../lib/pin";
-import type { Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, TrashRow, User } from "./types";
+import type { Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, Person, Role, TrashRow, User } from "./types";
 
 /** Telefon sürümünde boştur: sunucu, sayfanın açıldığı adrestir. */
 export const API_URL = (import.meta.env.VITE_API_URL as string || location.origin).replace(/\/$/, "");
@@ -35,14 +35,14 @@ export const ERRORS: Record<string, string> = {
   forbidden: "Bu işlem için yetkiniz yok.",
   weak_password: "Şifre en az 10 karakter olmalı.",
   invalid_token: "Bu kod geçersiz ya da kullanılmış. Yöneticiden yeni kod isteyin.",
-  invalid_user: "Geçerli bir e-posta yazın. E-postası olmayan garson için ad ve PIN gerekir.",
+  invalid_user: "Geçerli bir e-posta yazın. E-postası olmayan kişi için ad ve PIN gerekir.",
   email_required: "Bu kişinin e-postası yok, yalnızca PIN ile çalışabilir.",
   invalid_pin: "PIN 4 rakam olmalı.",
   pin_expired: "PIN'in süresi doldu. PIN'i yeniden girip işlemi tekrarlayın.",
   email_taken: "Bu e-posta zaten kayıtlı.",
-  super_protected: "Bu, süper yöneticinin hesabı. Yalnızca kendisi değiştirebilir.",
+  super_protected: "Bu hesabı yalnızca kendisi değiştirebilir.",
   super_fixed: "Süper yöneticinin yetkisi düşürülemez ve hesabı kapatılamaz.",
-  super_only: "Bu bölümü yalnızca süper yönetici açabilir.",
+  super_only: "Bunu yalnızca süper yönetici yapabilir.",
   last_admin: "Son yönetici devre dışı bırakılamaz.",
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
   inbox_not_configured: "Kafenin WhatsApp hattı henüz bağlanmadı.",
@@ -174,11 +174,11 @@ export const api = {
   trashList: () => raw("GET", "/admin/trash") as Promise<{ items: TrashRow[] }>,
   trashRestore: (id: string) => raw("POST", "/admin/trash/restore", { id }) as Promise<{ collection: string; payload: unknown }>,
 
-  users: () => raw("GET", "/admin/users") as Promise<{ users: User[] }>,
+  users: () => raw("GET", "/admin/users") as Promise<{ users: Person[] }>,
   /** setupToken yalnızca e-postası olana verilir */
   invite: (person: { email: string; name: string; role: string; pin?: string }) => raw("POST", "/admin/users", person) as Promise<{ setupToken?: string }>,
   /** pin boş yazıysa PIN kaldırılır */
-  updateUser: (id: string, patch: Partial<Pick<User, "role" | "active" | "name" | "email">> & { pin?: string }) => raw("PATCH", `/admin/users/${id}`, patch),
+  updateUser: (id: string, patch: { role?: Role; active?: boolean; name?: string; email?: string; pin?: string }) => raw("PATCH", `/admin/users/${id}`, patch),
   /** Bütün cihazlardaki oturumunu kapatır */
   logoutUser: (id: string) => raw("POST", `/admin/users/${id}/logout`, {}),
   resetUser: (id: string) => raw("POST", `/admin/users/${id}/reset`, {}) as Promise<{ setupToken: string }>,

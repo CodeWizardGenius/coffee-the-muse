@@ -3,12 +3,12 @@ import { Copy, Grid3x3, KeyRound, LogOut, Mail, ShieldCheck, Smartphone, UserPlu
 import { api, errorText, PHONE_URL } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { ask } from "../lib/dialog";
-import { ROLE_NAMES } from "../components/nav";
+import { ROLE_NAMES, seesRoles } from "../components/nav";
 import { Field, Initial, Loading, Modal, Notice, PageHead, Pill, Toggle } from "../components/ui";
 import { PHONE } from "../lib/phone";
 import { pin } from "../lib/pin";
 import { qrCode } from "../lib/qr";
-import type { Role, User } from "../api/types";
+import type { Person, Role } from "../api/types";
 
 type Code = { name: string; code: string; days: number };
 const ROLE_TEXT: Record<Role, string> = {
@@ -20,11 +20,12 @@ const digits = (s: string) => s.replace(/\D/g, "").slice(0, 4);
 
 export function UsersPage() {
   const { user: me } = useAuth();
-  const [users, setUsers] = useState<User[] | null>(null);
+  const roles = seesRoles(me);
+  const [users, setUsers] = useState<Person[] | null>(null);
   const [invite, setInvite] = useState(false);
   const [code, setCode] = useState<Code | null>(null);
-  const [pinFor, setPinFor] = useState<User | null>(null);
-  const [mailFor, setMailFor] = useState<User | null>(null);
+  const [pinFor, setPinFor] = useState<Person | null>(null);
+  const [mailFor, setMailFor] = useState<Person | null>(null);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const load = () => api.users().then((r) => setUsers(r.users));
   useEffect(() => { load().catch((e) => setErr(errorText(e))); }, []);
@@ -33,17 +34,17 @@ export function UsersPage() {
     setErr(""); setBusy(true);
     try { await fn(); await load(); return true; } catch (e) { setErr(errorText(e)); return false; } finally { setBusy(false); }
   };
-  const label = (u: User) => u.name || u.email;
-  const setRole = async (u: User, role: User["role"]) => {
+  const label = (u: Person) => u.name || u.email;
+  const setRole = async (u: Person, role: Role) => {
     if (role === "admin" && !(await ask(`${label(u)} yönetici olsun mu?\n\nYöneticiler satış raporunu, kullanıcıları ve bütün ayarları görür ve değiştirir.`, "Yönetici yap"))) return;
     run(() => api.updateUser(u.id, { role }));
   };
-  const setActive = async (u: User) => {
+  const setActive = async (u: Person) => {
     if (u.active && !(await ask(`${label(u)} artık giriş yapamasın mı?\n\nHesabı silinmez, istediğinizde yeniden açabilirsiniz.`, "Hesabı kapat"))) return;
     run(() => api.updateUser(u.id, { active: !u.active }));
   };
-  const newCode = async (u: User) => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 });
-  const logoutAll = async (u: User) => {
+  const newCode = async (u: Person) => setCode({ name: label(u), code: (await api.resetUser(u.id)).setupToken, days: 2 });
+  const logoutAll = async (u: Person) => {
     const self = u.id === me?.id;
     if (!(await ask(`${self ? "Hesabınızın" : `${label(u)} için`} bütün cihazlardaki oturumları kapatılsın mı?\n\nHesap ve şifre değişmez; ${self ? "burası dahil her yerde yeniden giriş yapmanız" : "yeniden e-posta ve şifreyle girmesi"} gerekir. Telefon kaybolduysa ardından Şifre kodu ile şifreyi de değiştirin.`, "Oturumları kapat"))) return;
     run(() => api.logoutUser(u.id));
@@ -51,16 +52,16 @@ export function UsersPage() {
 
   return (
     <div className="space-y-5 pt-6">
-      <PageHead title="Kullanıcılar" sub="Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür. Süper yöneticinin hesabını yalnızca kendisi değiştirebilir."><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
+      <PageHead title="Kullanıcılar" sub={roles ? "Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür. Rolleri yalnızca süper yönetici görür." : "Kişi ekleyin, PIN ya da şifre kodu verin, ayrılanın hesabını kapatın."}><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
       {err && !invite && !pinFor && !mailFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
       {users && <div className="card !py-1">
-        {users.map((u) => { const self = u.id === me?.id, locked = !!u.super && !self; return (
+        {users.map((u) => { const self = u.id === me?.id; return (
           <div key={u.id} className="flex flex-wrap items-center gap-3 md:justify-end border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
             <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{u.super && <Pill tone="info"><ShieldCheck size={14} /> Süper Yönetici</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
-            {locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <><select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || !!u.super || busy || !u.email} title={u.super ? "Süper yöneticinin yetkisi düşürülemez" : u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
-            {u.role !== "kitchen" && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
+            {u.locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <>{roles && <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || !!u.super || busy || !u.email} title={u.super ? "Süper yöneticinin yetkisi düşürülemez" : u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>}
+            {!u.noPin && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
             {u.email ? <>
               <button className="btn-ghost" disabled={busy} onClick={() => run(() => newCode(u))}><KeyRound size={18} /> Şifre kodu</button>
               {u.hasPassword && <button className="btn-ghost" disabled={busy} title="Telefonu kaybolduysa ya da başkasında kaldıysa" onClick={() => logoutAll(u)}><LogOut size={18} /> Oturumları kapat</button>}
@@ -71,7 +72,7 @@ export function UsersPage() {
       </div>}
       {users && <PhoneHelp />}
       {users && !PHONE && <PinSetting ready={users.some((u) => u.active && u.hasPin)} />}
-      {invite && <InviteModal busy={busy} err={err} onClose={() => setInvite(false)} onSave={async (p) => {
+      {invite && <InviteModal roles={roles} busy={busy} err={err} onClose={() => setInvite(false)} onSave={async (p) => {
         if (await run(async () => { const { setupToken } = await api.invite(p); if (setupToken) setCode({ name: p.name || p.email, code: setupToken, days: 7 }); })) setInvite(false); }} />}
       {pinFor && <PinModal user={pinFor} busy={busy} err={err} onClose={() => setPinFor(null)} onSave={async (value) => { if (await run(() => api.updateUser(pinFor.id, { pin: value }))) setPinFor(null); }} />}
       {mailFor && <MailModal user={mailFor} busy={busy} err={err} onClose={() => setMailFor(null)} onSave={async (email) => { if (await run(async () => { await api.updateUser(mailFor.id, { email }); await newCode(mailFor); })) setMailFor(null); }} />}
@@ -93,7 +94,7 @@ function PhoneHelp() {
   </section>;
 }
 
-function MailModal({ user, busy, err, onClose, onSave }: { user: User; busy: boolean; err: string; onClose: () => void; onSave: (email: string) => void }) {
+function MailModal({ user, busy, err, onClose, onSave }: { user: Person; busy: boolean; err: string; onClose: () => void; onSave: (email: string) => void }) {
   const [email, setEmail] = useState("");
   return <Modal title={`${user.name} için e-posta`} onClose={onClose} footer={<button form="mail" className="btn-primary ml-auto" disabled={busy || !email.trim()}>Ekle ve şifre kodu oluştur</button>}>
     <form id="mail" className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(email.trim()); }}>
@@ -113,7 +114,7 @@ function PinSetting({ ready }: { ready: boolean }) {
   </section>;
 }
 
-function PinModal({ user, busy, err, onClose, onSave }: { user: User; busy: boolean; err: string; onClose: () => void; onSave: (pin: string) => void }) {
+function PinModal({ user, busy, err, onClose, onSave }: { user: Person; busy: boolean; err: string; onClose: () => void; onSave: (pin: string) => void }) {
   const [value, setValue] = useState("");
   const name = user.name || user.email;
   return <Modal title={`${name} için PIN`} onClose={onClose} footer={<>
@@ -126,7 +127,8 @@ function PinModal({ user, busy, err, onClose, onSave }: { user: User; busy: bool
     </form></Modal>;
 }
 
-function InviteModal({ busy, err, onClose, onSave }: { busy: boolean; err: string; onClose: () => void; onSave: (person: { email: string; name: string; role: Role; pin?: string }) => void }) {
+/** roles: rolü seçebilir. Seçemeyen yalnızca garson ekler (sunucu da denetler). */
+function InviteModal({ roles, busy, err, onClose, onSave }: { roles: boolean; busy: boolean; err: string; onClose: () => void; onSave: (person: { email: string; name: string; role: Role; pin?: string }) => void }) {
   const [email, setEmail] = useState(""); const [name, setName] = useState(""); const [role, setRole] = useState<Role>("waiter"); const [code, setCode] = useState("");
   const waiter = role === "waiter";
   return <Modal title="Kişi ekle" onClose={onClose} footer={<button form="invite" className="btn-primary ml-auto" disabled={busy || (waiter && code.length !== 4)}>{busy ? "Ekleniyor…" : email.trim() ? "Ekle ve şifre kodu oluştur" : "Ekle"}</button>}>
@@ -134,9 +136,9 @@ function InviteModal({ busy, err, onClose, onSave }: { busy: boolean; err: strin
       <Field label="Adı"><input className="field" autoFocus required={waiter} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       {waiter && <Field label="4 haneli PIN" hint="Ortak kasa bilgisayarında bununla tanınır."><input className="field !w-40 text-center text-2xl tracking-[0.5em]" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(digits(e.target.value))} /></Field>}
       <Field label={waiter ? "E-postası (isteğe bağlı)" : "E-postası (girişte kullanır)"} hint={waiter ? "Telefondan da girecekse yazın." : undefined}><input className="field" type="email" required={!waiter} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-      <fieldset className="space-y-2"><legend className="label">Yetkisi</legend>
+      {!roles ? <p className="opacity-80">Yeni kişi Masalar ve Kasa'yı kullanır. Başka bölümleri de kullanacaksa süper yöneticiye söyleyin.</p> : <fieldset className="space-y-2"><legend className="label">Yetkisi</legend>
         {(Object.keys(ROLE_TEXT) as Role[]).map((k) => [k, ROLE_NAMES[k], ROLE_TEXT[k]] as const).map(([k, title, text]) =>
-          <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-5 w-5 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>
+          <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-5 w-5 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>}
       {err && <Notice error>{err}</Notice>}
     </form></Modal>;
 }
