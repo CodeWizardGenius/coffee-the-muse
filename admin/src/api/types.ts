@@ -129,6 +129,14 @@ export interface InboxMessage {
 }
 export interface InboxState { rev: number; configured: boolean; chats: InboxChat[]; /** Hattın bağlantısının koptuğu an */ lostAt: number; windowMs: number; keepDays: number }
 
+/** Yedekler (worker/src/backup.js) */
+export type BackupPart = "kasa" | "kart" | "site";
+export interface BackupItem { id: string; /** Verilerin alındığı an */ ts: number; /** Listeye girdiği an; dosyadan yüklenende farklıdır */ added: number; kind: "auto" | "manual" | "safety" | "upload"; by: string; orders: number; products: number; cards: number; users: number; size: number }
+/** Yedekte olup bugün olmayan, "eksikleri getir"in ekleyeceği, değişmiş ve yedekten sonra eklenmiş kayıt sayısı */
+export interface BackupDiff { missing: number; fill: number; changed: number; extra: number }
+export interface BackupJob { type: "backup" | "compare" | "restore"; id: string; from?: string; parts?: BackupPart[]; running: boolean; error: string; stage: string; ts: number; tables: Record<string, BackupDiff> }
+export interface BackupState { items: BackupItem[]; hour: number; /** 36 saattir yeni yedek yok */ late: boolean; job: BackupJob | null }
+
 /** Facebook Sayfası (worker/src/facebook.js) */
 export interface FacebookPage {
   name: string; link: string; address: string; about: string; phone: string; email: string; website: string; impressum: string;

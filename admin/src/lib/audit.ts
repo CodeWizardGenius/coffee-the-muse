@@ -1,4 +1,5 @@
 import { roleName } from "../components/nav";
+import { idText, PARTS } from "./backup";
 import { fmtDay } from "./pos";
 import type { AuditRow, Person, Role } from "../api/types";
 
@@ -15,6 +16,7 @@ const ACTIONS: Record<string, string> = {
   "kasa.qty": "Adisyonda adet azalttı", "kasa.discount": "Adisyona indirim yaptı", "kasa.move": "Masayı taşıdı", "kasa.undo": "Kapanan adisyonu geri aldı",
   "kasa.product": "Kasa ürününü değiştirdi", "kasa.table": "Masa listesini değiştirdi",
   "whatsapp.ekle": "WhatsApp bildirimine numara ekledi", "whatsapp.çıkar": "WhatsApp bildiriminden numara çıkardı", "whatsapp.güncelle": "WhatsApp bildirimini değiştirdi", "cihaz.çıkar": "Cihazı listeden çıkardı", "mesajlar.sil": "WhatsApp sohbetini sildi",
+  "yedek.al": "Yedek aldı", "yedek.indir": "Yedeği indirdi", "yedek.yükle": "Dosyadan yedek yükledi", "yedek.geri-yükle": "Yedekten geri yükledi",
   "kasa.reward": "Muse Kart ikramı", "kasa.quick": "Muse Kart ikramı"
 };
 /** Kaç gün önce, "2026-12-26" biçiminde. resetHour: günün değiştiği saat */
@@ -35,6 +37,7 @@ const roleDetail = (r: AuditRow) => {
 /** Google yorum numarası ve dosya adı gibi teknik değerler yerine okunur karşılığı. */
 export const targetText = (r: AuditRow) => {
   if (/^(google|kasa|facebook)\./.test(r.action)) return r.detail;
+  if (r.action.startsWith("yedek.")) return [idText(r.target), r.detail.replace(/\b(kasa|kart|site)\b/g, (p) => `${PARTS[p as keyof typeof PARTS].title},`).replace(/, (tamamen|eksikler)$/, (_, how) => `: ${how === "tamamen" ? "tamamen o güne dönüldü" : "yalnızca eksikler"}`)].filter(Boolean).join(" · ");
   if (r.action === "medya.yükle" || r.action === "kullanıcı.şifre" || r.action === "giriş") return "";
   if (r.action === "kullanıcı.ekle" || r.action === "kullanıcı.güncelle") return r.target + roleDetail(r);
   const [key, ...label] = r.target.split(": "); // "menu: Latte" → "Menü: Latte"

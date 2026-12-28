@@ -68,10 +68,19 @@ class_name = "PosDO"
 name = "INBOX"
 class_name = "InboxDO"
 
+[[durable_objects.bindings]]
+name = "BACKUP"
+class_name = "BackupDO"
+
 # Medya yükleme (galeri, site menüsü, duyurular, ana sayfa videosu). Kova: `wrangler r2 bucket create muse-media`
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "muse-media"
+
+# Gece yedekleri (src/backup.js). Ayrı ve kapalı depo: /media/ yalnızca muse-media'yı okur.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "muse-yedek"
 
 [[migrations]]
 tag = "v1"
@@ -92,3 +101,7 @@ new_sqlite_classes = ["PosDO"]
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["InboxDO"]
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["BackupDO"]

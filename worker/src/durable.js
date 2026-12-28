@@ -3,6 +3,7 @@
    Kart, token, personel kilidi, masa sayacı ve yedek kod indeksi
    ========================================================= */
 import { verifyToken, verifyPin, dayKey, opsDayKey, addDays, presenceCode } from "./crypto.js";
+import { tableBackup } from "./backup-tables.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -111,8 +112,35 @@ export class CardDO {
     };
   }
 
+  /** Yedeğe giren hâli; hiç damga almamış kart null döner. */
+  snapshot() {
+    const rows = (query) => [...this.sql.exec(query).raw()];
+    const [card] = rows("SELECT card_id, stamps, total_stamps, total_redeemed, last_stamp_at, created_at FROM card");
+    const history = rows("SELECT ts, type, ref FROM history ORDER BY id"), refs = rows("SELECT ref, earned, redeemed FROM pos_refs ORDER BY ref");
+    return card[2] || history.length || refs.length ? { card, history, refs } : null;
+  }
+
+  /** was: bugünkü hâl yedekle aynı mı. exact değilse yalnızca verisi kaybolmuş kart geri gelir. */
+  bringBack({ data, exact, apply }) {
+    const now = this.snapshot(), was = JSON.stringify(now) === JSON.stringify(data) ? "same" : now ? "changed" : "missing";
+    if (apply && (was === "missing" || (was === "changed" && exact))) {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM history"); this.sql.exec("DELETE FROM pos_refs");
+        if (!data) { this.sql.exec("UPDATE card SET stamps = 0, total_stamps = 0, total_redeemed = 0, last_stamp_at = 0"); return; }
+        this.sql.exec("UPDATE card SET card_id = ?, stamps = ?, total_stamps = ?, total_redeemed = ?, last_stamp_at = ?, created_at = ?", ...data.card);
+        for (const h of data.history) this.sql.exec("INSERT INTO history (ts, type, ref) VALUES (?, ?, ?)", ...h);
+        for (const r of data.refs) this.sql.exec("INSERT INTO pos_refs (ref, earned, redeemed) VALUES (?, ?, ?)", ...r);
+      });
+    }
+    return json({ ok: true, was });
+  }
+
   async handle(request) {
     const url = new URL(request.url);
+
+    // Yalnızca BackupDO çağırır; index.js bu iki yolu dışarı açmaz.
+    if (url.pathname === "/backup") return json({ data: this.snapshot() });
+    if (url.pathname === "/restore") return this.bringBack(await request.json());
 
     let body = {};
     if (request.method === "POST") {
@@ -388,6 +416,7 @@ export class AuthDO {
 /* =========================================================
    StatsDO — günlük masa taramaları
    ========================================================= */
+
 export class StatsDO {
   constructor(ctx, env) {
     this.env = env;
@@ -557,9 +586,14 @@ const cleanText = (value, max) =>
     .trim()
     .slice(0, max);
 
+/* "Bugün yok" işaretleri her sabah sıfırlandığı için yedeğe girmez. */
+// Masa çağrıları yedeğe girmez: gizlilik sayfası 120 günde silindiklerini söylüyor
+const OPS_BACKUP = [{ table: "kv", key: ["key"] }];
+
 export class OpsDO {
   constructor(ctx, env) {
     this.env = env;
+    this.storage = ctx.storage;
     this.sql = ctx.storage.sql;
     this.timeZone = env.TIME_ZONE || "Europe/Istanbul";
 
@@ -641,6 +675,7 @@ export class OpsDO {
 
   async handle(request) {
     const url = new URL(request.url);
+    if (url.hostname === "backup") return tableBackup(this.storage, request, OPS_BACKUP);
     let body = {};
     if (request.method === "POST") {
       try {
@@ -978,10 +1013,25 @@ export class IndexDO {
       )
     `);
     this.sql.exec("CREATE INDEX IF NOT EXISTS codes_card ON codes (card_id)");
+    this.storage = ctx.storage;
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+
+    // Yalnızca BackupDO çağırır; index.js bu iki yolu dışarı açmaz.
+    if (url.pathname === "/codes") {
+      const q = url.searchParams;
+      return json({ rows: [...this.sql.exec("SELECT code, card_id, created_at FROM codes WHERE code > ? ORDER BY code LIMIT ?", q.get("after"), Number(q.get("limit"))).raw()] });
+    }
+    if (url.pathname === "/restore") {
+      const { rows, apply } = await request.json();
+      return json({ missing: this.storage.transactionSync(() => rows.filter(([code, card, at]) => {
+        if (!CODE_PATTERN.test(code) || !UUID_PATTERN.test(card) || this.sql.exec("SELECT 1 FROM codes WHERE code = ?", code).toArray().length) return false;
+        if (apply) this.sql.exec("INSERT INTO codes (code, card_id, created_at) VALUES (?, ?, ?)", code, card, Number(at));
+        return true;
+      }).length) });
+    }
 
     let body;
     if (request.method === "POST") {

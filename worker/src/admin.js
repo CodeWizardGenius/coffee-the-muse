@@ -10,6 +10,8 @@
      açık oturumu ile birlikte kullanılır. Kasa hareketlerinin kaydı pos-log.js'tedir.
    ========================================================= */
 import { signToken, staffPinMac, verifyToken, toBase64Url, fromBase64Url } from "./crypto.js";
+import { tableBackup } from "./backup-tables.js";
+import { backupZip, callBackup, uploadBackup } from "./backup.js";
 import { DeviceStore, deviceSummary } from "./devices.js";
 import { PAGE_FIELDS, readPage, savePage } from "./facebook.js";
 import { listChats, markOf, sendChat } from "./facebook-chats.js";
@@ -88,8 +90,13 @@ function withoutHidden(menu) {
 /* =========================================================
    AdminDO — tek örnek ("main"), senkron SQLite işlemleri
    ========================================================= */
+/** Geri yüklemede hesaplara dokunulmaz, yalnızca eksik hesap gelir: kapatılan hesap ya da eski şifre geri dönmez.
+    Çöp kutusu (30 gün), WhatsApp gönderim geçmişi ve cihaz ölçümleri yedeğe girmez. */
+const BACKUP = [{ table: "users", key: ["id"], keep: true }, { table: "content", key: ["key"] }, { table: "audit", key: ["id"], keep: true }, { table: "kv", key: ["key"], keep: true }];
+
 export class AdminDO {
   constructor(ctx, env) {
+    this.storage = ctx.storage;
     this.sql = ctx.storage.sql;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS users (
@@ -169,6 +176,7 @@ export class AdminDO {
   }
 
   async fetch(request) {
+    if (new URL(request.url).hostname === "backup") return tableBackup(this.storage, request, BACKUP, () => this.seedSuper());
     let body = {};
     try { body = await request.json(); } catch { /* boş */ }
     const op = new URL(request.url).pathname.slice(1);
@@ -797,6 +805,40 @@ export async function handleAdmin(request, env, url, respond, headers) {
         const result = await sendWhatsApp(env, { kind: "devices", ...summary });
         return result.sent ? out({ ok: true, ...result }) : bad("whatsapp_no_recipient", 409);
       }
+    }
+
+    /* Yedekler: yönetici alır ve indirir. Geri yükleme ve hesapların dosyası yalnızca süper yöneticide (rolleri o görür). */
+    if ((path === "/admin/backups" || path.startsWith("/admin/backups/")) && env.BACKUP) {
+      const denied = requireAdmin(); if (denied) return denied;
+      const relay = async (res) => out(await res.json(), res.status);
+      const note = (action, target, detail) => callAdmin(env, "auditAdd", { actor, action, target, detail });
+      if (path === "/admin/backups" && method === "GET") return relay(await callBackup(env, "state"));
+      if (path === "/admin/backups" && method === "POST") {
+        const res = await callBackup(env, "start", { by: nameOf(actor) });
+        if (res.ok) await note("yedek.al", "");
+        return relay(res);
+      }
+      const file = method === "GET" && path.match(/^\/admin\/backups\/file\/([\d_-]{17})$/);
+      if (file) {
+        const res = await backupZip(env, file[1], actor.devices);
+        if (!res.ok) return relay(res);
+        await note("yedek.indir", file[1]);
+        return new Response(res.body, { headers: { ...headers, "content-type": "application/zip", "content-length": res.headers.get("content-length"), "content-disposition": res.headers.get("content-disposition"), "cache-control": "no-store" } });
+      }
+      if (method !== "POST") return bad("not_found", 404);
+      if (!actor.devices) return bad("super_only", 403);
+      if (path === "/admin/backups/upload") {
+        const res = await uploadBackup(env, request.body, nameOf(actor));
+        if (res.ok) await note("yedek.yükle", "");
+        return relay(res);
+      }
+      if (path === "/admin/backups/compare" || path === "/admin/backups/restore") {
+        const { id, parts, exact } = await readBody(request, 1024), restoring = path.endsWith("/restore");
+        const res = await callBackup(env, restoring ? "restore" : "compare", { id, parts, exact, by: nameOf(actor) });
+        if (res.ok && restoring) await note("yedek.geri-yükle", id, `${parts.join(" ")}${exact ? " tamamen" : " eksikler"}`);
+        return relay(res);
+      }
+      return bad("not_found", 404);
     }
 
     /* WhatsApp bildirimi: durum, alıcılar, gönderim geçmişi ve deneme mesajı (yalnızca yönetici) */

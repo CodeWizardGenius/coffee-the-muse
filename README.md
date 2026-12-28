@@ -72,6 +72,7 @@ Menü yönetim uygulamasından düzenlenir (**Site Menüsü**) ve sunucudan okun
 - `StatsDO`: günlük/masa bazlı QR tarama sayaçları
 - `IndexDO`: kısa yedek kodu → kart kimliği
 - `OpsDO`: masa çağrıları (garson/hesap), "bugün yok" işaretleri, günlük kapalı durumu ve panel ayarları
+- `BackupDO`: her gece satışların, kartların, site içeriğinin ve hesapların yedeğini ayrı bir R2 deposuna alır (`worker/README.md` > Yedekler)
 - KV kullanılmaz. Worker Free planında SQLite Durable Objects ile çalışır.
 - Secret'lar `wrangler secret` ile tanımlanır; repoya girmez.
 

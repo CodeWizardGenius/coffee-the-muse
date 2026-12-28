@@ -37,6 +37,7 @@ export function Dashboard() {
   const { state: till } = useTill();
   const [week, setWeek] = useState<PosReport | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
+  const [noBackup, setNoBackup] = useState(false);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function Dashboard() {
     if (!admin) return;
     live<SiteDoc>("site").then(setSite).catch(() => {});
     recent().then(setLog).catch(() => {});
+    api.backups().then((b) => setNoBackup(b.late && (b.items.length > 0 || !!b.job?.error))).catch(() => {});
   }, [admin]);
   const day = till?.day;
   useEffect(() => {
@@ -70,6 +72,7 @@ export function Dashboard() {
         {state && <div className="flex items-center gap-3"><Pill tone={state.open ? "ok" : "bad"}>{state.open ? "Şu an açık" : "Şu an kapalı"}</Pill><span className="font-semibold">{state.label}</span></div>}
       </PageHead>
       {err && <Notice error>{err}</Notice>}
+      {noBackup && <Notice error>Yedek alınamıyor: 36 saattir yeni yedek yok. <Link to="/yedekler" className="font-bold underline underline-offset-4">Yedekleri aç</Link></Notice>}
 
       {calls.length > 0 && <section aria-label="Masa çağrıları" className="grid gap-3 md:grid-cols-2">
         {calls.map((c) => <div key={c.id} className="flex items-center gap-4 rounded-2xl bg-caramel p-4 text-espresso">

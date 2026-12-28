@@ -1,4 +1,4 @@
-# Kullanım notu: menü, logo ve süper yönetici
+# Kullanım notu: menü, logo, süper yönetici ve yedekler
 
 ## Menüyü değiştirme (kod gerekmez)
 
@@ -54,3 +54,12 @@ npx wrangler secret put SUPER_ADMIN_EMAIL --config worker/wrangler.toml
 ```
 
 Sunucu her başladığında bu e-postalı hesabı süper yönetici yapar; güncelleme ve sıfırlama bunu bozmaz. Şifre unutulursa değişkeni geçici olarak `yok` yapın, başka bir yönetici **Şifre kodu** versin, sonra e-postayı yeniden girin.
+
+## Yedekler
+
+Her gece 05:00'te satışların, Muse Kartların, site içeriğinin ve hesapların kopyası kendiliğinden alınır. **Ayarlar > Yedekler** sayfasında görünür.
+
+- **Ayda bir:** listeden bir yedeği **İndir** ile alıp USB belleğe koyun. Dosyada satışlar ve müşteri kartları olduğu için kimseyle paylaşmayın.
+- **Bir şey silindiyse** (süper yönetici): yedeğin yanındaki **Geri yükle** > **Bugünle karşılaştır**. Uygulama neyin eksik olduğunu gösterir. **Yalnızca eksikleri geri getir** var olan hiçbir şeye dokunmaz.
+- **Tamamen bu yedeğe dön**, yedekten sonra yapılan satışları siler. Önce o anın da yedeği alınır, yanlışlık olursa ona dönebilirsiniz.
+- Yedekte olmayanlar: galeri fotoğrafları, WhatsApp mesajları, cihaz bilgileri.

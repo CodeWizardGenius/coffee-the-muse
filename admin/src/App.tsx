@@ -16,6 +16,7 @@ import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { BusinessPage } from "./pages/BusinessPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
+import { BackupsPage } from "./pages/BackupsPage";
 import { DevicesPage } from "./pages/DevicesPage";
 import { AuditPage } from "./pages/AuditPage";
 import { StockPage } from "./pages/StockPage";
@@ -85,6 +86,7 @@ function Screens() {
         {admin && <Route path="ayarlar" element={<SettingsPage />} />}
         {user.devices && <Route path="cihazlar" element={<DevicesPage />} />}
         {admin && <Route path="kullanicilar" element={<UsersPage />} />}
+        {admin && <Route path="yedekler" element={<BackupsPage />} />}
         {admin && <Route path="gecmis" element={<AuditPage />} />}
         <Route path="*" element={<Navigate to="/" />} />
       </Route>

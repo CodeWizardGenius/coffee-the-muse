@@ -1,6 +1,6 @@
 import type { Person, Role, User } from "../api/types";
 import { PHONE } from "../lib/phone";
-import { Armchair, BarChart3, CheckCircle2, ChefHat, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
+import { Armchair, BarChart3, CheckCircle2, ChefHat, Coffee, DatabaseBackup, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
 export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Yalnızca süper yönetici */ super?: boolean; /** Garson da görür */ waiter?: boolean; /** Mutfak hesabı da görür */ kitchen?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
@@ -50,5 +50,6 @@ export const SETTINGS: Page[] = [
   { to: "/cihazlar", label: "Cihazlar ve Sistem", icon: Monitor, super: true, words: "bilgisayar telefon tablet donanım ağ ip mac pil batarya bilgileri disk bellek ram işlemci hata çökme sürüm rapor" },
   { to: "/kullanicilar", label: "Kullanıcılar", icon: Users, admin: true, words: "personel garson pin şifre davet" },
   { to: "/gecmis", label: "İşlem Geçmişi", icon: History, admin: true, words: "kim yaptı kayıt garson sepet silinen iptal" },
+  { to: "/yedekler", label: "Yedekler", icon: DatabaseBackup, admin: true, words: "yedek yedekleme geri yükle kopya indir kayıp veri" },
   { to: "/cop", label: "Çöp Kutusu", icon: Trash2, words: "silinen geri al" }
 ];

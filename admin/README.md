@@ -110,6 +110,9 @@ Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/liv
 ### İşlem Geçmişi
 Adisyondaki her değişiklik, kaydıyla aynı veritabanı işleminde yazılır (`worker/src/pos-log.js`, `events` tablosu): kişi, bilgisayar, işlem, masa, ürün, eski ve yeni değer. Kaydedilmemiş sepetteki hareketler uygulamadan birkaç saniyede bir topluca gider, internet yoksa bilgisayarda bekler (`src/lib/cartLog.ts`). Kayıtlar 12 ay saklanır. 0.1.24'ten önceki kasa kayıtları **Site ve kullanıcılar** sekmesindedir.
 
+### Yedekler
+**Ayarlar > Yedekler** (yönetici): son yedeğin durumu, elle yedek alma ve ZIP olarak indirme. Karşılaştırma, geri yükleme ve dosyadan yükleme yalnızca süper yöneticidedir. 36 saat yeni yedek alınamazsa Panel'de uyarı çıkar. Sunucu tarafı: `worker/README.md` > Yedekler. Ekranlar: `src/pages/BackupsPage.tsx`, `src/components/RestoreBackup.tsx`, `src/lib/backup.ts`.
+
 ## Menü QR kodları
 **Menü QR Kodları** sayfası sitedeki menüyü açan kartları A4'e 4 küçük ya da 1 büyük olarak yazdırır, kodu PNG olarak kaydeder. QR yalnızca adresi taşır; menü değişince yeniden basılmaz.
 - **Masalar için**: `masa.html?masa=N` (N 1-99). Garson çağrısı bu numarayla gelir. Kasadaki masa adlarıyla (Bahçe 1, Cam 2…) bağı yoktur; yalnızca ilk açılıştaki kart sayısı kasadaki masa sayısından alınır.

@@ -12,6 +12,7 @@ Cloudflare Worker + SQLite Durable Objects. KV kullanılmaz. Workers Free planı
 | `StatsDO` | Tekil (`masa`) | gün + masa bazlı QR tarama sayacı |
 | `IndexDO` | Tekil (`codes`) | kısa yedek kodu → kart UUID eşlemesi |
 | `OpsDO` | Tekil (`main`) | masa çağrıları (garson/hesap), "bugün yok" işaretleri, günlük kapalı durumu ve operasyon ayarları |
+| `BackupDO` | Tekil (`main`) | yalnızca süren yedek işinin adımları; yedeğin kendisi R2'deki `muse-yedek` deposundadır (aşağıda **Yedekler**) |
 
 Kart kimliği tarayıcıda `crypto.randomUUID()` ile üretilir. İsim, telefon veya e-posta istenmez. Yedek kodu 12 karakterdir ve `IndexDO` üzerinden karta geri döner.
 
@@ -42,7 +43,7 @@ Kodda geçen tüm `env.*` adları:
 - `META_PAGE_ID` (Facebook Sayfasının numarası)
 - `GBP_QUOTA_PROJECT` (isteğe bağlı; Business Profile API kotası kullanılacak Google Cloud projesi)
 
-**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`, `ADMIN`, `POS`, `INBOX`, `MEDIA`.
+**Binding'ler (`wrangler.toml`):** `CARDS`, `TOKENS`, `AUTH`, `STATS`, `INDEX`, `OPS`, `ADMIN`, `POS`, `INBOX`, `MEDIA`, `BACKUP`, `BACKUPS`.
 
 ## Kurulum
 
@@ -462,6 +463,31 @@ Kurulum (bir kez):
 - Yedek kodu 12 karakter (yaklaşık 60 bit) rastgeledir; kodu paylaşan kişi karttaki damgaları görebilir, ikramı kullanamaz (panel oturumu gerekir).
 - Veri sıfırlama: yerelde `worker/.wrangler/state` silinir. Üretimde DO verisini silmek için Cloudflare dashboard'daki Durable Objects bölümünü kullanın.
 - `compatibility_date` güncel tutulmalıdır; bu repoda `2026-11-30`.
+
+## Yedekler
+
+`src/backup.js` (`BackupDO`), `src/backup-tables.js`, `src/pos-backup.js`, `src/zip.js`. Her gece 05:00'te (`BACKUP_HOUR`, 15 dakikalık cron) alınır; hiç yedek yoksa hemen başlar. İş alarm ile adım adım yürür, takılan adım üç kez denenir. Son 30 gün ve her ayın ilk gece yedeği (365 gün) kalır.
+
+Bir kez kurulur (depo herkese açık yapılmamalıdır; `/media/` yolu bu depoyu okumaz):
+
+```powershell
+npx wrangler r2 bucket create muse-yedek
+```
+
+**Dosyalar:** `<kimlik>/<ad>.jsonl` (sıkıştırılmış, her satır bir kayıt), `foto/<uuid>.webp`, en son yazılan `bilgi/<kimlik>.json`. Bilgi dosyası olmayan yedek yarım kalmıştır ve listede görünmez.
+
+**Yedekte olmayanlar:** site fotoğrafları (`muse-media`), WhatsApp mesajları ve gönderim kayıtları, cihaz bilgileri, çöp kutusu, mutfak fişleri, masa çağrıları ve sayaçlar (gizlilik sayfası bunların 120 günde silindiğini söylüyor). Gizli değişkenler (`wrangler secret`) de yedekte yoktur; ayrıca saklanmalıdır.
+
+| Uç (hepsi `/admin/backups` altında) | Kim |
+|---|---|
+| `GET /`, `POST /` (şimdi al), `GET /file/<kimlik>` (ZIP) | yönetici; indirdiği dosyada `yonetim.jsonl` (hesaplar, işlem geçmişi) yoktur |
+| `POST /upload`, `POST /compare`, `POST /restore` | yalnızca süper yönetici |
+
+**Geri yükleme:** önce `compare` (30 dakika geçerli), sonra `restore`. Her geri yüklemeden önce bugünün yedeği alınır. `exact` değilse yalnızca eksik kayıtlar eklenir. `exact` ise seçilen bölümler yedekteki hâline döner; kullanıcılar, işlem geçmişi ve kasa hareketleri yine silinmez ve değiştirilmez.
+
+**Sınırlar (ücretsiz plan):** günde 5 milyon satır okuma ve 100 bin satır yazma; dolarsa kasa da durur. Yedek en çok 2,5 milyon satır okur (`backup_too_big`), geri yükleme en çok 20.000 kayıt yazar (`restore_too_big`).
+
+**Her şey kaybolursa:** depoyu kurup Worker'ı yayınlayın, `SESSION_SECRET` ve `SUPER_ADMIN_EMAIL` eski değerleriyle girilsin (`SESSION_SECRET` değişirse PIN'ler geçmez), `/admin/bootstrap` ile ilk hesabı açın, uygulamada **Yedekler > Dosyadan yükle**, sonra **Tamamen bu yedeğe dön**. 20.000 kayıttan fazlası için ücretli plan ve `wrangler.toml`'de `RESTORE_LIMIT` gerekir. İlk hesap yedekteki süper yöneticiyle aynı e-postayı taşıyorsa yeni şifresi geçerli kalır.
 
 ## WhatsApp bildirimi
 

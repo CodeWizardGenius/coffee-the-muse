@@ -1,6 +1,6 @@
 // Backend'e erişimin TEK noktası. Adres veya kimlik doğrulama değişirse yalnızca burası güncellenir.
 import { pin } from "../lib/pin";
-import type { Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, Person, Role, TrashRow, User } from "./types";
+import type { BackupItem, BackupPart, BackupState, Device, DeviceReport, FacebookPage, FacebookChats, FacebookSaved, FacebookState, NotifyState, Recipient, TillEvent, TillEventFilter, GMenu, GoogleMenuState, TableCall, GReview, AuditRow, ContentRecord, Person, Role, TrashRow, User } from "./types";
 
 /** Telefon sürümünde boştur: sunucu, sayfanın açıldığı adrestir. */
 export const API_URL = (import.meta.env.VITE_API_URL as string || location.origin).replace(/\/$/, "");
@@ -44,6 +44,12 @@ export const ERRORS: Record<string, string> = {
   super_fixed: "Süper yöneticinin yetkisi düşürülemez ve hesabı kapatılamaz.",
   super_only: "Bunu yalnızca süper yönetici yapabilir.",
   last_admin: "Son yönetici devre dışı bırakılamaz.",
+  backup_not_configured: "Yedek deposu henüz kurulmadı.",
+  backup_busy: "Şu an başka bir yedek işi sürüyor. Bitince yeniden deneyin.",
+  backup_too_big: "Kayıtlar gecelik okuma sınırını aştı, yedek alınamıyor.",
+  invalid_backup: "Bu dosya bir The Muse yedeği değil ya da bozulmuş.",
+  compare_first: "Karşılaştırmanın süresi doldu. Yeniden karşılaştırın.",
+  restore_too_big: "Bu kadar çok kayıt ücretsiz sunucu planında bir günde geri yazılamaz. Önce sunucu planı yükseltilmeli; yazılımcınıza haber verin.",
   storage_not_configured: "Dosya depolama henüz kurulmadı.",
   inbox_not_configured: "Kafenin WhatsApp hattı henüz bağlanmadı.",
   window_closed: "Müşterinin son mesajının üzerinden 24 saat geçti; WhatsApp buradan yazmaya izin vermiyor.",
@@ -203,6 +209,12 @@ export const api = {
   askDevices: () => raw("POST", "/admin/devices/ask", {}),
   forgetDevice: (id: string) => raw("POST", "/admin/devices/forget", { id }),
   sendDeviceSummary: () => raw("POST", "/admin/devices/send", {}) as Promise<{ sent: number; failed: number }>,
+  backups: () => raw("GET", "/admin/backups") as Promise<BackupState>,
+  takeBackup: () => raw("POST", "/admin/backups", {}),
+  backupFile: (id: string) => raw("GET", `/admin/backups/file/${id}`, undefined, {}, true) as Promise<Blob>,
+  uploadBackup: (file: File) => raw("POST", "/admin/backups/upload", file) as Promise<{ item: BackupItem }>,
+  compareBackup: (id: string, parts: BackupPart[]) => raw("POST", "/admin/backups/compare", { id, parts }),
+  restoreBackup: (id: string, parts: BackupPart[], exact: boolean) => raw("POST", "/admin/backups/restore", { id, parts, exact }),
   calls: () => raw("GET", "/admin/calls") as Promise<{ open: TableCall[]; /** cihaz durumu isteniyor (lib/deviceReport.ts) */ report?: boolean }>,
   closeCall: (id: string) => raw("POST", "/admin/calls/close", { id }),
   reviews: () => raw("GET", "/admin/google/reviews") as Promise<{ rating: number | null; count: number | null; reviews: GReview[] }>,

@@ -9,6 +9,7 @@
      ekranlara duyurulur. Durumu değiştiren yeni bir işlem yazarken tx() içinde this.log.write çağırın.
    ========================================================= */
 import { addDays, opsDayKey } from "./crypto.js";
+import { BACKUP_OPS, posBackup } from "./pos-backup.js";
 import { PosLive } from "./pos-live.js";
 import { CART_TYPES, PosLog, QUICK } from "./pos-log.js";
 import { SEED_PRODUCTS, SEED_TABLES } from "./pos-seed.js";
@@ -177,6 +178,7 @@ export class PosDO {
     const op = new URL(request.url).pathname.slice(1);
     if (op === "live") return this.live.accept(request, this.log.rev());
     if (request.method === "GET" && op === "menu") return json({ ok: true, products: this.siteMenu() });
+    if (BACKUP_OPS.includes(op)) return posBackup(this, op, request); // POS_OPS'ta yok: dışarıdan çağrılamaz
     if (request.method === "GET") { // fotoğraf: adresi tahmin edilemez, içeriği değişmez
       const row = op.startsWith("image/") && this.one("SELECT data FROM images WHERE id = ?", op.slice(6));
       return row ? new Response(row.data) : json({ ok: false, error: "not_found" }, 404);

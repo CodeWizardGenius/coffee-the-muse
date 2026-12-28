@@ -6,13 +6,14 @@ import { signToken, verifyToken, dayKey, addDays } from "./crypto.js";
 import { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO } from "./durable.js";
 import { AdminDO, handleAdmin } from "./admin.js";
 import { PosDO } from "./pos.js";
+import { BackupDO, nightlyBackup } from "./backup.js";
 import { checkDevices } from "./devices.js";
 import { checkNewReviews } from "./notify.js";
 import { InboxDO, linkLine } from "./inbox.js";
 import { handleHook } from "./inbox-hook.js";
 import { REVIEWS_API, cleanGbpText, gbpHeaders, reviewLocation, reviewsCacheKey } from "./gbp.js";
 
-export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO, PosDO, InboxDO };
+export { CardDO, TokenDO, AuthDO, StatsDO, IndexDO, OpsDO, AdminDO, PosDO, InboxDO, BackupDO };
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -245,6 +246,7 @@ export default {
     ctx.waitUntil(checkNewReviews(env));
     ctx.waitUntil(checkDevices(env));
     ctx.waitUntil(linkLine(env));
+    ctx.waitUntil(nightlyBackup(env));
   },
 
   async fetch(request, env, ctx) {
