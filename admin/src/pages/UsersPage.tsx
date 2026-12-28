@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Grid3x3, KeyRound, LogOut, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { Copy, Grid3x3, KeyRound, LogOut, Mail, Smartphone, UserPlus } from "lucide-react";
 import { api, errorText, PHONE_URL } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { ask } from "../lib/dialog";
-import { ROLE_NAMES, seesRoles } from "../components/nav";
-import { Field, Initial, Loading, Modal, Notice, PageHead, Pill, Toggle } from "../components/ui";
+import { ROLE_NAMES, roleName, seesRoles } from "../components/nav";
+import { RolePill } from "../components/RolePill";
+import { Chip, Field, Initial, Loading, Modal, Notice, PageHead, Pill, Toggle } from "../components/ui";
 import { PHONE } from "../lib/phone";
 import { pin } from "../lib/pin";
 import { qrCode } from "../lib/qr";
@@ -22,6 +23,7 @@ export function UsersPage() {
   const { user: me } = useAuth();
   const roles = seesRoles(me);
   const [users, setUsers] = useState<Person[] | null>(null);
+  const [only, setOnly] = useState("");
   const [invite, setInvite] = useState(false);
   const [code, setCode] = useState<Code | null>(null);
   const [pinFor, setPinFor] = useState<Person | null>(null);
@@ -50,17 +52,22 @@ export function UsersPage() {
     run(() => api.logoutUser(u.id));
   };
 
+  const kinds = ["Süper Yönetici", ...Object.values(ROLE_NAMES)].map((name) => [name, users?.filter((u) => roleName(u) === name).length ?? 0] as const).filter(([, n]) => n);
+  const filter = kinds.some(([name]) => name === only) ? only : ""; // o rolde kimse kalmadıysa herkes görünür
+  const shown = users?.filter((u) => !filter || roleName(u) === filter);
+
   return (
     <div className="space-y-5 pt-6">
       <PageHead title="Kullanıcılar" sub={roles ? "Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür. Rolleri yalnızca süper yönetici görür." : "Kişi ekleyin, PIN ya da şifre kodu verin, ayrılanın hesabını kapatın."}><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
       {err && !invite && !pinFor && !mailFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
-      {users && <div className="card !py-1">
-        {users.map((u) => { const self = u.id === me?.id; return (
+      {users && roles && <div className="flex flex-wrap gap-2" role="group" aria-label="Role göre süz"><Chip on={!filter} onClick={() => setOnly("")} count={users.length}>Tümü</Chip>{kinds.map(([name, n]) => <Chip key={name} on={filter === name} onClick={() => setOnly(name)} count={n}>{name}</Chip>)}</div>}
+      {shown && <div className="card !py-1">
+        {shown.map((u) => { const self = u.id === me?.id; return (
           <div key={u.id} className="flex flex-wrap items-center gap-3 md:justify-end border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
-            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}{u.super && <Pill tone="info"><ShieldCheck size={14} /> Süper Yönetici</Pill>}{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
-            {u.locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <>{roles && <select className="field !w-36" aria-label={`${label(u)} rolü`} value={u.role} disabled={self || !!u.super || busy || !u.email} title={u.super ? "Süper yöneticinin yetkisi düşürülemez" : u.email ? undefined : "E-postası olmadığı için yalnızca garson olabilir"} onChange={(e) => setRole(u, e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>}
+            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}<RolePill of={u} />{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
+            {u.locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <>{roles && !self && !u.super && u.email && <select className="field !w-44 cursor-pointer font-semibold" aria-label={`${label(u)} için rolü değiştir`} value="" disabled={busy} onChange={(e) => setRole(u, e.target.value as Role)}><option value="" hidden>Rolü değiştir</option>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r} disabled={r === u.role}>{ROLE_NAMES[r]}{r === u.role ? " (şimdiki)" : ""}</option>)}</select>}
             {!u.noPin && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
             {u.email ? <>
               <button className="btn-ghost" disabled={busy} onClick={() => run(() => newCode(u))}><KeyRound size={18} /> Şifre kodu</button>

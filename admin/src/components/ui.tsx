@@ -82,7 +82,7 @@ export const Tabs = <K extends string>({ value, onChange, items }: { value: K; o
   </div>
 );
 
-const TONES = { ok: "bg-green-200 text-green-950", wait: "bg-amber-200 text-amber-950", bad: "bg-red-700 text-white", info: "bg-sky-200 text-sky-950", plain: "bg-espresso/10 dark:bg-cream/15" };
+const TONES = { ok: "bg-green-200 text-green-950", wait: "bg-amber-200 text-amber-950", bad: "bg-red-700 text-white", info: "bg-sky-200 text-sky-950", plain: "bg-espresso/10 dark:bg-cream/15", role: "bg-caramel/25" };
 export const Pill = ({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) => <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${TONES[tone]}`}>{children}</span>;
 
 /** Ad emojiyle başlayabilir; charAt emojiyi ortadan böler. */

@@ -1,11 +1,15 @@
-import type { Role, User } from "../api/types";
+import type { Person, Role, User } from "../api/types";
 import { PHONE } from "../lib/phone";
 import { Armchair, BarChart3, CheckCircle2, ChefHat, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
 export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Yalnızca süper yönetici */ super?: boolean; /** Garson da görür */ waiter?: boolean; /** Mutfak hesabı da görür */ kitchen?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
 export const ROLE_NAMES: Record<Role, string> = { admin: "Yönetici", editor: "Editör", waiter: "Garson", kitchen: "Mutfak" };
-export const roleName = (u: User) => (u.super ? "Süper Yönetici" : ROLE_NAMES[u.role]);
+/** Rolleri göremeyene role gelmez. */
+export interface WithRole { role?: Role; super?: boolean }
+export const roleName = (u: WithRole) => (u.super ? "Süper Yönetici" : u.role ? ROLE_NAMES[u.role] : "");
+/** Açılır listelerde: "Ayşe (Garson)" */
+export const nameWithRole = (u: Person) => { const role = roleName(u); return `${u.name || u.email}${role ? ` (${role})` : ""}`; };
 /** Rolleri, kendi rolü dahil, yalnızca süper yönetici görür. Sunucu da başkasına göndermez (worker/src/admin.js > publicUser). */
 export const seesRoles = (u?: User | null): u is User => !!u?.devices;
 /** Yalnızca menüyü düzenler; asıl yetki sunucudadır (worker/src/admin.js > mayUse). */

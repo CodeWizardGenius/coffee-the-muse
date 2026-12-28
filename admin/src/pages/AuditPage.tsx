@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Armchair, Globe, History, MapPin, Users, type LucideIcon } from "lucide-react";
 import { api, errorText } from "../api/client";
+import { nameWithRole } from "../components/nav";
 import { TillLog } from "../components/TillLog";
 import { Chip, Empty, Field, Loading, Notice, PageHead, SearchBox, Tabs } from "../components/ui";
 import { actionText, actorText, dayTitle, isoDay as iso, targetText } from "../lib/audit";
@@ -54,7 +55,7 @@ function OfficeLog({ users }: { users: Person[] }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} placeholder="Kişi, ürün ya da işlem ara…" />
-        <select className="field !w-56" aria-label="Kullanıcı" value={user} onChange={(e) => setUser(e.target.value)}><option value="">Bütün kullanıcılar</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}</select>
+        <select className="field !w-56" aria-label="Kullanıcı" value={user} onChange={(e) => setUser(e.target.value)}><option value="">Bütün kullanıcılar</option>{users.map((u) => <option key={u.id} value={u.id}>{nameWithRole(u)}</option>)}</select>
       </div>
       <div className="flex flex-wrap gap-2">{(Object.keys(KINDS) as Kind[]).filter((k) => k !== "till" || found.some((r) => kindOf(r) === k)).map((k) => { const [label, Icon] = KINDS[k]; return <Chip key={k} on={kind === k} onClick={() => setKind(k)} count={k === "all" ? found.length : found.filter((r) => kindOf(r) === k).length}><Icon size={18} /> {label}</Chip>; })}</div>
       {err && <Notice error>{err}</Notice>}

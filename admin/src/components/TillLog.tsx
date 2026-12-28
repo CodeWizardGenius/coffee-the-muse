@@ -6,6 +6,7 @@ import { clock } from "../lib/pos";
 import { EVENT_GROUPS, eventDetail, eventIcon, eventText, typesOf } from "../lib/tillLog";
 import { useTill } from "../lib/till";
 import type { Person, TillEvent } from "../api/types";
+import { nameWithRole } from "./nav";
 import { Chip, Empty, Field, Loading, Notice, fmtDate } from "./ui";
 
 const RESET_HOUR = 4; // kasa günü 04.00'te değişir (worker/src/pos.js)
@@ -62,7 +63,7 @@ export function TillLog({ users }: { users: Person[] }) {
       <Field label="Bitiş"><input className="field !w-36 md:!w-44" type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
     </div>
     <div className="flex flex-wrap items-center gap-3 max-md:grid max-md:grid-cols-2">
-      <select className={pick} aria-label="Kişi" value={userId} onChange={(e) => setUserId(e.target.value)}><option value="">Herkes</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}</select>
+      <select className={pick} aria-label="Kişi" value={userId} onChange={(e) => setUserId(e.target.value)}><option value="">Herkes</option>{users.map((u) => <option key={u.id} value={u.id}>{nameWithRole(u)}</option>)}</select>
       <select className={pick} aria-label="Masa" value={tableId} onChange={(e) => setTableId(e.target.value)}><option value="">Bütün masalar</option><option value="quick">Hızlı satış</option>{state?.tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
       <select className={pick} aria-label="Ürün" value={productId} onChange={(e) => setProductId(e.target.value)}><option value="">Bütün ürünler</option>{categories.map((c) => <optgroup key={c} label={c}>{state!.products.filter((p) => p.category === c).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}</select>
       <select className={pick} aria-label="İşlem türü" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Bütün işlemler</option>

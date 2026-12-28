@@ -1,5 +1,6 @@
+import { roleName } from "../components/nav";
 import { fmtDay } from "./pos";
-import type { AuditRow, Person } from "../api/types";
+import type { AuditRow, Person, Role } from "../api/types";
 
 export const CONTENT_NAMES: Record<string, string> = { menu: "Menü", "menu-category": "Menü kategorisi", site: "İşletme bilgileri", hero: "Ana sayfa", story: "Hikâye", gallery: "Galeri", announcements: "Duyurular", seo: "SEO", maintenance: "Bakım modu" };
 
@@ -25,10 +26,17 @@ export const dayTitle = (ts: number) => {
 
 export const actionText = (r: AuditRow) => ACTIONS[r.action] ?? r.action;
 
+/** "rol=editor aktif=1" → "Editör, hesabı açık". Ayrıntı yalnızca süper yöneticiye gelir (worker/src/admin.js > op_auditList). */
+const roleDetail = (r: AuditRow) => {
+  const [, role, active] = r.detail.match(/^(?:rol=)?(admin|editor|waiter|kitchen)(?: aktif=([01]))?$/) ?? [];
+  return role ? ` · ${roleName({ role: role as Role })}${active ? `, hesabı ${active === "1" ? "açık" : "kapalı"}` : ""}` : "";
+};
+
 /** Google yorum numarası ve dosya adı gibi teknik değerler yerine okunur karşılığı. */
 export const targetText = (r: AuditRow) => {
   if (/^(google|kasa|facebook)\./.test(r.action)) return r.detail;
   if (r.action === "medya.yükle" || r.action === "kullanıcı.şifre" || r.action === "giriş") return "";
+  if (r.action === "kullanıcı.ekle" || r.action === "kullanıcı.güncelle") return r.target + roleDetail(r);
   const [key, ...label] = r.target.split(": "); // "menu: Latte" → "Menü: Latte"
   return CONTENT_NAMES[key] ? [CONTENT_NAMES[key], ...label].join(": ") : r.target;
 };

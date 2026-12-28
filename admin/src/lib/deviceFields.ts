@@ -1,6 +1,6 @@
 // Cihaz bilgilerinin okunur hâli: Cihazlar sayfasındaki kartlar ve indirilen rapor aynı listeyi kullanır.
 import type { Device } from "../api/types";
-import { ROLE_NAMES } from "../components/nav";
+import { roleName, type WithRole } from "../components/nav";
 import { clock, fmtDay } from "./pos";
 
 export const KINDS = { desktop: "Masaüstü bilgisayar", laptop: "Dizüstü bilgisayar", tablet: "Tablet", phone: "Telefon" };
@@ -14,9 +14,13 @@ const fullDate = (ts: number) => new Date(ts).toLocaleString("tr-TR", { dateStyl
 
 export const usedRam = (d: Device) => (d.ram && typeof d.info?.ramFree === "number" ? d.ram - d.info.ramFree : null);
 
+/** Cihazı kullanan kişinin o andaki rolü; eski sürümler göndermez. */
+export const userRole = (d: Device): WithRole => { const role = d.info?.role; return role === "super" ? { role: "admin", super: true } : { role }; };
+
 /** null: cihaz bu bilgiyi vermedi; nedeni missing() söyler. */
 export type Field = [label: string, value: string | null];
-export function deviceFields(d: Device, date = when): Record<"Donanım" | "Ağ" | "Sistem", Field[]> {
+export type FieldGroup = "Donanım" | "Ağ" | "Sistem";
+export function deviceFields(d: Device, date = when): Record<FieldGroup, Field[]> {
   const i = d.info, used = usedRam(d), join = (...x: (string | null | false | undefined)[]) => x.filter(Boolean).join(", ") || null;
   return {
     Donanım: [
@@ -35,11 +39,14 @@ export function deviceFields(d: Device, date = when): Record<"Donanım" | "Ağ" 
       ["Uygulama", join(`sürüm ${d.version}`, i?.source === "web" && "telefon sürümü", d.app_mb !== null && `${d.app_mb} MB bellek`)], ...(i?.source === "web" ? [["Tarayıcı", i.browser] as Field] : []),
       ["Uygulama açılışı", join(date(d.started_at), d.start_ms !== null && `${(d.start_ms / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} saniyede`)],
       ["Cihaz açık kalma süresi", typeof i?.upMin === "number" ? span(i.upMin) : d.pc_hours !== null ? `${d.pc_hours} saat` : null],
-      ["Kullanıcı", join(d.user_name, i?.role && (i.role === "super" ? "Süper Yönetici" : ROLE_NAMES[i.role]))], ["Son aktif", date(d.last_seen)], ["Cihaz kimliği", d.id]
+      ["Kullanıcı", join(d.user_name, roleName(userRole(d)))], ["Son aktif", date(d.last_seen)], ["Cihaz kimliği", d.id]
     ]
   };
 }
 export const missing = (d: Device) => (!d.info ? "Eski sürüm göndermiyor" : d.info.source === "web" ? "Desteklenmiyor" : "Okunamadı");
+
+/** Aramada bakılan her şey */
+export const deviceText = (d: Device) => [d.name, ...Object.values(deviceFields(d)).flat().map(([, v]) => v), ...d.problems.map((p) => p.text)].join(" ");
 
 /** Excel'de açılan rapor: her cihaz bir satır. Türkçe Excel sütunları noktalı virgülle ayırır, harfleri baştaki işaretten tanır. */
 export function devicesCsv(devices: Device[]) {
