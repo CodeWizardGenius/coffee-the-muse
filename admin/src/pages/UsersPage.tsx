@@ -13,7 +13,7 @@ import type { Person, Role } from "../api/types";
 type Code = { name: string; code: string; days: number };
 const ROLE_TEXT: Record<Role, string> = {
   waiter: "Yalnızca Masalar ve Kasa. Ortak bilgisayarda PIN ile tanınır",
-  kitchen: "Mutfak ekranı eklenince siparişleri görecek; şimdilik hesabı hazır bekler",
+  kitchen: "Yalnızca Mutfak ekranı. Kasayı, tutarları ve raporları görmez",
   editor: "Kasa, Var/Tükendi, yorumlar, menü, galeri ve duyurular", admin: "Her şey: raporlar, ayarlar ve kullanıcılar da"
 };
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 4);

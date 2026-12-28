@@ -33,9 +33,10 @@ const ROLES = ["admin", "editor", "waiter", "kitchen"];
 const PIN = /^\d{4}$/;
 const PIN_TRIES = 5;
 const PIN_LOCK_MS = 5 * 60 * 1000;
-/** Garson yalnızca kasayı ve masa çağrılarını kullanır; mutfak rolünün ekranı henüz yok. */
+/** Garson yalnızca kasayı ve masa çağrılarını, mutfak yalnızca kendi ekranını kullanır. */
 const mayUse = (role, path) => path === "/admin/me" || path === "/admin/device" || role === "admin" || role === "editor"
-  || (role === "waiter" && (path.startsWith("/admin/pos/") || path === "/admin/calls" || path === "/admin/calls/close"));
+  || (role === "waiter" && (path.startsWith("/admin/pos/") || path === "/admin/calls" || path === "/admin/calls/close"))
+  || (role === "kitchen" && (path === "/admin/pos/kitchen" || path === "/admin/pos/ticket"));
 /** E-postası olmayan garsonun users.email alanında kendi kimliği durur (sütun boş ve yinelenen olamaz). */
 const emailOf = (row) => (EMAIL.test(row.email) ? row.email : "");
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -581,7 +582,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
       const [name, ticket] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((x) => x.trim());
       const pass = name === "muse" ? await verifyToken(env.SESSION_SECRET, ticket) : null;
       if (!pass || pass.scope !== liveScope || pass.v !== 1 || Number(pass.exp) * 1000 < Date.now()) return bad("unauthorized", 401);
-      const res = await callLive(env, "live", null, { Upgrade: "websocket", "x-uid": pass.uid, "x-until": String(pass.until) });
+      const res = await callLive(env, "live", null, { Upgrade: "websocket", "x-uid": pass.uid, "x-until": String(pass.until), "x-kind": pass.kind || "" });
       return new Response(null, { status: 101, webSocket: res.webSocket, headers: { "Sec-WebSocket-Protocol": "muse" } });
     }
 
@@ -672,7 +673,7 @@ export async function handleAdmin(request, env, url, respond, headers) {
         v: 1, scope: "pin", uid: id, at: data.at, exp: Math.floor(Date.now() / 1000) + 12 * 3600 }) });
     }
 
-    /* Kasa: masa, adisyon, ödeme (yönetici, editör ve garson); rapor, fiyat, geri alma ve işlem kaydı yalnızca yönetici */
+    /* Kasa: masa, adisyon, ödeme (yönetici, editör ve garson); mutfak fişleri (mutfak hesabı da); rapor, sayım, fiyat, geri alma ve işlem kaydı yalnızca yönetici */
     if (method === "POST" && path.startsWith("/admin/pos/")) {
       const op = path.slice("/admin/pos/".length);
       if (!Object.hasOwn(POS_OPS, op)) return bad("not_found", 404);
@@ -681,8 +682,8 @@ export async function handleAdmin(request, env, url, respond, headers) {
       const { pin, device, ...body } = await readBody(request, op === "image" ? 300 * 1024 : 65536);
       const res = await callPos(env, op, { body, ...(await tillActor(env, op, actor, pin, device)) });
       const data = await res.json();
-      if (op === "state" && res.ok) data.live = await signToken(env.SESSION_SECRET, {
-        v: 1, scope: "live", uid: actor.id, until: actor.until, exp: Math.floor(Date.now() / 1000) + 60 });
+      if ((op === "state" || op === "kitchen") && res.ok) data.live = await signToken(env.SESSION_SECRET, {
+        v: 1, scope: "live", kind: op === "kitchen" ? "kitchen" : "till", uid: actor.id, until: actor.until, exp: Math.floor(Date.now() / 1000) + 60 });
       return out(data, res.status);
     }
 

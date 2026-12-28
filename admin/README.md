@@ -66,14 +66,24 @@ SuitablePOS'taki akışın karşılığıdır: **Masalar ve Kasa**, **Kasa Ürü
 - İnternet gerekir. Bağlantı koparsa sipariş kuyruğa alınmaz, "Yeniden gönder" ile aynı kimlikle yinelenir ve iki kez yazılmaz.
 - Tutarlar kuruş cinsinden tam sayıdır. Gün 04.00'te değişir.
 - **Muse Kart**: adisyona müşterinin sitedeki sadakat kartı bağlanır (QR okuyucu, 8 haneli kart numarası ya da yedek kod). Adisyon kapanınca damga kazandıran her ürün 1 damga olur, 9 damgada bir kahve ikram edilir, artan damga kartta kalır. Damga ve ikramın doğrusu adisyondur: geri alınan satışın damgası da geri alınır. Karta ulaşılamazsa sunucu 5 dakikada bir yeniden dener. **Müşteri Devamlılığı** sayfası geliş sıklığını gösterir; ad ve telefon tutulmaz.
+- **Silme ve indirim nedeni**: kaydedilmiş ürün azaltılırken ya da silinirken ve indirim verilirken neden seçilir (herkes için zorunlu). Hazır nedenler `src/lib/pos.ts` içindedir (`REMOVE_REASONS`, `DISCOUNT_REASONS`); sunucu nedeni düz yazı saklar, liste değişince eski kayıtlar bozulmaz. Neden İşlem Geçmişi'nde görünür, müşteriye yazdırılan adisyonda görünmez. **Satış Raporu > Silme, indirim ve ikram** çalışan başına toplar: silme yapıldığı güne, indirim adisyonun kapandığı güne ve indirimi verene yazılır; %100 indirim ikram sayılır, Muse Kart ikramı sayılmaz. İki masa birleşir ve ikisinde de indirim varsa toplam, hedef masadaki indirimi verene yazılır. 0.1.31 ve öncesi neden göndermez; sunucu kabul eder, raporda "neden yazılmadı" görünür.
+- **Tek ürünün ikramı**: adisyondaki ürünün yanındaki hediye düğmesi, adedi ve nedeni seçilir (`op_gift`). İndirimden ayrı tutulur; raporda ikram edene, adisyonun kapandığı güne yazılır. İkram edilen kahve damga kazandırmaz, Muse Kart'la ücretsiz olan kahve ayrıca ikram edilemez. Hızlı satışta yoktur.
+- **Ürün seçerek ödeme**: ödeme penceresinde ürünler adet adet seçilir. Adisyondaki indirim ürünlere paylaştırılır, kalanların hepsi seçilince kalan tutarın tamamı alınır; böylece kuruş artmaz. Aynı hesap iki yerdedir ve birlikte değişmelidir: `src/lib/pos.ts` > `shareOf` ve `worker/src/pos.js` > `shareOf`. Tutmazsa sunucu ödemeyi 409 ile reddeder.
 - Ürün fotoğrafları kasanın kendi deposundadır (400 piksellik kare WebP), siteye çıkmaz. **Toplu fotoğraf** dosyaları adına göre eşleştirir: "Latte.jpg" → Latte. Fotoğrafı olmayan üründe kategori simgesi görünür.
-- Yok: mutfak ekranı/yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
+- Yok: mutfak yazıcısı, veresiye (cari), müşteri kaydı, reçete ve stok miktarı, terazi, Caller ID.
+
+### Mutfak ekranı
+Kaydedilen siparişteki yemekler **Mutfak** sayfasına fiş olarak düşer: Gelen, Hazırlanıyor, Hazır. Mutfak hesabı yalnızca bu sayfayı görür, yanıtta tutar yoktur; yönetici ve editör de açabilir. Canlı bağlantı kasanınkiyle aynıdır (`src/lib/kitchen.ts`, `worker/src/pos-live.js` > `kind`), mutfağa yalnızca fişler gider.
+- Fiş, birlikte kaydedilen ürünlerdir. Adet artarsa yeni fiş açılır; silinen ürün fişte çizili kalır. Masa taşınınca ya da ödenince fiş kaybolmaz, taşınan fişte ilk masa da yazar.
+- Bekleyen fiş 10 dakikada sarı, 20 dakikada kırmızı olur (`src/pages/KitchenPage.tsx` > `LATE`). "Hazır" fiş 30 dakika sonra kendiliğinden kalkar (`READY_MS`); bu sürede masanın kartında "Yemek hazır" yazar. Önceki günün fişleri görünmez, fişler 7 gün sonra silinir.
+- Hangi kategorilerin düşeceğini yönetici **Mutfağa düşenler** ile seçer. Kapalı olanlar saklanır (`KITCHEN_OFF`: içecekler kapalı başlar), bu yüzden yeni kategori kendiliğinden düşer.
+- Zil, sesli bildirim açıksa ve sayfa açıkken çalar. Telefon ve tabletlerde sayfa açıkken ekran kapanmaz.
 
 ### Süper yönetici
 `SUPER_ADMIN_EMAIL` gizli değişkenindeki hesaptır. Rolü `admin`'dir, ayrıca `users.super = 1` olur (`worker/src/admin.js` > `seedSuper`, `guard`): eski uygulama sürümleri de çalışmaya devam eder. Sunucu her başladığında eşleşme yeniden kurulur. Başka yöneticilerin bu hesaba ad, rol, PIN, şifre kodu ve oturum kapatma istekleri 403 `super_protected` ile reddedilir; bu e-postayla yeni hesap da açamazlar. Kendi rolünü o da düşüremez (`super_fixed`). Rolleri yalnızca o görür: `GET /admin/users` ve `GET /admin/audit` başkasına rol göndermez (`publicUser`, `op_auditList`), rol değiştirme ve garsondan başka rolle kişi ekleme 403 `super_only` ile reddedilir. Uygulamada kişinin kendi rolü de görünmez (`src/components/nav.ts` > `seesRoles`). Süper yönetici henüz atanmadıysa yöneticiler görür. Kurulum ve şifre unutma: kökteki `KULLANIM.md`.
 
 ### Garsonlar ve PIN
-Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garson** (yalnızca Masalar ve Kasa), **Mutfak** (ekranı henüz yok). Asıl denetim sunucudadır (`worker/src/admin.js` > `mayUse`); menüde gizlemek yalnızca görünüştür.
+Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garson** (yalnızca Masalar ve Kasa), **Mutfak** (yalnızca Mutfak ekranı). Asıl denetim sunucudadır (`worker/src/admin.js` > `mayUse`); menüde gizlemek yalnızca görünüştür.
 - Ortak bilgisayarda **Ayarlar > Kullanıcılar > Kasada PIN sor** açılır (o bilgisayarın ayarıdır, kapalı gelir). Masalar ve Kasa PIN'le açılır, 15 saniye dokunulmazsa kilitlenir; sepette kaydedilmemiş ürün ya da açık pencere varsa 1 dakika bekler ve sepet yerinde kalır.
 - PIN yalnızca kasadaki kişiyi belirler, bilgisayarda açık olan hesabın yetkisini kısmaz. Bu yüzden ortak bilgisayarda yönetici değil, editör hesabı açık kalmalıdır.
 - PIN sunucuda özetlenmiş olarak saklanır; 5 yanlış denemede 5 dakika kilitlenir. E-postası olmayan garson yalnızca PIN ile çalışır.
@@ -89,6 +99,8 @@ Aynı uygulama telefon tarayıcısında `{WORKER}/yonetim/` adresinden açılır
 
 ### Satış Raporu
 Biten her günün toplamı `day_sums` tablosunda saklanır, uzun aralıklar bu yüzden hızlı açılır (`worker/src/pos.js` > `daySums`). Geçmiş bir satış geri alınınca o günün toplamı silinir ve yeniden hesaplanır. Bugünü içeren rapor, kasa değiştikçe kendiliğinden yenilenir.
+
+**Gün sonu kasa sayımı** (yalnızca yönetici): sayılan nakit, POS cihazının toplamı ve Z raporu yazılır, fark hesaplanır. Günü kilitlemez, yeniden kaydedilince üzerine yazar; önceki değer İşlem Geçmişi'nde kalır. Beklenen tutar sayım anındaki hâliyle saklanır (`counts.sys_*`), sonradan satış değişirse rapor bunu yazar. Kasadan alınan para (gider) ayrıca izlenmez, nota yazılır.
 
 ### Canlı bağlantı
 Açık kasa ekranları `/admin/pos/live` WebSocket'ine bağlıdır (`src/lib/live.ts`, `src/lib/till.ts`, `worker/src/pos-live.js`): başka ekranda yapılan değişiklik beklemeden görünür. Bağlantı kurulamazsa durum en geç 10 saniyede bir yeniden okunur.

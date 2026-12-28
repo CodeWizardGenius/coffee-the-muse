@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRightLeft, Clock, Minus, Percent, Plus, Printer, ReceiptText, Search, ShoppingBag, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, ChefHat, Clock, Gift, ListChecks, Minus, Percent, Plus, Printer, ReceiptText, Search, ShoppingBag, Users, X } from "lucide-react";
 import { api, ApiError, errorText } from "../api/client";
-import { Field, Modal } from "../components/ui";
+import { Chip, Field, Modal } from "../components/ui";
 import { CategoryIcon, ProductPhoto } from "../components/ProductPhoto";
 import { CardBox, type Coffee } from "../components/CardBox";
 import { PinGate, useLocked } from "../components/PinGate";
@@ -12,10 +12,12 @@ import { PHONE } from "../lib/phone";
 import { usePin } from "../lib/pin";
 import { useTill } from "../lib/till";
 import { ask, confirmLeave } from "../lib/dialog";
-import { clock, has, METHODS, parseTl, tl } from "../lib/pos";
-import type { PayMethod, PosCard, PosOrder, PosProduct, PosState, PosTable } from "../api/types";
+import { clock, DISCOUNT_REASONS, has, METHODS, parseTl, REMOVE_REASONS, shareOf, tl } from "../lib/pos";
+import type { PayMethod, PosCard, PosLine, PosOrder, PosProduct, PosState, PosTable } from "../api/types";
 
 type CartLine = { id: string; product: PosProduct; qty: number; note: string };
+const READY_MS = 30 * 60000; // teslim edildi denmese de yazı bu süre sonra kalkar (worker/src/pos.js > READY_MS)
+type Picked = { lineId: string; qty: number }[];
 const since = (ts: number) => { const m = Math.max(0, Math.floor((Date.now() - ts) / 60000)); return m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa ${m % 60} dk`; };
 
 export const PosPage = () => <PinGate><Till /></PinGate>;
@@ -71,7 +73,8 @@ function Till() {
                 return (
                   <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 bg-white/60 hover:bg-white dark:border-cream/15 dark:bg-white/5 dark:hover:bg-white/10"}`}>
                     <span className="text-xl font-semibold">{t.name}</span>
-                    {o ? <span><b className="block text-2xl">{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span></span>
+                    {o ? <span><b className="block text-2xl">{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span>
+                      {o.readyAt > Date.now() - READY_MS && <span className="mt-1 flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
                       : <span className="opacity-60">Boş</span>}
                   </button>
                 );
@@ -100,10 +103,14 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [modal, setModal] = useState<"pay" | "discount" | "move" | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string; from: number; qty: number } | null>(null);
   const [quickCard, setQuickCard] = useState<PosCard | null>(null); // hızlı satışta adisyon henüz yok, kart burada durur
   const [quickReward, setQuickReward] = useState("");
   const [side, setSide] = useState<"products" | "bill">(order ? "bill" : "products"); // dar ekranda ürünler ve adisyon sırayla görünür
+  const [gifting, setGifting] = useState(""); // ikram edilen satır
+  const giftLine = order?.lines.find((l) => l.id === gifting);
   const hidden = useLocked();
+  useEffect(() => { if (hidden) { setRemoving(null); setGifting(""); } }, [hidden]); // kilitlenince nedeni başkası seçmesin
   useEffect(() => { document.querySelector("main")?.scrollTo(0, 0); }, [side]);
   const quickId = useRef(crypto.randomUUID());
   const quickMethod = useRef<PayMethod | null>(null);
@@ -159,10 +166,15 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
     const o = await send("quick", { id: quickId.current, lines: payload, method, expected: cartTotal, cardId: quickCard?.id, rewardLineId: freeLine?.id });
     if (o) { setQuickCard(null); setQuickReward(""); quickId.current = crypto.randomUUID(); setMsg(`Satış tamamlandı: ${tl(o.total)}${o.stamps ? ` · karta ${o.stamps} damga` : ""} ✓`); }
   };
-  const setQty = async (id: string, name: string, from: number, qty: number) => {
-    if (qty < from && !(await ask(`${name}: ${from} adet yerine ${qty} adet olsun mu?\n\nBu değişiklik İşlem Geçmişi'ne yazılır.`, qty ? "Azalt" : "Sil"))) return;
-    const o = await run(() => api.pos("qty", { orderId: order!.id, lineId: id, qty, from }));
+  const remove = async (reason: string) => {
+    const { id, qty, from } = removing!;
+    const o = await run(() => api.pos("qty", { orderId: order!.id, lineId: id, qty, from, reason }));
+    setRemoving(null); // olmadıysa hata adisyonun üstünde yazar
     if (o && o.status !== "open") onBack();
+  };
+  const gift = async (free: number, reason?: string) => {
+    await run(() => api.pos("gift", { orderId: order!.id, lineId: giftLine!.id, free, from: giftLine!.free, reason }));
+    setGifting("");
   };
   const back = async () => { if (await confirmLeave()) onBack(); };
 
@@ -219,9 +231,10 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         <div className="space-y-3 lg:max-h-[45vh] lg:overflow-auto">
           {order?.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-2">
-              <button className={step} disabled={busy} onClick={() => setQty(l.id, l.name, l.qty, l.qty - 1)} aria-label={`${l.name} azalt`}>{l.qty > 1 ? <Minus size={18} /> : <X size={18} />}</button>
-              <div className="min-w-0 flex-1"><b>{l.qty}×</b> {l.name}{l.note && <div className="text-sm text-caramel">{l.note}</div>}<div className="text-xs opacity-60">{clock(l.createdAt)} · {l.createdBy}</div></div>
-              <span>{tl(l.price * l.qty)}</span>
+              <button className={step} disabled={busy} onClick={() => setRemoving({ id: l.id, name: l.name, from: l.qty, qty: l.qty - 1 })} aria-label={`${l.name} azalt`}>{l.qty > 1 ? <Minus size={18} /> : <X size={18} />}</button>
+              <div className="min-w-0 flex-1"><b>{l.qty}×</b> {l.name}{l.note && <div className="text-sm text-caramel">{l.note}</div>}{l.free > 0 && <div className="text-sm font-semibold">{l.free < l.qty ? `${l.free} adedi ikram` : "İkram"} · {l.freeReason}</div>}<div className="text-xs opacity-60">{clock(l.createdAt)} · {l.createdBy}</div></div>
+              <span className={l.free === l.qty ? "line-through opacity-60" : ""}>{tl(l.price * l.qty)}</span>
+              <button className={`${step} ${l.free ? "!border-caramel bg-caramel/25" : ""}`} disabled={busy || giftable(order, l) < 1} onClick={() => setGifting(l.id)} aria-label={`${l.name} ikram et`} title="İkram et"><Gift size={18} /></button>
             </div>
           ))}
           {cart.length > 0 && <div className="space-y-3 rounded-xl border-2 border-dashed border-caramel p-3">
@@ -243,7 +256,8 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         <div className="space-y-1 border-t border-espresso/15 pt-3 dark:border-cream/15">
           {order && order.reward > 0 && <Row label="Muse Kart ikramı" value={`−${tl(order.reward)}`} />}
           {cartReward > 0 && <Row label="Muse Kart ikramı" value={`−${tl(cartReward)}`} />}
-          {order && order.discount > 0 && <Row label={`İndirim${order.discountKind === "pct" ? ` (%${order.discountValue})` : ""}`} value={`−${tl(order.discount)}`} />}
+          {order && order.gift > 0 && <Row label="Ürün ikramı" value={`−${tl(order.gift)}`} />}
+          {order && order.discount > 0 && <Row label={`İndirim${order.discountKind === "pct" ? ` (%${order.discountValue})` : ""}${order.discountReason ? ` · ${order.discountReason}` : ""}`} value={`−${tl(order.discount)}`} />}
           {order && order.paid > 0 && <Row label="Ödenen" value={tl(order.paid)} />}
           {order && cart.length > 0 && <Row label="Kaydedilmeyen" value={tl(cartTotal)} />}
           <div className="flex justify-between text-2xl font-semibold"><span>{order ? "Kalan" : "Toplam"}</span><span>{tl(order ? order.due : cartTotal)}</span></div>
@@ -273,15 +287,17 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         </>}
       </div>, bar)}
       {order && createPortal(<Receipt order={order} />, document.body)}
-      {order && modal === "pay" && <PayModal order={order} busy={busy} err={err} onClose={() => setModal(null)} onPay={async (id, method, amount) => {
-        const o = await run(() => api.pos("pay", { orderId: order.id, id, method, amount }));
+      {order && modal === "pay" && <PayModal order={order} busy={busy} err={err} onClose={() => setModal(null)} onPay={async (id, method, amount, items) => {
+        const o = await run(() => api.pos("pay", { orderId: order.id, id, method, amount, items }));
         if (o && o.status !== "open") onBack();
         return !!o;
       }} />}
-      {order && modal === "discount" && <DiscountModal order={order} busy={busy} err={err} onClose={() => setModal(null)} onSave={async (kind, value) => {
-        const o = await run(() => api.pos("discount", { orderId: order.id, kind, value }));
+      {order && modal === "discount" && <DiscountModal order={order} busy={busy} err={err} onClose={() => setModal(null)} onSave={async (kind, value, reason) => {
+        const o = await run(() => api.pos("discount", { orderId: order.id, kind, value, reason }));
         if (o) { setModal(null); if (o.status !== "open") onBack(); }
       }} />}
+      {removing && <RemoveModal {...removing} busy={busy} onClose={() => setRemoving(null)} onSave={remove} />}
+      {order && giftLine && <GiftModal key={`${giftLine.id}${giftLine.free}${giftLine.qty}`} line={giftLine} max={giftable(order, giftLine)} busy={busy} onClose={() => setGifting("")} onSave={gift} />}
       {order && modal === "move" && <Modal title={`${order.tableName} nereye taşınsın?`} onClose={() => setModal(null)}>
         <p className="mb-4">Dolu bir masa seçerseniz iki adisyon birleşir.</p>
         {err && <p className="mb-4 text-red-600">{err}</p>}
@@ -299,27 +315,47 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
   );
 }
 
+/** Muse Kart'la ücretsiz olan kahve ayrıca ikram edilemez */
+const giftable = (order: PosOrder, line: PosLine) => line.qty - (order.rewardLineId === line.id ? 1 : 0);
+
 const Row = ({ label, value }: { label: string; value: string }) => <div className="flex justify-between"><span className="opacity-70">{label}</span><span>{value}</span></div>;
 
-function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy: boolean; err: string; onClose: () => void; onPay: (id: string, m: PayMethod, amount: number) => Promise<boolean> }) {
+const PICK = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
+const plainTl = (kurus: number) => (kurus / 100).toFixed(kurus % 100 ? 2 : 0).replace(".", ",");
+function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy: boolean; err: string; onClose: () => void; onPay: (id: string, m: PayMethod, amount: number, items?: Picked) => Promise<boolean> }) {
   const [amount, setAmount] = useState("");
   const [given, setGiven] = useState("");
   const [split, setSplit] = useState(2);
+  const [choosing, setChoosing] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({}); // satır → seçilen adet
   const id = useRef(crypto.randomUUID()); // başarılı olana dek aynı kalır: yinelenen ödeme iki kez yazılmaz
-  const value = amount.trim() ? parseTl(amount) : order.due;
+  const lines = order.lines.filter((l) => l.left > 0);
+  const picked: Picked = lines.map((l) => ({ lineId: l.id, qty: Math.min(counts[l.id] ?? 0, l.left) })).filter((i) => i.qty > 0);
+  const pick = (l: PosLine, qty: number) => { setAmount(""); setCounts({ ...counts, [l.id]: Math.max(0, Math.min(qty, l.left)) }); };
+  const type = (text: string) => { setCounts({}); setAmount(text); };
+  const value = picked.length ? shareOf(order, picked) : amount.trim() ? parseTl(amount) : order.due;
   const cash = parseTl(given);
   const valid = value !== null && value > 0 && value <= order.due;
-  const pay = async (m: PayMethod) => { if (valid && (await onPay(id.current, m, value!))) { id.current = crypto.randomUUID(); setAmount(""); setGiven(""); } };
+  const pay = async (m: PayMethod) => { if (valid && (await onPay(id.current, m, value!, picked.length ? picked : undefined))) { id.current = crypto.randomUUID(); type(""); setGiven(""); } };
   return <Modal title={`${order.tableName} · Ödeme`} onClose={onClose}><div className="space-y-4">
     <div className="flex justify-between text-3xl font-semibold"><span>Kalan</span><span>{tl(order.due)}</span></div>
     {order.payments.map((p) => <Row key={p.id} label={`${METHODS[p.method]} · ${clock(p.ts)}`} value={tl(p.amount)} />)}
+    {lines.length > 0 && <button className="btn-ghost w-full" aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setCounts({}); }}><ListChecks size={20} /> {choosing ? "Ürün seçmeyi bırak" : "Ürün seçerek öde"}</button>}
+    {choosing && <div className="max-h-[40vh] divide-y divide-espresso/10 overflow-auto rounded-xl border border-espresso/20 px-3 dark:divide-cream/10 dark:border-cream/25">{lines.map((l) => { const n = Math.min(counts[l.id] ?? 0, l.left); return (
+      <div key={l.id} className="flex items-center gap-2 py-2">
+        <button className="min-h-[44px] min-w-0 flex-1 text-left" onClick={() => pick(l, n + 1)}><b>{l.name}</b><span className="block text-sm opacity-70">{l.left} adet · tanesi {tl(l.price)}{l.note && ` · ${l.note}`}</span></button>
+        <button className={PICK} disabled={!n} onClick={() => pick(l, n - 1)} aria-label={`${l.name} azalt`}><Minus size={18} /></button>
+        <span className="w-6 text-center text-xl font-semibold tabular-nums" aria-live="polite">{n}</span>
+        <button className={PICK} disabled={n >= l.left} onClick={() => pick(l, n + 1)} aria-label={`${l.name} seç`}><Plus size={18} /></button>
+      </div>); })}</div>}
+    {picked.length > 0 && <p className="text-xl font-semibold">Seçilen {picked.reduce((n, i) => n + i.qty, 0)} ürün: {tl(value!)}{order.discount > 0 && <span className="block text-sm font-normal opacity-70">Adisyondaki indirim paylaştırıldı.</span>}</p>}
     <div className="grid grid-cols-2 gap-3">
-      <Field label="Alınacak tutar (boşsa tamamı)"><input className="field" inputMode="decimal" value={amount} placeholder={String(order.due / 100).replace(".", ",")} onChange={(e) => setAmount(e.target.value)} /></Field>
+      <Field label="Alınacak tutar (boşsa tamamı)"><input className="field" inputMode="decimal" value={picked.length ? plainTl(value!) : amount} placeholder={plainTl(order.due)} onChange={(e) => type(e.target.value)} /></Field>
       <Field label="Müşterinin verdiği nakit"><input className="field" inputMode="decimal" value={given} onChange={(e) => setGiven(e.target.value)} /></Field>
     </div>
     <div className="flex flex-wrap items-center gap-2"><span>Kişiye böl:</span>
       <input className="field !w-20" type="number" min={2} max={50} value={split} onChange={(e) => setSplit(Number(e.target.value))} aria-label="Kişi sayısı" />
-      <button className="btn-ghost" disabled={!(split >= 2)} onClick={() => setAmount((Math.ceil(order.due / split) / 100).toFixed(2).replace(".", ","))}>Bir kişinin payını yaz</button></div>
+      <button className="btn-ghost" disabled={!(split >= 2)} onClick={() => type((Math.ceil(order.due / split) / 100).toFixed(2).replace(".", ","))}>Bir kişinin payını yaz</button></div>
     {valid && cash !== null && cash >= value! && <p className="text-xl font-semibold">Para üstü: {tl(cash - value!)}</p>}
     {valid && cash !== null && cash < value! && <p className="font-semibold text-red-600">Verilen nakit {tl(value! - cash)} eksik.</p>}
     {!valid && <p className="text-red-600">Tutar 0'dan büyük olmalı ve kalanı geçmemeli.</p>}
@@ -329,17 +365,61 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
   </div></Modal>;
 }
 
-function DiscountModal({ order, busy, err, onClose, onSave }: { order: PosOrder; busy: boolean; err: string; onClose: () => void; onSave: (kind: "pct" | "tl", value: number) => void }) {
+/** Hazır nedenler tek dokunuşla seçilir; "Diğer" kısa bir yazı ister. typed: elle yazılıyor */
+function Reasons({ list, start = "", disabled, onChange }: { list: string[]; start?: string; disabled?: boolean; onChange: (reason: string, typed: boolean) => void }) {
+  const [reason, setReason] = useState(start);
+  const [typed, setTyped] = useState(!!start && !list.includes(start));
+  const pick = (r: string, t: boolean) => { if (disabled) return; setReason(r); setTyped(t); onChange(r.trim(), t); };
+  return <fieldset disabled={disabled}><legend className="label">Neden?</legend>
+    <div className="flex flex-wrap gap-2">{list.map((r) => <Chip key={r} on={!typed && reason === r} onClick={() => pick(r, false)}>{r}</Chip>)}<Chip on={typed} onClick={() => pick("", true)}>Diğer</Chip></div>
+    {typed && <input className="field mt-3" autoFocus maxLength={60} placeholder="Kısaca yazın" aria-label="Neden" value={reason} onChange={(e) => pick(e.target.value, true)} />}
+  </fieldset>;
+}
+
+/** Kaydedilmiş ürün silinirken: hazır nedene dokunmak onaylamaktır. */
+function RemoveModal({ name, from, qty, busy, onClose, onSave }: { name: string; from: number; qty: number; busy: boolean; onClose: () => void; onSave: (reason: string) => void }) {
+  const [own, setOwn] = useState<string | null>(null);
+  const yes = qty ? "Azalt" : "Sil";
+  return <Modal title={qty ? `${name}: ${from} yerine ${qty} adet` : `${name} silinsin mi?`} onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (own) onSave(own); }}>
+    <p>Nedeni seçince ürün {qty ? "azaltılır" : "silinir"}.</p>
+    <Reasons list={REMOVE_REASONS} disabled={busy} onChange={(reason, typed) => { if (typed) setOwn(reason); else onSave(reason); }} />
+    <div className="flex flex-wrap gap-3">{own !== null && <button className="btn-primary" disabled={busy || !own}>{yes}</button>}<button type="button" className="btn-ghost" onClick={onClose}>Vazgeç</button></div>
+  </form></Modal>;
+}
+
+/** Adisyondaki tek ürünün ikramı; adet seçilebilir, hazır nedene dokunmak onaylamaktır. */
+function GiftModal({ line, max, busy, onClose, onSave }: { line: PosLine; max: number; busy: boolean; onClose: () => void; onSave: (free: number, reason?: string) => void }) {
+  const [n, setN] = useState(line.free || 1);
+  const [own, setOwn] = useState<string | null>(null);
+  return <Modal title={`${line.name} · İkram`} onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (own) onSave(n, own); }}>
+    {max > 1 && <div className="flex items-center gap-3"><span className="mr-auto">{line.qty} adetten kaçı ikram?</span>
+      <button type="button" className={PICK} disabled={n <= 1} onClick={() => setN(n - 1)} aria-label="Azalt"><Minus size={18} /></button>
+      <b className="w-8 text-center text-2xl tabular-nums" aria-live="polite">{n}</b>
+      <button type="button" className={PICK} disabled={n >= max} onClick={() => setN(n + 1)} aria-label="Artır"><Plus size={18} /></button></div>}
+    <p>Nedeni seçince {tl(n * line.price)} adisyondan düşer.</p>
+    <Reasons list={DISCOUNT_REASONS} start={line.freeReason} disabled={busy} onChange={(reason, typed) => { if (typed) setOwn(reason); else onSave(n, reason); }} />
+    <div className="flex flex-wrap gap-3">{own !== null && <button className="btn-primary" disabled={busy || !own}>İkram et</button>}
+      {line.free > 0 && <button type="button" className="btn-ghost" disabled={busy} onClick={() => onSave(0)}>İkramı geri al</button>}
+      <button type="button" className="btn-ghost" onClick={onClose}>Vazgeç</button></div>
+  </form></Modal>;
+}
+
+const QUICK_PCT = [10, 15, 20, 50, 100];
+function DiscountModal({ order, busy, err, onClose, onSave }: { order: PosOrder; busy: boolean; err: string; onClose: () => void; onSave: (kind: "pct" | "tl", value: number, reason?: string) => void }) {
   const [kind, setKind] = useState(order.discountKind);
   const [text, setText] = useState(order.discountValue ? String(order.discountKind === "tl" ? order.discountValue / 100 : order.discountValue).replace(".", ",") : "");
   const value = !text.trim() ? 0 : kind === "tl" ? parseTl(text) : /^\d{1,3}$/.test(text.trim()) && Number(text) <= 100 ? Number(text) : null;
-  return <Modal title="İndirim" onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (value !== null) onSave(kind, value); }}>
+  const [reason, setReason] = useState(order.discountReason ?? "");
+  const ready = value !== null && (!value || !!reason);
+  return <Modal title="İndirim" onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) onSave(kind, value!, value ? reason : undefined); }}>
+    <div className="flex flex-wrap gap-2">{QUICK_PCT.map((n) => <Chip key={n} on={kind === "pct" && value === n} onClick={() => { setKind("pct"); setText(String(n)); }}>{n === 100 ? "İkram (%100)" : `%${n}`}</Chip>)}</div>
     <div className="flex gap-3"><select className="field" value={kind} onChange={(e) => setKind(e.target.value as "pct" | "tl")} aria-label="İndirim türü"><option value="pct">Yüzde (%)</option><option value="tl">Lira (₺)</option></select>
       <input className="field" inputMode="decimal" autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="İndirim" /></div>
     {value === null && <p className="text-red-600">Geçerli bir sayı yazın.</p>}
+    {!!value && <Reasons list={DISCOUNT_REASONS} start={reason} onChange={setReason} />}
     {err && <p role="alert" className="text-red-600">{err}</p>}
     <p className="text-sm opacity-70">%100 indirim adisyonu ikram olarak ödemesiz kapatır.</p>
-    <button className="btn-primary" disabled={busy || value === null}>Uygula</button>
+    <button className="btn-primary" disabled={busy || !ready}>{value && !reason ? "Önce nedeni seçin" : "Uygula"}</button>
   </form></Modal>;
 }
 
@@ -352,6 +432,7 @@ function Receipt({ order }: { order: PosOrder }) {
     {order.lines.map((l) => <p key={l.id}><span>{l.qty}× {l.name}{l.note && ` (${l.note})`}</span><span>{tl(l.price * l.qty)}</span></p>)}
     <hr />
     {order.reward > 0 && <p><span>Muse Kart ikramı</span><span>−{tl(order.reward)}</span></p>}
+    {order.lines.filter((l) => l.free > 0).map((l) => <p key={`ikram-${l.id}`}><span>İkram ({l.free}× {l.name})</span><span>−{tl(l.free * l.price)}</span></p>)}
     {order.discount > 0 && <p><span>İndirim</span><span>−{tl(order.discount)}</span></p>}
     <p><b>Toplam</b><b>{tl(order.total)}</b></p>
     {order.paid > 0 && <><p><span>Ödenen</span><span>{tl(order.paid)}</span></p><p><b>Kalan</b><b>{tl(order.due)}</b></p></>}

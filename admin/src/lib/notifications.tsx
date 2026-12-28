@@ -27,15 +27,16 @@ const save = (key: string, value: unknown) => localStorage.setItem(key, JSON.str
 let audio: AudioContext | null = null;
 // Telefon, sayfaya bir kez dokunulmadan ses çalmaya izin vermez
 if (PHONE) window.addEventListener("pointerup", () => { audio ??= new AudioContext(); audio.resume().catch(() => {}); }, { once: true });
-type Kind = "call" | "review" | "message";
-const NOTES: Record<Kind, number[]> = { call: [784, 1046, 1318, 784, 1046, 1318], review: [659, 880], message: [988, 1319] };
-/** Çağrı: üç notalı, dikkat çeken zil. Yorum ve mesaj: iki notalı, yumuşak; mesajınki daha ince. */
+type Kind = "call" | "review" | "message" | "order";
+const NOTES: Record<Kind, number[]> = { call: [784, 1046, 1318, 784, 1046, 1318], review: [659, 880], message: [988, 1319], order: [587, 880, 587, 880] };
+/** Çağrı: üç notalı, dikkat çeken zil. Mutfağa düşen sipariş: iki kez çalan iki nota. Yorum ve mesaj: iki notalı, yumuşak; mesajınki daha ince. */
 export async function ring(kind: Kind) {
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") await audio.resume();
-    if (kind === "call") window.dispatchEvent(new Event("muse-ring")); // YouTube çalıyorsa zil duyulsun
-    const peak = kind === "call" ? 0.4 : 0.22;
+    const loud = kind === "call" || kind === "order";
+    if (loud) window.dispatchEvent(new Event("muse-ring")); // YouTube çalıyorsa zil duyulsun
+    const peak = loud ? 0.4 : 0.22;
     NOTES[kind].forEach((freq, n) => {
       const at = audio!.currentTime + n * 0.18 + (kind === "call" && n > 2 ? 0.25 : 0);
       const osc = audio!.createOscillator(), gain = audio!.createGain();

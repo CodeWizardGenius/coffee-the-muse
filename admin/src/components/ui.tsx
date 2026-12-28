@@ -72,7 +72,7 @@ export const SearchBox = ({ value, onChange, placeholder }: { value: string; onC
 };
 
 export const Chip = ({ on, onClick, count, children }: { on: boolean; onClick: () => void; count?: number; children: ReactNode }) => (
-  <button aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={onClick}>{children}{count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}</button>
+  <button type="button" aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={onClick}>{children}{count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}</button>
 );
 
 /** Sayfa içindeki bölümler. */

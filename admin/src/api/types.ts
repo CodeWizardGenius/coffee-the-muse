@@ -63,25 +63,35 @@ export interface PosCustomers {
   total: number; active: number; returning: number; orders: number; cardOrders: number; rewards: number; rewardAmount: number;
   customers: { id: string; visits: number; first: number; last: number; rewards: number; spent: number }[];
 }
-export interface PosLine { id: string; productId: string; name: string; category: string; price: number; qty: number; note: string; stamp: number; createdAt: number; createdBy: string }
+export interface PosLine { id: string; productId: string; name: string; category: string; price: number; qty: number; note: string; stamp: number; createdAt: number; createdBy: string; /** ikram edilen adet */ free: number; freeReason: string; /** tek tek ödenebilecek adet */ left: number }
 export interface PosPayment { id: string; method: PayMethod; amount: number; ts: number; createdBy: string }
 export interface PosOrder {
   id: string; tableId: string | null; tableName: string; status: "open" | "paid" | "cancelled" | "merged"; guests: number; note: string;
-  discountKind: "pct" | "tl"; discountValue: number; openedAt: number; openedBy: string; closedAt: number; closedBy: string; day: string;
+  discountKind: "pct" | "tl"; discountValue: number; discountReason?: string; openedAt: number; openedBy: string; closedAt: number; closedBy: string; day: string;
   cardId: string; reward: number; rewardLineId: string; /** kapanınca karta eklenecek damga */ stamps: number;
+  /** ikram edilen ürünlerin tutarı */ gift: number; /** mutfaktaki yemek ne zaman hazır oldu; yoksa 0 */ readyAt: number;
   lines: PosLine[]; payments: PosPayment[]; subtotal: number; discount: number; total: number; paid: number; due: number;
 }
 export interface PosState { /** her değişiklikte artar */ rev: number; day: string; tables: PosTable[]; products: PosProduct[]; open: PosOrder[] }
+export type TicketStatus = "new" | "cooking" | "ready" | "done";
+/** Mutfak fişi: birlikte kaydedilen ürünler. cut: sonradan silinen adet, moved: siparişin ilk verildiği masa */
+export interface Ticket { id: string; tableName: string; moved: string; createdBy: string; status: TicketStatus; createdAt: number; startedAt: number; readyAt: number; items: { lineId: string; name: string; qty: number; cut: number; note: string }[] }
+export interface KitchenState { rev: number; /** sunucunun saati */ now: number; readyMs: number; /** mutfağa düşmeyen kategoriler */ off: string[]; categories: string[]; tickets: Ticket[] }
+/** Gün sonu sayımı. sys*: sayım anında kasada görünen tutarlar; sayılmayan alan null */
+export interface PosCount { day: string; opening: number; cash: number | null; card: number | null; z: number | null; note: string; sysCash: number; sysCard: number; sysTotal: number; ts: number; userName: string }
 /** Kasa hareketi (worker/src/pos-log.js). from/to: okunur eski ve yeni değer. */
 export interface TillEvent {
   id: number; ts: number; userId: string; userName: string; /** PIN ile çalışıldıysa bilgisayarın açık hesabı */ account: string; device: string;
   type: string; tableName: string; product: string; from: string; to: string; note: string;
 }
 export interface TillEventFilter { from?: number; to?: number; userId?: string; tableId?: string; productId?: string; types?: string[]; before?: { ts: number; id: number } | null }
+/** Kim, hangi nedenle ne kadar: remove silinen ürün (n adet), discount indirim, free %100 indirimle kapanan adisyon, gift ikram edilen ürün. Neden boşsa eski uygulamadan gelmiştir. */
+export interface PosLoss { uid: string; name: string; kind: "remove" | "discount" | "free" | "gift"; reason: string; n: number; amount: number }
 export interface PosReport {
-  from: string; to: string; /** kasa günü */ today: string; count: number; guests: number; subtotal: number; discount: number; reward: number; total: number;
+  from: string; to: string; /** kasa günü */ today: string; count: number; guests: number; subtotal: number; discount: number; reward: number; gift: number; total: number;
+  counts: PosCount[]; /** önceki sayımda güne başlarken kasada olan para */ lastOpening: number;
   methods: { method: PayMethod; amount: number; n: number }[]; products: { name: string; category: string; qty: number; amount: number }[];
-  hours: Record<string, number>; days: Record<string, number>; openCount: number; openDue: number;
+  hours: Record<string, number>; days: Record<string, number>; losses?: PosLoss[]; openCount: number; openDue: number;
   orders: { id: string; tableName: string; total: number; discount: number; closedAt: number; closedBy: string; methods: PayMethod[]; items: string }[];
 }
 

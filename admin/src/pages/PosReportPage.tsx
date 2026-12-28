@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { api, errorText } from "../api/client";
+import { CashCount } from "../components/CashCount";
 import { Chip, Field, fmtDate } from "../components/ui";
 import { ask } from "../lib/dialog";
 import { METHODS, tl } from "../lib/pos";
 import { useTill } from "../lib/till";
-import type { PosReport } from "../api/types";
+import type { PosLoss, PosReport } from "../api/types";
 
 export const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
@@ -67,7 +68,7 @@ export function PosReportPage() {
       {!r ? !err && <p>Yükleniyor…</p> : <>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 [&>:first-child]:max-md:col-span-2 [&>:last-child]:max-md:col-span-2">
           <Stat value={tl(r.total)} label="Satış" /><Stat value={r.count.toLocaleString("tr-TR")} label="Adisyon" />
-          <Stat value={tl(r.count ? Math.round(r.total / r.count) : 0)} label="Ortalama adisyon" /><Stat value={tl(r.discount + (r.reward ?? 0))} label="İndirim ve ikram" />
+          <Stat value={tl(r.count ? Math.round(r.total / r.count) : 0)} label="Ortalama adisyon" /><Stat value={tl(r.discount + r.reward + r.gift)} label="İndirim ve ikram" />
         </div>
         {r.openCount > 0 && <p className="card">Şu an <b>{r.openCount}</b> açık adisyon var, kalan <b>{tl(r.openDue)}</b>. Kapanınca rapora girer.</p>}
         <div className="grid gap-4 md:grid-cols-2">
@@ -75,6 +76,9 @@ export function PosReportPage() {
           <div className="card"><h2 className="mb-3 text-xl">{r.from === r.to ? "Saatlere göre" : months ? "Aylara göre" : "Günlere göre"}</h2>
             <Bars rows={r.from === r.to ? Array.from({ length: 24 }, (_, i) => (i + 4) % 24).filter((h) => r.hours[h]).map((h) => [`${String(h).padStart(2, "0")}.00`, r.hours[h]]) : months ? byMonth(r.days) : Object.entries(r.days).sort().map(([d, v]) => [dayName(d), v])} /></div>
         </div>
+        <CashCount report={r} onSaved={load} onDay={(day) => setRange({ from: day, to: day })} />
+        <div className="card"><h2 className="mb-3 text-xl">Silme, indirim ve ikram</h2><p className="mb-2 text-sm opacity-70">Kaydedildikten sonra silinen ürünler, verilen indirimler, ikram edilen ürünler ve %100 indirimle kapanan adisyonlar. Muse Kart ikramları burada yoktur.</p>
+          <Losses rows={r.losses ?? []} /></div>
         <div className="card"><h2 className="mb-3 text-xl">Ürünler</h2><p className="mb-2 text-sm opacity-70">Tutarlar indirimden öncedir.</p>
           <div className="max-h-96 overflow-auto"><Table rows={r.products.map((p) => [`${p.qty}× ${p.name}`, tl(p.amount)])} /></div></div>
         <div className="card"><h2 className="mb-3 text-xl">Kapanan adisyonlar</h2>
@@ -92,6 +96,24 @@ export function PosReportPage() {
 
 const Stat = ({ value, label }: { value: string; label: string }) => <div className="card"><div className="font-serif text-3xl">{value}</div>{label}</div>;
 const Table = ({ rows }: { rows: [string, string][] }) => rows.length ? <>{rows.map(([a, b]) => <div key={a} className="flex justify-between gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><span className="min-w-0">{a}</span><b className="whitespace-nowrap">{b}</b></div>)}</> : <p className="opacity-70">Satış yok.</p>;
+/** Sütun → içindeki türler ve sayıldıkları birim */
+const KINDS: Record<string, [string, Partial<Record<PosLoss["kind"], string>>]> = { remove: ["Silinen", { remove: "adet" }], discount: ["İndirim", { discount: "adisyon" }], free: ["İkram", { free: "adisyon", gift: "ürün" }] };
+/** Çalışan başına bir satır, altında nedenleri */
+function Losses({ rows }: { rows: PosLoss[] }) {
+  if (!rows.length) return <p className="opacity-70">Bu tarihlerde silme, indirim ya da ikram yok.</p>;
+  const kinds = Object.keys(KINDS);
+  const sum = (list: PosLoss[]) => list.reduce((s, l) => s + l.amount, 0);
+  const inKind = (list: PosLoss[], k: string) => list.filter((l) => l.kind in KINDS[k][1]);
+  const units = (list: PosLoss[], k: string) => Object.entries(KINDS[k][1]).map(([kind, unit]) => [list.reduce((n, l) => n + (l.kind === kind ? l.n : 0), 0), unit] as const).filter(([n]) => n).map(([n, unit]) => `${n} ${unit}`).join(", ");
+  const reasons = (list: PosLoss[]) => { const m: Record<string, number> = {}; for (const l of list) { const why = l.reason || "neden yazılmadı"; m[why] = (m[why] || 0) + l.n; } return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([why, n]) => `${why} (${n})`).join(", "); };
+  const people = [...new Set(rows.map((l) => l.uid))].map((uid) => { const list = rows.filter((l) => l.uid === uid); return { uid, name: list[0].name || "Kim yaptığı bilinmiyor", list, total: sum(list) }; }).sort((a, b) => b.total - a.total);
+  return <table className="w-full text-left"><thead><tr className="text-sm opacity-70"><th className="py-1 font-semibold">Çalışan</th>{kinds.map((k) => <th key={k} className="py-1 pl-2 text-right font-semibold">{KINDS[k][0]}</th>)}</tr></thead>
+    <tbody>{people.map((p) => <Fragment key={p.uid}>
+      <tr className="border-t border-espresso/10 align-top dark:border-cream/10"><th className="break-words pt-2 font-semibold">{p.name}</th>
+        {kinds.map((k) => { const list = inKind(p.list, k); return <td key={k} className="pl-2 pt-2 text-right">{list.length ? <><b className="whitespace-nowrap">{tl(sum(list))}</b><span className="block text-xs opacity-60">{units(list, k)}</span></> : <span className="opacity-40">–</span>}</td>; })}</tr>
+      <tr><td colSpan={4} className="pb-2 pt-1 text-sm opacity-70">{kinds.map((k) => { const list = inKind(p.list, k); return list.length > 0 && <div key={k}>{KINDS[k][0]}: {reasons(list)}</div>; })}</td></tr>
+    </Fragment>)}</tbody></table>;
+}
 export function Bars({ rows }: { rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map(([, v]) => v));
   if (!rows.length) return <p className="opacity-70">Satış yok.</p>;

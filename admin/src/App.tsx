@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { ChefHat, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { TitleBar } from "./components/TitleBar";
 import { Dialogs } from "./lib/dialog";
@@ -25,8 +25,8 @@ import { GoogleMenuPage } from "./pages/GoogleMenuPage";
 import { FacebookPage } from "./pages/FacebookPage";
 import { FacebookChatsPage } from "./pages/FacebookChatsPage";
 import { TrashPage } from "./pages/TrashPage";
-import { Empty } from "./components/ui";
 import { PosPage } from "./pages/PosPage";
+import { KitchenPage } from "./pages/KitchenPage";
 import { PosProductsPage } from "./pages/PosProductsPage";
 import { PosReportPage } from "./pages/PosReportPage";
 import { PosCustomersPage } from "./pages/PosCustomersPage";
@@ -53,8 +53,7 @@ function Screens() {
   if (user.role === "waiter" || user.role === "kitchen") return (
     <Routes>
       <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>
-        {user.role === "waiter" ? <Route path="masalar" element={<PosPage />} />
-          : <Route path="mutfak" element={<div className="pt-6"><Empty icon={ChefHat} title="Mutfak ekranı hazırlanıyor" text="Hesabınız hazır. Mutfak ekranı gelince siparişleri burada göreceksiniz." /></div>} />}
+        {user.role === "waiter" ? <Route path="masalar" element={<PosPage />} /> : <Route path="mutfak" element={<KitchenPage />} />}
         <Route path="*" element={<Navigate to={user.role === "waiter" ? "/masalar" : "/mutfak"} replace />} />
       </Route>
     </Routes>
@@ -64,6 +63,7 @@ function Screens() {
       <Route element={<NotificationsProvider><Layout /></NotificationsProvider>}>
         <Route index element={<Dashboard />} />
         <Route path="masalar" element={<PosPage />} />
+        <Route path="mutfak" element={<KitchenPage />} />
         <Route path="kasa-urunleri" element={<PosProductsPage />} />
         {admin && <Route path="rapor" element={<PosReportPage />} />}
         {admin && <Route path="musteriler" element={<PosCustomersPage />} />}

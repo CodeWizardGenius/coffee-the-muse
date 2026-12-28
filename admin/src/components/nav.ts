@@ -1,8 +1,8 @@
 import type { Role, User } from "../api/types";
 import { PHONE } from "../lib/phone";
-import { Armchair, BarChart3, CheckCircle2, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
+import { Armchair, BarChart3, CheckCircle2, ChefHat, Coffee, Facebook, HeartHandshake, History, Home, Image, MapPin, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Monitor, QrCode, Receipt, Settings, Store, Tags, Trash2, Users, Youtube, type LucideIcon } from "lucide-react";
 
-export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Yalnızca süper yönetici */ super?: boolean; /** Garson da görür */ waiter?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
+export interface Page { to: string; label: string; icon: LucideIcon; admin?: boolean; /** Yalnızca süper yönetici */ super?: boolean; /** Garson da görür */ waiter?: boolean; /** Mutfak hesabı da görür */ kitchen?: boolean; /** Aramada bulunması için başka sözcükler */ words?: string }
 
 export const ROLE_NAMES: Record<Role, string> = { admin: "Yönetici", editor: "Editör", waiter: "Garson", kitchen: "Mutfak" };
 export const roleName = (u: User) => (u.super ? "Süper Yönetici" : ROLE_NAMES[u.role]);
@@ -10,14 +10,15 @@ export const roleName = (u: User) => (u.super ? "Süper Yönetici" : ROLE_NAMES[
 export const seesRoles = (u?: User | null): u is User => !!u?.devices;
 /** Yalnızca menüyü düzenler; asıl yetki sunucudadır (worker/src/admin.js > mayUse). */
 export const mayOpen = (p: Page, u?: User | null) => p.super ? !!u?.devices : mayOpenAs(p, u?.role);
-const mayOpenAs = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter);
+const mayOpenAs = (p: Page, role?: Role) => role === "admin" || (role === "editor" && !p.admin) || (role === "waiter" && !!p.waiter) || (role === "kitchen" && !!p.kitchen);
 
 export const GROUPS: { title: string; pages: Page[] }[] = [
   { title: "", pages: [{ to: "/", label: "Panel", icon: BarChart3, words: "gösterge özet bugün" }] },
   { title: "Kasa", pages: [
     { to: "/masalar", label: "Masalar ve Kasa", icon: Armchair, waiter: true, words: "sipariş adisyon ödeme hızlı satış" },
+    { to: "/mutfak", label: "Mutfak", icon: ChefHat, kitchen: true, words: "yemek sipariş hazırlanıyor hazır" },
     { to: "/kasa-urunleri", label: "Kasa Ürünleri", icon: Tags, words: "fiyat fotoğraf masa ekle" },
-    { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true, words: "ciro kazanç gün sonu" },
+    { to: "/rapor", label: "Satış Raporu", icon: Receipt, admin: true, words: "ciro kazanç gün sonu kasa sayımı z raporu fark ikram silinen" },
     { to: "/musteriler", label: "Müşteri Devamlılığı", icon: HeartHandshake, admin: true, words: "muse kart damga müdavim" }
   ] },
   { title: "Müşteriyle iletişim", pages: [
