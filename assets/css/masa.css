@@ -31,10 +31,8 @@
   min-height: 72px;
   padding: calc(var(--space-1) + env(safe-area-inset-top)) var(--space-2-4) var(--space-1);
   color: var(--cream);
-  background: rgba(30, 20, 16, 0.94);
+  background: var(--espresso);
   border-bottom: 1px solid rgba(243, 235, 221, 0.12);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
 }
 
 .masa-brand {
@@ -217,7 +215,7 @@
   opacity: 1;
 }
 
-/* Yazı hangi fotoğrafın üstüne gelirse gelsin okunsun */
+/* Başlık hangi fotoğrafın üstüne gelirse gelsin okunsun; öneri kendi cam zemininde durur */
 .masa-hero__media::after {
   content: "";
   position: absolute;
@@ -226,8 +224,8 @@
   bottom: 0;
   left: 0;
   background:
-    linear-gradient(180deg, rgba(20, 13, 10, 0.3) 0%, rgba(20, 13, 10, 0.1) 20%, rgba(20, 13, 10, 0.56) 42%, rgba(20, 13, 10, 0.74) 56%, rgba(20, 13, 10, 0.85) 72%, rgba(20, 13, 10, 0.88) 100%),
-    linear-gradient(90deg, rgba(20, 13, 10, 0.86) 0%, rgba(20, 13, 10, 0.74) max(40%, 10rem), rgba(20, 13, 10, 0) max(82%, 20rem));
+    linear-gradient(180deg, rgba(20, 13, 10, 0.3) 0%, rgba(20, 13, 10, 0.08) 20%, rgba(20, 13, 10, 0.24) 50%, rgba(20, 13, 10, 0.4) 100%),
+    linear-gradient(90deg, rgba(20, 13, 10, 0.8) 0%, rgba(20, 13, 10, 0.7) max(36%, 10rem), rgba(20, 13, 10, 0) max(76%, 19rem));
 }
 
 .masa-hero__inner {
@@ -239,6 +237,13 @@
   min-height: 13.5rem;
   margin-inline: auto;
   padding: var(--space-2) 0 var(--space-4);
+}
+
+/* En dar telefonda uzun not da 240 pikselin içinde kalsın */
+@media (max-width: 360px) {
+  .masa-hero__inner {
+    padding-bottom: var(--space-3);
+  }
 }
 
 .masa-hero .masa-intro {
@@ -299,6 +304,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
 }
 
 .masa-daily[hidden] {
@@ -323,7 +329,10 @@
 .masa-daily .masa-link-button::after {
   content: "";
   position: absolute;
-  inset: calc(var(--space-1) * -1) 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .masa-daily__label {
@@ -1304,10 +1313,8 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: var(--space-half) max(var(--space-1), env(safe-area-inset-right)) calc(var(--space-half) + env(safe-area-inset-bottom)) max(var(--space-1), env(safe-area-inset-left));
-  background: rgba(20, 13, 10, 0.97);
+  background: #140d0a;
   border-top: 1px solid rgba(243, 235, 221, 0.12);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 
 .masa-tab {

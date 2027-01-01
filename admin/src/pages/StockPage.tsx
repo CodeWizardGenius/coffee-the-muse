@@ -88,7 +88,7 @@ export function StockPage() {
       {!menu && err && <Notice error>{err}</Notice>}
       {waiting && posErr && <Notice error>Kasa okunamadı. {posErr}</Notice>}
       {menu && !waiting && <>
-        <div className="sticky top-0 z-10 -mx-2 space-y-4 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
+        <div className="sticky top-0 z-10 -mx-2 space-y-4 bg-cream px-2 py-2 dark:bg-espresso">
           <div className="flex flex-wrap items-center gap-2">
             <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
             <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={listed.length}>Tümü</Chip>

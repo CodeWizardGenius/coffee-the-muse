@@ -626,8 +626,8 @@ a:focus-visible .arrow--up {
 .site-header.is-scrolled {
   background: rgba(24, 15, 11, 0.78);
   border-color: transparent;
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .site-header.is-scrolled::after {
@@ -1066,6 +1066,13 @@ body.nav-open .menu-toggle__icon i:last-child {
     linear-gradient(90deg, rgba(20, 13, 10, 0.42) 0%, transparent 65%);
 }
 
+/* Kısa telefonda yazı daha yukarıdan başlar */
+@media (max-width: 899px) and (max-height: 800px) {
+  .hero__shade {
+    --text-band: linear-gradient(180deg, rgba(20, 13, 10, 0) 8%, rgba(20, 13, 10, 0.54) 24%, rgba(20, 13, 10, 0.54) 100%);
+  }
+}
+
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
   /* Yazı burada videonun solunda */
   .hero__shade {
@@ -1189,20 +1196,49 @@ body.nav-open .menu-toggle__icon i:last-child {
   border-color: var(--line-light-strong);
 }
 
+/* Cam yüzey: yalnızca fotoğraf ya da video üstünde duran bilgi için. Aynı görselin üstünde en fazla iki
+   bulanık katman olur. Sitede bulanıklık ya 16 pikseldir ya hiç yoktur; değer değişkene alınmaz, çünkü eski
+   Safari -webkit-backdrop-filter içinde değişken okumaz. */
+.glass {
+  background: rgba(20, 13, 10, 0.92);
+  border: 1px solid rgba(243, 235, 221, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 13, 10, 0.28);
+}
+
+@supports ((-webkit-backdrop-filter: blur(16px)) or (backdrop-filter: blur(16px))) {
+  .glass {
+    background: rgba(20, 13, 10, 0.55);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
 /* Hero'daki tek satır pratik bilgi: saatler site.json'dan gelir. */
 .hero__practice {
+  align-self: flex-start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-top: var(--space-2);
-  color: rgba(243, 235, 221, 0.74);
+  padding: var(--space-1) var(--space-2);
+  color: rgba(243, 235, 221, 0.9);
   font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1.5;
   text-transform: uppercase;
   opacity: 0;
+}
+
+/* En dar telefonda da tek satır */
+@media (max-width: 360px) {
+  .hero__practice {
+    gap: var(--space-half);
+    padding-inline: var(--space-1);
+    letter-spacing: 0.04em;
+  }
 }
 
 .hero__edition {
@@ -1307,7 +1343,7 @@ body.nav-open .menu-toggle__icon i:last-child {
   z-index: 7;
   padding: var(--space-1) var(--space-2);
   color: rgba(243, 235, 221, 0.7);
-  background: rgba(20, 13, 10, 0.38);
+  background: rgba(20, 13, 10, 0.78);
   border: 1px solid rgba(243, 235, 221, 0.22);
   border-radius: 999px;
   font-size: var(--text-label);
@@ -1315,8 +1351,6 @@ body.nav-open .menu-toggle__icon i:last-child {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .hero__video-retry:hover {
@@ -1828,10 +1862,8 @@ body.is-loaded .hero__line-inner {
   min-height: 24px;
   padding: var(--space-half) var(--space-1);
   color: var(--espresso);
-  background: rgba(243, 235, 221, 0.88);
+  background: rgba(243, 235, 221, 0.94);
   border-radius: 999px;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(8px);
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -2411,8 +2443,8 @@ body.is-loaded .hero__line-inner {
   padding: var(--space-1) var(--space-2);
   color: var(--cream);
   background: rgba(30, 20, 16, 0.82);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -2431,8 +2463,8 @@ body.is-loaded .hero__line-inner {
   padding: var(--space-1) var(--space-1);
   color: rgba(243, 235, 221, 0.82);
   background: rgba(20, 13, 10, 0.6);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -2681,8 +2713,8 @@ body.is-loaded .hero__line-inner {
 
 .lightbox::backdrop {
   background: rgba(14, 9, 7, 0.92);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .lightbox[open] {
@@ -4006,10 +4038,8 @@ body.is-loaded .hero__line-inner {
     align-items: stretch;
     justify-content: center;
     padding: var(--space-half) var(--space-half) calc(var(--space-half) + env(safe-area-inset-bottom));
-    background: rgba(20, 13, 10, 0.97);
+    background: #140d0a;
     border-top: 1px solid rgba(243, 235, 221, 0.14);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
   }
 
   .quick-bar__item {

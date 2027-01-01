@@ -4,8 +4,8 @@
 
 .inner-page .site-header {
   background: rgba(24, 15, 11, 0.28);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .inner-page .site-header.is-scrolled {
@@ -206,10 +206,8 @@ body.is-loaded .menu-page-hero__lead {
   top: var(--header-height);
   z-index: 80;
   color: var(--espresso);
-  background: rgba(243, 235, 221, 0.92);
+  background: var(--cream);
   border-bottom: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(16px) saturate(1.1);
-  backdrop-filter: blur(16px) saturate(1.1);
 }
 
 /* Aşama 1 — sabit durum şeridi görünürken kategori çubuğu şeridin hemen
