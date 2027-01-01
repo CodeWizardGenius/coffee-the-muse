@@ -159,6 +159,25 @@
   padding-bottom: 1.6rem;
 }
 
+/* Menü sekmesi: gözün ineceği yer ürünler, üst kısım alçak kalır */
+#panel-menu .masa-panel__inner {
+  padding-top: 1rem;
+}
+
+#panel-menu .masa-intro {
+  padding-bottom: 0.9rem;
+}
+
+#panel-menu .masa-title {
+  margin-top: 0.3rem;
+  font-size: 2.75rem;
+}
+
+#panel-menu .masa-lead {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
 .masa-eyebrow {
   color: var(--copper-text);
   font-size: 0.56rem;
@@ -192,11 +211,11 @@
 .masa-daily {
   position: relative;
   display: grid;
-  grid-template-columns: 6.4rem minmax(0, 1fr);
-  gap: 1rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
   overflow: hidden;
-  margin-bottom: 1.4rem;
-  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem;
   color: var(--cream);
   background:
     radial-gradient(circle at 88% 12%, rgba(192, 133, 82, 0.24), transparent 42%),
@@ -209,7 +228,7 @@
 }
 
 .masa-daily__media {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   overflow: hidden;
   border-radius: 9px;
   background: var(--espresso-soft);
@@ -223,8 +242,30 @@
 }
 
 .masa-daily__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-self: center;
+  column-gap: 0.75rem;
   padding-right: 0.4rem;
+}
+
+.masa-daily__body h2,
+.masa-daily__body > p:not(.masa-daily__label) {
+  grid-column: 1 / -1;
+}
+
+/* Dokunma alanı kartın tamamıdır; yazı bu yüzden alçak kalabilir */
+.masa-daily .masa-link-button {
+  grid-row: 1;
+  grid-column: 2;
+  min-height: 0;
+  margin: 0;
+}
+
+.masa-daily .masa-link-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .masa-daily__label {
@@ -236,9 +277,9 @@
 }
 
 .masa-daily__body h2 {
-  margin-top: 0.28rem;
+  margin-top: 0.15rem;
   font-family: var(--font-serif);
-  font-size: clamp(1.35rem, 5vw, 1.7rem);
+  font-size: 1.2rem;
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -266,6 +307,8 @@
 }
 
 .masa-announcement {
+  position: relative;
+  z-index: 1;
   grid-column: 1 / -1;
   margin: 0;
   padding-top: 0.7rem;
@@ -342,7 +385,7 @@
 .masa-filters {
   display: flex;
   gap: 0.45rem;
-  margin: 0.9rem -1rem 0;
+  margin: 0.6rem -1rem 0;
   padding: 0 1rem 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
@@ -381,7 +424,7 @@
 
 /* Alerjen anahtarı */
 .allergen-legend {
-  margin-top: 0.9rem;
+  margin-top: 0.25rem;
   color: var(--ink-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -419,7 +462,7 @@
 
 /* Ürün listesi */
 .masa-items {
-  margin-top: 1.5rem;
+  margin-top: 0.25rem;
 }
 
 .masa-loading,
@@ -458,34 +501,38 @@
 
 .masa-item__title h2 {
   font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 4vw, 1.45rem);
-  font-weight: 450;
+  font-size: 1.5rem;
+  font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
 .masa-item__portion {
-  color: var(--ink-soft);
-  font-size: 0.55rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  color: #6b5c50;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .masa-item__price {
-  flex: 0 0 auto;
-  color: var(--copper-text);
-  font-size: 0.72rem;
+  flex: 0 1 auto;
+  max-width: 50%;
+  padding-top: 0.25rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.3;
+  text-align: right;
 }
 
 .masa-item__desc {
   max-width: 42rem;
-  margin-top: 0.28rem;
-  color: var(--ink-soft);
-  font-size: 0.76rem;
-  line-height: 1.65;
+  margin-top: 0.2rem;
+  color: #6b5c50;
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 .masa-item__meta {
@@ -509,27 +556,27 @@
   text-transform: uppercase;
 }
 
-.masa-badge--signature {
-  color: var(--espresso);
-  background: var(--copper-light);
+/* Rozetler geri planda: yalnızca "Bugün yok" dolu renktir */
+.masa-item .masa-badge:not(.masa-badge--soldout) {
+  padding-inline: 0;
+  margin-right: 0.35rem;
+  color: #6b5c50;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
-.masa-badge--cold {
-  color: var(--cream);
-  background: var(--espresso-soft);
-}
-
-.masa-badge--sweet {
-  color: var(--espresso);
-  background: rgba(192, 133, 82, 0.2);
+.masa-item .masa-badge--signature:not(.masa-badge--soldout) {
+  color: var(--copper-text);
 }
 
 .masa-badge--soldout {
   color: var(--cream);
   background: var(--espresso);
+  font-size: 0.6875rem;
 }
 
 .masa-item .allergen-chip {
+  font-size: 0.75rem;
   margin-top: 0;
 }
 
@@ -1318,9 +1365,17 @@
     font-size: clamp(4.5rem, 8vw, 6.5rem);
   }
 
+  #panel-menu .masa-panel__inner {
+    padding-top: 2rem;
+  }
+
+  #panel-menu .masa-title {
+    font-size: 3.5rem;
+  }
+
   .masa-daily {
-    grid-template-columns: 8.5rem minmax(0, 1fr);
-    padding: 1rem;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 1rem;
   }
 
   .masa-items {
@@ -1383,24 +1438,18 @@
   }
 }
 
-.masa-badge--mixed {
-  color: var(--cream);
-  background: var(--espresso-soft);
-}
-
 .masa-item__price.is-ask {
-  color: var(--ink-soft);
-  font-size: 0.62rem;
-  font-weight: 600;
-  white-space: normal;
-  text-align: right;
+  padding-top: 0.5rem;
+  color: #6b5c50;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .masa-item__note {
-  margin-top: 0.5rem;
-  color: var(--copper-text);
-  font-size: 0.62rem;
-  line-height: 1.55;
+  margin-top: 0.35rem;
+  color: #6b5c50;
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 /* Ziyaret sonrası CTA */
@@ -1481,17 +1530,12 @@
   .masa-eyebrow,
   .masa-daily__label,
   .masa-badge,
-  .masa-item__portion,
   .masa-table,
   .masa-brand__text small {
     font-size: 0.6875rem;
   }
 
   /* Okunması gereken metinler en az 12px */
-  .masa-item__price,
-  .masa-item__price.is-ask,
-  .masa-item__note,
-  .masa-item__desc,
   .masa-daily__body > p:not(.masa-daily__label),
   .masa-filter,
   .masa-link-button,

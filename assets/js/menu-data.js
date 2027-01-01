@@ -112,7 +112,7 @@
       .map((name) => {
         const size = (item.sizes || []).find((entry) => entry?.name === name);
         const price = formatPrice(size?.price, currency);
-        return price ? `${SIZE_LABELS[name]} ${price}` : "";
+        return price ? `${SIZE_LABELS[name]}\u00a0${price}` : ""; // boyut ile fiyatı ayrı satıra düşmesin
       })
       .filter(Boolean)
       .join(" · ");

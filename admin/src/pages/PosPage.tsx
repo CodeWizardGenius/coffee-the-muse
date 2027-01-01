@@ -71,11 +71,12 @@ function Till() {
               {tables.map((t) => {
                 const o = busy.find((x) => x.tableId === t.id);
                 return (
-                  <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 bg-white/60 hover:bg-white dark:border-cream/15 dark:bg-white/5 dark:hover:bg-white/10"}`}>
-                    <span className="text-xl font-semibold">{t.name}</span>
-                    {o ? <span><b className="block text-2xl">{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span>
-                      {o.readyAt > Date.now() - READY_MS && <span className="mt-1 flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
-                      : <span className="opacity-60">Boş</span>}
+                  <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 hover:bg-white/60 dark:border-cream/15 dark:hover:bg-white/10"}`}>
+                    {o ? <>
+                      <span className="flex flex-wrap items-center gap-x-2"><span className="mr-auto text-xl font-semibold">{t.name}</span>
+                        {o.readyAt > Date.now() - READY_MS && <span className="flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
+                      <span><b className={`block whitespace-nowrap tabular-nums ${fit(tl(o.due), [7, "text-3xl"], [9, "text-2xl"], [99, "text-xl"])}`}>{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span></span>
+                    </> : <><span className="opacity-70">{t.name}</span><span className="text-sm opacity-70">Boş</span></>}
                   </button>
                 );
               })}
@@ -211,7 +212,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
       <aside className={`card h-fit space-y-4 max-md:p-4 lg:sticky lg:top-4 ${side === "products" ? "max-lg:hidden" : ""}`}>
         <button className="btn-ghost w-full lg:hidden" onClick={back}><ArrowLeft size={20} /> Masalar</button>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-2xl">{table?.name ?? "Hızlı satış"}</h1>
+          <h1 className="mr-auto text-xl">{table?.name ?? "Hızlı satış"}</h1>
           {order && <>
             <button className={step} disabled={busy || order.guests <= 1} onClick={() => run(() => api.pos("note", { orderId: order.id, guests: order.guests - 1 }))} aria-label="Kişi azalt"><Minus size={18} /></button>
             <span className="flex items-center gap-1"><Users size={18} /> {order.guests}</span>
@@ -260,7 +261,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
           {order && order.discount > 0 && <Row label={`İndirim${order.discountKind === "pct" ? ` (%${order.discountValue})` : ""}${order.discountReason ? ` · ${order.discountReason}` : ""}`} value={`−${tl(order.discount)}`} />}
           {order && order.paid > 0 && <Row label="Ödenen" value={tl(order.paid)} />}
           {order && cart.length > 0 && <Row label="Kaydedilmeyen" value={tl(cartTotal)} />}
-          <div className="flex justify-between text-2xl font-semibold"><span>{order ? "Kalan" : "Toplam"}</span><span>{tl(order ? order.due : cartTotal)}</span></div>
+          <Due label={order ? "Kalan" : "Toplam"} value={order ? order.due : cartTotal} />
         </div>
 
         {locked && <div className="space-y-2"><p>Bağlantı koptu, işlemin kaydedilip kaydedilmediği bilinmiyor. Yeniden göndermek güvenlidir, iki kez yazılmaz.</p>
@@ -318,6 +319,10 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
 /** Muse Kart'la ücretsiz olan kahve ayrıca ikram edilemez */
 const giftable = (order: PosOrder, line: PosLine) => line.qty - (order.rewardLineId === line.id ? 1 : 0);
 
+/** Uzun tutar ortadan bölünmesin: harf sayısına göre yazı küçülür */
+const fit = (text: string, ...sizes: [max: number, size: string][]) => sizes.find(([max]) => text.length <= max)![1];
+/** Adisyonun en büyük yazısı; sığmazsa bütün olarak alt satıra geçer */
+const Due = ({ label, value }: { label: string; value: number }) => <div className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold"><span>{label}</span><span className={`ml-auto whitespace-nowrap leading-tight tabular-nums ${fit(tl(value), [10, "text-5xl"], [99, "text-4xl"])}`}>{tl(value)}</span></div>;
 const Row = ({ label, value }: { label: string; value: string }) => <div className="flex justify-between"><span className="opacity-70">{label}</span><span>{value}</span></div>;
 
 const PICK = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
@@ -338,7 +343,7 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
   const valid = value !== null && value > 0 && value <= order.due;
   const pay = async (m: PayMethod) => { if (valid && (await onPay(id.current, m, value!, picked.length ? picked : undefined))) { id.current = crypto.randomUUID(); type(""); setGiven(""); } };
   return <Modal title={`${order.tableName} · Ödeme`} onClose={onClose}><div className="space-y-4">
-    <div className="flex justify-between text-3xl font-semibold"><span>Kalan</span><span>{tl(order.due)}</span></div>
+    <Due label="Kalan" value={order.due} />
     {order.payments.map((p) => <Row key={p.id} label={`${METHODS[p.method]} · ${clock(p.ts)}`} value={tl(p.amount)} />)}
     {lines.length > 0 && <button className="btn-ghost w-full" aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setCounts({}); }}><ListChecks size={20} /> {choosing ? "Ürün seçmeyi bırak" : "Ürün seçerek öde"}</button>}
     {choosing && <div className="max-h-[40vh] divide-y divide-espresso/10 overflow-auto rounded-xl border border-espresso/20 px-3 dark:divide-cream/10 dark:border-cream/25">{lines.map((l) => { const n = Math.min(counts[l.id] ?? 0, l.left); return (

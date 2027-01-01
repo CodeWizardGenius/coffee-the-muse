@@ -65,6 +65,13 @@ export function Dashboard() {
   const tables = till?.open.filter((o) => o.tableId) ?? [];
   const out = menu ? onSite(withTill(menu, tillOf(till?.products))).filter((i) => i.available === false) : [];
   const state = site && openState(site);
+  /** İlki büyük kutuda durur: yöneticide bugünkü satış, diğerlerinde dolu masa. Kalanlar tek listededir. */
+  const [main, ...rest]: StatProps[] = [
+    ...(admin ? [{ to: "/rapor", value: week ? tl(week.days[week.to] ?? 0) : "…", label: "Bugünkü satış", sub: week ? `7 günde ${tl(week.total)}` : "" }] : []),
+    { to: "/masalar", value: till ? String(tables.length) : "…", label: "Dolu masa", sub: tables.length ? `Kalan ${tl(tables.reduce((n, o) => n + o.due, 0))}` : till ? "Bütün masalar boş" : "" },
+    { to: "/yorumlar", value: waiting === null ? "…" : String(waiting), label: "Cevap bekleyen yorum", sub: waiting === 0 ? "Hepsi cevaplandı" : "" },
+    { to: "/stok", value: menu ? String(out.length) : "…", label: "Sitede tükenen ürün", sub: out.length ? out.slice(0, 3).map((i) => i.name).join(", ") : menu ? "Hepsi var" : "" }
+  ];
 
   return (
     <div className="space-y-6 pt-6">
@@ -82,11 +89,11 @@ export function Dashboard() {
         </div>)}
       </section>}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-3">
-        {admin && <Tile to="/rapor" value={week ? tl(week.days[week.to] ?? 0) : "…"} label="Bugünkü satış" sub={week ? `7 günde ${tl(week.total)}` : ""} />}
-        <Tile to="/masalar" value={till ? String(tables.length) : "…"} label="Dolu masa" sub={tables.length ? `Kalan ${tl(tables.reduce((n, o) => n + o.due, 0))}` : till ? "Bütün masalar boş" : ""} />
-        <Tile to="/yorumlar" value={waiting === null ? "…" : String(waiting)} label="Cevap bekleyen yorum" sub={waiting === 0 ? "Hepsi cevaplandı" : ""} />
-        <Tile to="/stok" value={menu ? String(out.length) : "…"} label="Sitede tükenen ürün" sub={out.length ? out.slice(0, 3).map((i) => i.name).join(", ") : menu ? "Hepsi var" : ""} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link to={main.to} className="card flex flex-col justify-center transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
+          <span className="font-semibold">{main.label}</span><span className={`whitespace-nowrap font-serif leading-tight ${main.value.length > 9 ? "text-4xl" : "text-5xl"}`}>{main.value}</span><span className="min-h-[1.25rem] text-sm opacity-70">{main.sub}</span>
+        </Link>
+        <div className="card flex flex-col justify-center divide-y divide-espresso/10 !py-1 dark:divide-cream/10">{rest.map((s) => <Stat key={s.to} {...s} />)}</div>
       </div>
 
       <section><h2 className="mb-3 text-xl">Hızlı işlemler</h2>
@@ -110,9 +117,11 @@ export function Dashboard() {
   );
 }
 
-const Tile = ({ to, value, label, sub }: { to: string; value: string; label: string; sub: string }) => (
-  <Link to={to} className="card transition hover:border-caramel hover:bg-white dark:hover:bg-white/10 max-md:p-4">
-    <div className="font-serif text-2xl md:text-4xl">{value}</div><div className="mt-1 font-semibold">{label}</div><div className="min-h-[1.25rem] truncate text-sm opacity-70">{sub}</div>
+interface StatProps { to: string; value: string; label: string; sub: string }
+const Stat = ({ to, value, label, sub }: StatProps) => (
+  <Link to={to} className="flex min-h-[48px] items-center gap-3 py-1.5 underline-offset-4 hover:underline">
+    <span className="min-w-0 flex-1"><span className="block opacity-80">{label}</span>{sub && <span className="block truncate text-sm opacity-70">{sub}</span>}</span>
+    <span className="text-xl font-semibold tabular-nums">{value}</span><ChevronRight size={18} className="shrink-0 opacity-50" />
   </Link>
 );
 const Action = ({ to, icon: Icon, title, text }: { to: string; icon: LucideIcon; title: string; text: string }) => (

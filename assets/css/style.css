@@ -395,7 +395,7 @@ a:focus-visible .arrow--up {
   min-height: 42px;
   padding: 0.7rem 1.1rem;
   color: var(--cream);
-  border-color: rgba(243, 235, 221, 0.38);
+  border-color: rgba(243, 235, 221, 0.2);
   font-size: 0.62rem;
 }
 
@@ -1096,6 +1096,23 @@ body.nav-open .menu-toggle__icon i:last-child {
   opacity: 0;
 }
 
+/* "Menü" ana düğmedir; "Yol tarifi" yanında geri planda kalır */
+.hero__actions .btn--light {
+  min-height: 56px;
+  padding-inline: clamp(1.35rem, 8vw, 2.25rem);
+  font-size: 0.8125rem;
+}
+
+.hero__actions .btn--outline-light {
+  padding-inline: 1rem;
+  color: rgba(243, 235, 221, 0.86);
+  border-color: transparent;
+}
+
+.hero__actions .btn--outline-light:hover {
+  border-color: var(--line-light-strong);
+}
+
 /* Hero'daki tek satır pratik bilgi: saatler site.json'dan gelir. */
 .hero__practice {
   display: flex;
@@ -1152,7 +1169,8 @@ body.nav-open .menu-toggle__icon i:last-child {
 }
 
 .hero__counter-current {
-  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  color: rgba(243, 235, 221, 0.74);
+  font-size: clamp(1.2rem, 1.6vw, 1.4rem);
   font-weight: 340;
   letter-spacing: -0.04em;
 }
