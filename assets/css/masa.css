@@ -166,21 +166,102 @@
 
 /* Menü sekmesi: gözün ineceği yer ürünler, üst kısım alçak kalır */
 #panel-menu .masa-panel__inner {
-  padding-top: var(--space-2);
-}
-
-#panel-menu .masa-intro {
-  padding-bottom: var(--space-2);
-}
-
-#panel-menu .masa-title {
-  margin-top: var(--space-half);
-  font-size: var(--text-display);
+  padding-top: 0;
 }
 
 #panel-menu .masa-lead {
-  margin-top: var(--space-1);
+  margin-top: 0;
+  margin-bottom: var(--space-1);
   line-height: 1.5;
+}
+
+/* Başlık ile öneri, ürünün kenardan kenara fotoğrafında. Fotoğrafın altı
+   krem zemine karışır; görünen boy en çok 240 pikseldir.
+   Boy baştan bellidir: öneri sonradan gelince altındakiler kaymaz. */
+.masa-hero {
+  position: relative;
+  isolation: isolate;
+  color: var(--cream);
+}
+
+.masa-hero__media {
+  --melt: 3rem;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  bottom: -0.5rem;
+  left: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 30%, rgba(192, 133, 82, 0.34), transparent 60%),
+    var(--espresso);
+}
+
+/* Yazı solda ve altta: fotoğraf ekrandan geniş tutulur ki ortasındaki ürün sağ üstte kalsın */
+.masa-hero__media img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 135%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 74%;
+  filter: saturate(0.9) brightness(0.86);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-soft);
+}
+
+.masa-hero__media img.is-ready {
+  opacity: 1;
+}
+
+/* Yazı hangi fotoğrafın üstüne gelirse gelsin okunsun */
+.masa-hero__media::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    linear-gradient(180deg, rgba(20, 13, 10, 0.3) 0%, rgba(20, 13, 10, 0.1) 20%, rgba(20, 13, 10, 0.56) 42%, rgba(20, 13, 10, 0.74) 56%, rgba(20, 13, 10, 0.85) 72%, rgba(20, 13, 10, 0.88) 100%),
+    linear-gradient(90deg, rgba(20, 13, 10, 0.86) 0%, rgba(20, 13, 10, 0.74) max(40%, 10rem), rgba(20, 13, 10, 0) max(82%, 20rem));
+}
+
+.masa-hero__inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: min(100% - 2rem, 760px);
+  min-height: 13.5rem;
+  margin-inline: auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.masa-hero .masa-intro {
+  padding-bottom: 0;
+  transition: transform 500ms var(--ease-out);
+}
+
+/* Öneri yoksa başlık alanın ortasına kayar; transform yerleşimi oynatmaz */
+.masa-hero--plain .masa-intro {
+  transform: translateY(2.75rem);
+}
+
+.masa-hero .masa-eyebrow,
+.masa-hero .masa-title__dot {
+  color: var(--copper-light);
+}
+
+.masa-hero .masa-eyebrow {
+  line-height: 1.2;
+}
+
+.masa-hero .masa-title {
+  margin-top: var(--space-half);
 }
 
 .masa-eyebrow {
@@ -216,61 +297,33 @@
 .masa-daily {
   position: relative;
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--space-1);
-  overflow: hidden;
-  margin-bottom: var(--space-1);
-  padding: var(--space-1);
-  color: var(--cream);
-  background:
-    radial-gradient(circle at 88% 12%, rgba(192, 133, 82, 0.24), transparent 42%),
-    var(--espresso);
-  border-radius: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
 }
 
 .masa-daily[hidden] {
   display: none;
 }
 
-.masa-daily__media {
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--espresso-soft);
-}
-
-.masa-daily__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.9);
-}
-
-.masa-daily__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-self: center;
-  column-gap: var(--space-1);
-  padding-right: var(--space-1);
-}
-
-.masa-daily__body h2,
-.masa-daily__body > p:not(.masa-daily__label) {
+.masa-daily h2,
+.masa-daily__note {
   grid-column: 1 / -1;
 }
 
-/* Dokunma alanı kartın tamamıdır; yazı bu yüzden alçak kalabilir */
+/* Dokunma alanı önerinin tamamıdır; yazı bu yüzden alçak kalabilir */
 .masa-daily .masa-link-button {
   grid-row: 1;
   grid-column: 2;
   min-height: 0;
   margin: 0;
+  color: var(--cream);
+  line-height: 1.2;
 }
 
 .masa-daily .masa-link-button::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(var(--space-1) * -1) 0;
 }
 
 .masa-daily__label {
@@ -278,10 +331,11 @@
   font-size: var(--text-label);
   font-weight: 800;
   letter-spacing: 0.1em;
+  line-height: 1.2;
   text-transform: uppercase;
 }
 
-.masa-daily__body h2 {
+.masa-daily h2 {
   margin-top: var(--space-half);
   font-family: var(--font-serif);
   font-size: var(--text-title);
@@ -290,11 +344,11 @@
   line-height: 1.1;
 }
 
-.masa-daily__body > p:not(.masa-daily__label) {
+.masa-daily__note {
   margin-top: var(--space-half);
-  color: rgba(243, 235, 221, 0.62);
+  color: rgba(243, 235, 221, 0.86);
   font-size: var(--text-label);
-  line-height: 1.55;
+  line-height: 1.4;
 }
 
 .masa-link-button {
@@ -312,15 +366,10 @@
 }
 
 .masa-announcement {
-  position: relative;
-  z-index: 1;
-  grid-column: 1 / -1;
-  margin: 0;
-  padding-top: var(--space-1);
-  color: var(--copper-light);
-  border-top: 1px solid var(--line-light);
+  margin-bottom: var(--space-1);
+  color: var(--copper-text);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.5;
 }
 
@@ -397,6 +446,11 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Düğmeler gelene kadar satırın yeri ayrılır */
+.js .masa-filters:empty {
+  min-height: calc(48px + var(--space-half));
+}
+
 .masa-filters::-webkit-scrollbar {
   display: none;
 }
@@ -468,6 +522,11 @@
 /* Ürün listesi */
 .masa-items {
   margin-top: var(--space-half);
+}
+
+/* Liste gelene kadar yeri ayrılır: alttaki bölümler sayfa açılırken aşağı kaymaz */
+.js .masa-items[aria-busy="true"] {
+  min-height: 100vh;
 }
 
 .masa-loading,
@@ -1350,6 +1409,23 @@
   margin-top: var(--space-3);
 }
 
+/* Geniş ekranda fotoğraf sağda durur, soluna doğru espresso zemine karışır */
+@media (min-width: 600px) {
+  .masa-hero__media img {
+    right: 0;
+    left: auto;
+    width: 60%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+    mask-image: linear-gradient(90deg, transparent, #000 45%);
+  }
+}
+
+@media (min-width: 1100px) {
+  .masa-hero__media img {
+    width: 48%;
+  }
+}
+
 /* Tablet / masaüstü */
 @media (min-width: 820px) {
   .masa-page {
@@ -1370,13 +1446,8 @@
     padding-top: var(--space-6);
   }
 
-  #panel-menu .masa-panel__inner {
-    padding-top: var(--space-4);
-  }
-
-  .masa-daily {
-    grid-template-columns: 6rem minmax(0, 1fr);
-    gap: var(--space-2);
+  .masa-hero__inner {
+    width: min(100% - 3rem, 820px);
   }
 
   .masa-items {

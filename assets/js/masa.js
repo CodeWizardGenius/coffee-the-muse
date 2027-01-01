@@ -284,40 +284,24 @@
   const renderDaily = () => {
     const daily = state.daily;
     const block = $("#masa-daily");
-    if (!block || !daily) return;
+    if (!block) return;
 
-    const suggestion = daily.suggestion;
+    const suggestion = daily?.suggestion;
     const item = suggestion ? state.menu?.items?.find((entry) => entry.id === suggestion.itemId) : null;
-    const announcement = daily.announcement?.active ? daily.announcement.text : "";
+    const announcement = daily?.announcement?.active ? daily.announcement.text : "";
     const announcementNode = $("#masa-announcement");
+    const image = $("#masa-daily-image");
 
-    if (!item && !announcement) {
-      block.hidden = true;
-      return;
-    }
-
-    block.hidden = false;
+    // Öneri yoksa üst alan yalnızca başlıkla, espresso zeminde kalır
+    block.hidden = !item;
+    $("#masa-hero")?.classList.toggle("masa-hero--plain", !item);
 
     if (item) {
       $("#masa-daily-label").textContent = dailyLabel(daily);
       $("#masa-daily-title").textContent = item.name;
       $("#masa-daily-note").textContent = suggestion.note || item.description || "";
 
-      const image = $("#masa-daily-image");
-      const media = image?.closest(".masa-daily__media");
-      if (item.image) {
-        image.src = item.image;
-        image.srcset = item.imageLarge ? `${item.image} 800w, ${item.imageLarge} 1400w` : "";
-        image.alt = item.name;
-        image.loading = "lazy";
-        if (media) media.hidden = false;
-      } else if (media) {
-        media.hidden = true;
-      }
-
-      const jump = $("#masa-daily-jump");
-      jump.hidden = false;
-      jump.onclick = () => {
+      $("#masa-daily-jump").onclick = () => {
         state.filter = "all";
         state.search = "";
         const search = $("#menu-search");
@@ -329,10 +313,18 @@
         target?.scrollIntoView({ behavior: "smooth", block: "center" });
         target?.focus({ preventScroll: true });
       };
-    } else {
-      $("#masa-daily-jump").hidden = true;
-      const media = $("#masa-daily-image")?.closest(".masa-daily__media");
-      if (media) media.hidden = true;
+    }
+
+    if (image) {
+      image.hidden = !item?.image;
+      if (item?.image) {
+        image.onload = () => image.classList.add("is-ready");
+        image.onerror = () => (image.hidden = true);
+        image.loading = "eager";
+        image.srcset = item.imageLarge ? `${item.image} 800w, ${item.imageLarge} 1400w` : "";
+        image.src = item.image;
+        image.alt = item.name;
+      }
     }
 
     if (announcementNode) {
@@ -364,6 +356,7 @@
           '<p class="masa-loading">Menü yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</p>';
         container.setAttribute("aria-busy", "false");
       }
+      renderDaily();
       console.warn("[Muse] Menü yüklenemedi:", error);
     }
   };

@@ -1054,11 +1054,30 @@ body.nav-open .menu-toggle__icon i:last-child {
   }
 }
 
+/* Görselin altı bir sonraki bölümün espresso zeminine karışır. --text-band: dar ekranda yazı
+   videonun üstünde durur; bardaktaki parlak buzlar her karede yazının altında koyulaşsın. */
 .hero__shade {
+  --text-band: linear-gradient(180deg, rgba(20, 13, 10, 0) 26%, rgba(20, 13, 10, 0.42) 42%, rgba(20, 13, 10, 0.42) 100%);
   z-index: 2;
   background:
+    var(--text-band),
+    linear-gradient(180deg, rgba(30, 20, 16, 0) calc(100% - 10rem), rgba(30, 20, 16, 0.5) calc(100% - 4.5rem), var(--espresso) 100%),
     linear-gradient(180deg, rgba(20, 13, 10, 0.65) 0%, rgba(20, 13, 10, 0.14) 38%, rgba(20, 13, 10, 0.35) 68%, rgba(20, 13, 10, 0.93) 100%),
     linear-gradient(90deg, rgba(20, 13, 10, 0.42) 0%, transparent 65%);
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  /* Yazı burada videonun solunda */
+  .hero__shade {
+    --text-band: none;
+  }
+}
+
+/* Hareketsiz ana görsellerin altı krem zemine karışır; geçişin boyu --melt */
+.menu-page-hero__media,
+.masa-hero__media {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--melt)), rgba(0, 0, 0, 0.76) calc(100% - var(--melt) * 0.66), rgba(0, 0, 0, 0.36) calc(100% - var(--melt) * 0.36), rgba(0, 0, 0, 0.1) calc(100% - var(--melt) * 0.14), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - var(--melt)), rgba(0, 0, 0, 0.76) calc(100% - var(--melt) * 0.66), rgba(0, 0, 0, 0.36) calc(100% - var(--melt) * 0.36), rgba(0, 0, 0, 0.1) calc(100% - var(--melt) * 0.14), transparent);
 }
 
 .hero__grain {
@@ -1085,7 +1104,7 @@ body.nav-open .menu-toggle__icon i:last-child {
   align-items: center;
   gap: var(--space-1);
   margin-bottom: var(--space-3);
-  color: rgba(243, 235, 221, 0.78);
+  color: rgba(243, 235, 221, 0.9);
   font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -1136,7 +1155,7 @@ body.nav-open .menu-toggle__icon i:last-child {
 .hero__lead {
   max-width: 28rem;
   margin-top: var(--space-4);
-  color: rgba(243, 235, 221, 0.77);
+  color: rgba(243, 235, 221, 0.9);
   font-size: var(--text-body);
   font-weight: 400;
   letter-spacing: 0.01em;
@@ -1191,7 +1210,7 @@ body.nav-open .menu-toggle__icon i:last-child {
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-4);
-  color: rgba(243, 235, 221, 0.46);
+  color: rgba(243, 235, 221, 0.56);
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -3914,6 +3933,7 @@ body.is-loaded .hero__line-inner {
   padding: var(--space-2-4) 0;
   color: var(--cream);
   background:
+    linear-gradient(180deg, var(--espresso), rgba(30, 20, 16, 0) 6rem),
     radial-gradient(circle at 85% 20%, rgba(192, 133, 82, 0.18), transparent 30rem),
     var(--espresso);
 }

@@ -68,25 +68,27 @@
 
   <main id="icerik" class="masa-main">
     <section class="masa-panel" id="panel-menu" data-panel="menu" role="tabpanel" aria-labelledby="tab-menu">
-      <div class="masa-panel__inner">
-        <div class="masa-intro">
-          <p class="masa-eyebrow" id="masa-eyebrow">MURATLI · TEKİRDAĞ</p>
-          <h1 class="masa-title">Menü<span class="masa-title__dot">.</span></h1>
-          <p class="masa-lead">Kahvenizi seçin; gerisini bize bırakın. Sipariş masada sözlü verilir.</p>
+      <div class="masa-hero" id="masa-hero">
+        <div class="masa-hero__media">
+          <img id="masa-daily-image" src="assets/img/800/menu-flatwhite.webp" alt="" width="800" height="1200" loading="lazy" decoding="async" hidden>
         </div>
-
-        <article class="masa-daily" id="masa-daily" aria-live="polite" hidden>
-          <div class="masa-daily__media">
-            <img id="masa-daily-image" src="assets/img/800/menu-flatwhite.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">
+        <div class="masa-hero__inner">
+          <div class="masa-intro">
+            <p class="masa-eyebrow" id="masa-eyebrow">MURATLI · TEKİRDAĞ</p>
+            <h1 class="masa-title">Menü<span class="masa-title__dot">.</span></h1>
           </div>
-          <div class="masa-daily__body">
+          <article class="masa-daily" id="masa-daily" aria-live="polite" hidden>
             <p class="masa-daily__label" id="masa-daily-label">Günün önerisi</p>
             <h2 id="masa-daily-title">Flat White</h2>
-            <p id="masa-daily-note"></p>
+            <p class="masa-daily__note" id="masa-daily-note"></p>
             <button class="masa-link-button" id="masa-daily-jump" type="button">Menüde gör <span aria-hidden="true">↓</span></button>
-          </div>
-          <p class="masa-announcement" id="masa-announcement" hidden></p>
-        </article>
+          </article>
+        </div>
+      </div>
+
+      <div class="masa-panel__inner">
+        <p class="masa-lead">Kahvenizi seçin; gerisini bize bırakın. Sipariş masada sözlü verilir.</p>
+        <p class="masa-announcement" id="masa-announcement" aria-live="polite" hidden></p>
 
         <div class="masa-search">
           <label class="visually-hidden" for="menu-search">Menüde ara</label>
