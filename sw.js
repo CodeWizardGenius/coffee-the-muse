@@ -6,11 +6,13 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v47";
+const VERSION = "muse-v48";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
 
+// masa.html bu üç dosyayı "?v=" ile ister: sayfa ağdan, stil önbellekten geldiği için eski stil yeni
+// sayfayla karışmasın. masa.html'in yapısı değişince sayıyı iki yerde birlikte artır.
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -25,8 +27,9 @@ const CORE_ASSETS = [
   "./robots.txt",
   "./sitemap.xml",
   "./assets/css/style.css",
+  "./assets/css/style.css?v=48",
   "./assets/css/menu.css",
-  "./assets/css/masa.css",
+  "./assets/css/masa.css?v=48",
   "./assets/css/loyalty.css",
   "./assets/css/panel.css",
   "./assets/js/config.js",
@@ -34,7 +37,7 @@ const CORE_ASSETS = [
   "./assets/js/site-data.js",
   "./assets/js/menu-data.js",
   "./assets/js/menu-page.js",
-  "./assets/js/masa.js",
+  "./assets/js/masa.js?v=48",
   "./assets/js/loyalty.js",
   "./assets/js/panel.js",
   "./assets/js/analytics.js",
