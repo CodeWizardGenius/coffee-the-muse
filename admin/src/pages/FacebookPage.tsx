@@ -67,7 +67,7 @@ export function FacebookPage() {
     <div>
       <div className="sticky top-0 z-20 -mx-4 mb-6 border-b border-espresso/10 bg-cream/95 px-4 py-2 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-3xl">Facebook Sayfası</h1>
+          <h1 className="text-4xl">Facebook Sayfası</h1>
           {draft && (dirty ? <Pill tone="wait"><Clock size={14} /> Facebook'a kaydedilmedi</Pill> : <Pill tone="ok"><CheckCircle2 size={14} /> Facebook ile aynı</Pill>)}
           <div className="ml-auto flex flex-wrap gap-2">
             {outside}
@@ -94,21 +94,21 @@ function Form({ d, up, fill, busy }: { d: Info; up: (p: Partial<Info>) => void; 
     <div className="flex flex-wrap items-center gap-2"><p className="mr-auto opacity-80">Facebook'taki Sayfanızda görünen bilgiler. Site ve Google buradan değişmez.</p>
       <button className="btn-ghost" disabled={busy} onClick={fill}><Store size={18} /> İşletme sayfasından al</button></div>
     <div className="grid items-start gap-6 2xl:grid-cols-2">
-      <section className="card space-y-4"><h2 className="text-xl">Tanıtım ve iletişim</h2>
+      <section className="card space-y-4"><h2 className="text-2xl">Tanıtım ve iletişim</h2>
         <Field label="Kısa tanıtım" hint={<span className={d.about.length > 100 ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>{d.about.length} / 100 harf</span>}><textarea className="field" rows={2} value={d.about} onChange={(e) => up({ about: e.target.value })} /></Field>
         <div className="grid gap-4 md:grid-cols-2">{input("phone", "tel")}{input("email", "email")}</div>
         {input("website", "url")}
         <Field label="Künye" hint="İşletmenin adı, adresi ve iletişim bilgisi. İsteğe bağlıdır, Sayfada herkes görür."><textarea className="field" rows={4} maxLength={2000} value={d.impressum} onChange={(e) => up({ impressum: e.target.value })} /></Field>
       </section>
       <div className="space-y-6">
-        <section className="card"><h2 className="mb-2 text-xl">Çalışma saatleri</h2>
+        <section className="card"><h2 className="mb-2 text-2xl">Çalışma saatleri</h2>
           {DAYS.map(([k, label]) => { const key = DAY_KEYS[k], open = d.hours[`${key}_1_open`], close = d.hours[`${key}_1_close`] ?? "", second = d.hours[`${key}_2_open`]; const on = open !== undefined;
             return <div key={k} className="flex flex-wrap items-center gap-x-4 border-t border-espresso/10 py-1 dark:border-cream/10"><b className="w-24">{label}</b>
               <div className="w-32"><Toggle label={on ? "Açık" : "Kapalı"} checked={on} onChange={(v) => up({ hours: setDay(d.hours, key, v ? { open: "10:00", close: "24:00" } : null) })} /></div>
               {on && <Times label={label} open={open} close={close} onChange={(p) => up({ hours: setDay(d.hours, key, { open, close, ...p }) })} />}
               {second && <span className="opacity-70">ve {second} – {d.hours[`${key}_2_close`]}</span>}</div>; })}
         </section>
-        <section className="card"><h2 className="text-xl">Yalnızca Facebook'ta değişenler</h2>
+        <section className="card"><h2 className="text-2xl">Yalnızca Facebook'ta değişenler</h2>
           <p className="mt-1 opacity-80">Adres, kuruluş tarihi, fiyat aralığı, hizmet bölgesi, logo, kapak ve WhatsApp düğmesi. Değiştirmek için Facebook'ta aç'a basın.</p>
           {d.address && <p className="mt-2"><b>Facebook'taki adres:</b> {d.address}</p>}</section>
       </div>

@@ -20,7 +20,7 @@ export function CashCount({ report: r, onSaved, onDay }: { report: PosReport; on
   const now = { cash: r.methods.find((m) => m.method === "cash")?.amount ?? 0, card: r.methods.find((m) => m.method === "card")?.amount ?? 0 };
   const moved = count && (count.sysCash !== now.cash || count.sysCard !== now.card || count.sysTotal !== r.total);
   return <div className="card">
-    <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-xl">Gün sonu kasa sayımı</h2>
+    <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-2xl">Gün sonu kasa sayımı</h2>
       {one && <button className={count ? "btn-ghost" : "btn-primary"} onClick={() => setOpen(true)}><Calculator size={18} /> {count ? "Düzelt" : "Kasayı say"}</button>}</div>
     {one && !count && <p>Bu gün henüz sayılmadı. Beklenen satış: nakit <b>{tl(now.cash)}</b>, kart <b>{tl(now.card)}</b>.</p>}
     {count && <>

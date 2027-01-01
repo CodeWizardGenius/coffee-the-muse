@@ -45,7 +45,7 @@ export function HomePage() {
           <aside className="lg:sticky lg:top-24 lg:order-2" aria-label="Önizleme"><span className="label">Önizleme</span>
             <div className="relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-2xl bg-espresso p-6 text-cream">
               {h.poster && <img src={mediaSrc(h.poster)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />}
-              <div className="relative space-y-4"><p className="text-xs font-semibold uppercase tracking-wider">{h.eyebrow}</p><p className="font-serif text-4xl leading-tight">{h.line1}<br /><em className="text-caramel">{h.line2}</em></p><p>{h.subtitle}</p></div>
+              <div className="relative space-y-4"><p className="text-sm font-semibold uppercase tracking-wider">{h.eyebrow}</p><p className="font-serif text-4xl leading-tight">{h.line1}<br /><em className="text-caramel">{h.line2}</em></p><p>{h.subtitle}</p></div>
             </div></aside>
         </div> : <div className="space-y-4">
           <p className="opacity-80">Başlıkta italik görünmesini istediğiniz sözcüğü yıldız arasına yazın: *çekirdekle*</p>
@@ -54,7 +54,7 @@ export function HomePage() {
               <div className="flex items-center gap-2 p-4">
                 <button className="flex min-w-0 flex-1 items-center gap-4 rounded-xl text-left" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}>
                   <Thumb src={s.media} icon={Image} className="h-16 w-24" />
-                  <span className="min-w-0 flex-1"><span className="block text-sm opacity-70">{i + 1}. sahne · {s.kicker}</span><span className="block truncate font-serif text-xl"><Title text={s.title.replace(/\n/g, " ")} /></span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm opacity-70">{i + 1}. sahne · {s.kicker}</span><span className="block truncate font-serif text-base"><Title text={s.title.replace(/\n/g, " ")} /></span></span>
                   <ChevronDown size={20} className={`shrink-0 transition ${on ? "rotate-180" : ""}`} />
                 </button>
                 <button className="btn-ghost btn-icon" disabled={!i} aria-label={`${i + 1}. sahne yukarı`} onClick={() => move(i, -1)}><ArrowUp size={18} /></button>

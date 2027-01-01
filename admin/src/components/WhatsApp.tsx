@@ -39,7 +39,7 @@ export function WhatsApp() {
   const broken = state?.sender && state.sender.code !== 0;
   const items = all ? state?.items : state?.items.slice(0, SHORT);
   return <section className="card space-y-4">
-    <div className="flex flex-wrap items-center gap-2"><h2 className="flex items-center gap-2 text-xl"><MessageCircle size={20} /> WhatsApp bildirimi</h2>
+    <div className="flex flex-wrap items-center gap-2"><h2 className="flex items-center gap-2 text-2xl"><MessageCircle size={20} /> WhatsApp bildirimi</h2>
       {state && <Pill tone={!state.configured ? "plain" : broken ? "bad" : "ok"}>{!state.configured ? "Kurulu değil" : broken ? "Bağlantı sorunu" : "Kurulu"}</Pill>}
       {state && <button className="btn-ghost ml-auto btn-icon" disabled={busy} onClick={() => run(async () => {})} aria-label="WhatsApp bilgilerini yenile" title="Yenile"><RefreshCw size={18} /></button>}</div>
     {!state && !err && <Loading />}
@@ -49,10 +49,10 @@ export function WhatsApp() {
     {state?.configured && !state.template && <p className="rounded-xl bg-amber-200 px-4 py-4 text-amber-950">Mesaj metni henüz Meta'nın onayında. O zamana kadar bir telefona mesaj ulaşması için o telefondan son 24 saatte {state.sender?.number ? <b className="whitespace-nowrap">{state.sender.number}</b> : "gönderen"} numarasına bir şey yazılmış olmalı.</p>}
 
     {state && <div className="grid items-start gap-6 xl:grid-cols-2">
-      <div className="space-y-4"><h3 className="text-lg font-semibold">Kime gidiyor?</h3>
+      <div className="space-y-4"><h3 className="text-base font-semibold">Kime gidiyor?</h3>
         {!state.recipients.length && <p className="opacity-80">Numara yok, kimseye bildirim gitmez.</p>}
         {state.recipients.map((r) => <div key={r.phone} className="rounded-xl border border-espresso/10 px-4 py-4 dark:border-cream/15">
-          <div className="flex flex-wrap items-center gap-2"><div className="mr-auto min-w-0"><b className="whitespace-nowrap text-lg tabular-nums">{phoneText(r.phone)}</b>{r.name && <div className="text-sm opacity-70">{r.name}</div>}</div>
+          <div className="flex flex-wrap items-center gap-2"><div className="mr-auto min-w-0"><b className="whitespace-nowrap text-base tabular-nums">{phoneText(r.phone)}</b>{r.name && <div className="text-sm opacity-70">{r.name}</div>}</div>
             {state.configured && <button className="btn-ghost !px-4" disabled={busy} onClick={() => test(r)}><Send size={18} /> Deneme gönder</button>}
             <button className="btn-ghost btn-icon" disabled={busy} onClick={() => remove(r)} aria-label={`${phoneText(r.phone)} numarasını çıkar`} title="Çıkar"><Trash2 size={18} /></button></div>
           <div className="flex flex-wrap gap-x-6"><Toggle label="Google yorumları" checked={r.reviews} disabled={busy} onChange={(reviews) => change("set", { phone: r.phone, reviews })} /><Toggle label="Cihaz raporu" checked={r.devices} disabled={busy} onChange={(devices) => change("set", { phone: r.phone, devices })} /></div>
@@ -63,7 +63,7 @@ export function WhatsApp() {
           <button className="btn-ghost" disabled={busy || !phone.trim()}><UserPlus size={18} /> Ekle</button></form>}
         <p className="text-sm opacity-70">Google yorumları ve bilgisayarlar 15 dakikada bir kontrol edilir. Cihaz özeti her gün 10.00'dan sonra bir kez, acil sorun ise hemen yazılır.</p></div>
 
-      <div className="space-y-2"><h3 className="text-lg font-semibold">Gönderim geçmişi</h3>
+      <div className="space-y-2"><h3 className="text-base font-semibold">Gönderim geçmişi</h3>
         {!state.items.length && <p className="opacity-80">Henüz mesaj gönderilmedi.</p>}
         <ul>{items!.map((i) => <li key={i.id} className="flex gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
           {i.ok ? <CheckCircle2 size={24} className="shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" /> : <XCircle size={24} className="shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />}

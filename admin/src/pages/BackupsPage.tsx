@@ -60,13 +60,13 @@ export function BackupsPage() {
     {state && <>
       <section className="card flex items-start gap-4" aria-label="Son durum">
         {job?.running ? <Loader2 size={28} className="shrink-0 animate-spin" /> : state.late || failed ? <AlertTriangle size={28} className="shrink-0 text-red-700 dark:text-red-400" /> : <CheckCircle2 size={28} className="shrink-0 text-green-700 dark:text-green-400" />}
-        <div className="min-w-0"><h2 className="text-xl">{job?.running ? stageText(job) : last ? `Son yedek: ${fmtDate(last.ts)}` : "Henüz yedek alınmadı"}</h2>
+        <div className="min-w-0"><h2 className="text-2xl">{job?.running ? stageText(job) : last ? `Son yedek: ${fmtDate(last.ts)}` : "Henüz yedek alınmadı"}</h2>
           <p className="opacity-80">{job?.running ? "Kasa bu sırada kullanılabilir. Sayfayı kapatsanız da iş sürer." : last ? contentText(last) : "İlk yedek 15 dakika içinde kendiliğinden alınır."}</p>
           {!job?.running && failed && <p className="mt-2 font-medium">{job!.error === "backup_too_big" ? "Kayıtlar gecelik okuma sınırını aştı, yedek alınamıyor. Yazılımcınıza haber verin." : `${job!.type === "restore" ? "Geri yükleme" : "Son yedekleme"} yarıda kaldı (${fmtDate(job!.ts)}). Yeniden deneyin.`}</p>}
           {!job?.running && !failed && state.late && last && <p className="mt-2 font-medium">36 saattir yeni yedek alınamadı. "Şimdi yedek al" düğmesiyle deneyin.</p>}</div>
       </section>
       {items.length > 0 && <ul aria-label="Yedekler" className="card !py-1">{items.map((b) => <li key={b.id} className="flex flex-wrap items-center gap-2 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
-        <div className="min-w-0 flex-1 basis-64"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{fmtDate(b.ts)}</b><Pill tone={b.kind === "auto" ? "plain" : "role"}>{KINDS[b.kind]}</Pill></div>
+        <div className="min-w-0 flex-1 basis-64"><div className="flex flex-wrap items-center gap-2"><b>{fmtDate(b.ts)}</b><Pill tone={b.kind === "auto" ? "plain" : "role"}>{KINDS[b.kind]}</Pill></div>
           <div className="text-sm opacity-80">{contentText(b)}{b.by && ` · ${b.by}`}</div></div>
         <button className="btn-ghost" disabled={!!busy} onClick={() => save(b)} aria-label={`${fmtDate(b.ts)} yedeğini indir`}><Download size={18} /> {busy === b.id ? "Hazırlanıyor…" : "İndir"}</button>
         {full && <button className="btn-ghost" disabled={!!busy || !!job?.running} onClick={() => { setMsg(""); setErr(""); setOpen(b); }} aria-label={`${fmtDate(b.ts)} yedeğini geri yükle`}><History size={18} /> Geri yükle</button>}</li>)}</ul>}
@@ -80,5 +80,5 @@ export function BackupsPage() {
   </div>;
 }
 
-const Things = ({ title, items, out }: { title: string; items: string[]; out?: boolean }) => <div><h2 className="mb-2 text-lg">{title}</h2>
+const Things = ({ title, items, out }: { title: string; items: string[]; out?: boolean }) => <div><h2 className="mb-2 text-base font-semibold">{title}</h2>
   <ul className="space-y-2">{items.map((t) => <li key={t} className="flex gap-2">{out ? <XCircle size={24} className="shrink-0 opacity-50" aria-hidden="true" /> : <CheckCircle2 size={24} className="shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />}{t}</li>)}</ul></div>;

@@ -34,11 +34,11 @@ export function NotificationBell() {
     <div className="relative" ref={root}>
       <button className={`btn-ghost relative btn-icon ${calls.length ? "!border-caramel !bg-caramel !text-espresso" : ""}`} aria-expanded={open} aria-label={`Bildirimler${unread ? `, ${unread} yeni` : ""}`} onClick={() => (open ? hide() : setOpen(true))}>
         {sound ? <Bell /> : <BellOff />}
-        {unread > 0 && <span className="absolute -right-2 -top-2 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-red-700 px-2 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="absolute -right-2 -top-2 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-red-700 px-2 text-sm font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <div role="dialog" aria-label="Bildirimler" className="absolute right-0 top-full z-40 mt-2 max-h-[calc(100vh-150px)] w-[min(380px,calc(100vw-2rem))] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-4 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
-          <h2 className="text-xl">Bildirimler</h2>
+          <h2 className="text-2xl">Bildirimler</h2>
           {problem && <p className="mt-4 flex gap-2 rounded-xl bg-amber-200 p-4 text-sm font-medium text-amber-950"><AlertTriangle size={18} className="shrink-0" /> {problem}</p>}
           {err && <p role="alert" className="mt-4 rounded-xl bg-red-700 p-4 text-sm font-medium text-white">{err}</p>}
 
@@ -59,7 +59,7 @@ export function NotificationBell() {
               <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${n.read ? "" : "bg-red-700"}`} />
               <span className="min-w-0 flex-1"><span className="flex items-center gap-1"><b className="truncate">{n.author}</b><span className="ml-auto flex shrink-0 items-center gap-1 text-sm">{n.rating} <Star size={13} fill="currentColor" className="text-caramel" /></span></span>
                 <span className="line-clamp-2 text-sm opacity-80">{n.text || "Yazısız puan"}</span>
-                <span className="text-xs opacity-60">{Date.parse(n.time) ? fmtDate(Date.parse(n.time)) : ""}</span></span>
+                <span className="text-sm opacity-60">{Date.parse(n.time) ? fmtDate(Date.parse(n.time)) : ""}</span></span>
             </button>
           ))}
           {!news.length && <p className="text-sm opacity-70">Yeni yorum gelince burada görünür.</p>}

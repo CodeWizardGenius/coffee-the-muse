@@ -41,7 +41,7 @@ function HistoryPanel({ play, close }: { play: (id: string) => void; close: () =
   return (
     <aside aria-label="YouTube geçmişi" className="flex w-96 max-w-[50%] shrink-0 flex-col border-l border-t border-espresso/10 dark:border-cream/15">
       <div className="flex items-center gap-1 py-2 pl-4 pr-2">
-        <h2 className="mr-auto text-xl">Geçmiş</h2>
+        <h2 className="mr-auto text-2xl">Geçmiş</h2>
         {!!list?.length && <button className={icon} onClick={async () => { if (await ask("YouTube geçmişinin tamamı silinsin mi?\n\nGeri alınamaz.", "Sil")) forget(); }} aria-label="Geçmişin tamamını sil" title="Geçmişin tamamını sil"><Trash2 size={18} /></button>}
         <button className={icon} onClick={close} aria-label="Geçmişi kapat" title="Kapat"><X size={20} /></button>
       </div>
@@ -119,7 +119,7 @@ export function YouTube({ visible }: { visible: boolean }) {
             <webview ref={view} src={src} partition="persist:youtube" className="absolute inset-0 flex" {...({ allowpopups: "true" } as object)} />
             {failed && (
               <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-cream dark:bg-espresso">
-                <p className="text-lg">YouTube açılamadı. İnternet bağlantısını kontrol edin.</p>
+                <p>YouTube açılamadı. İnternet bağlantısını kontrol edin.</p>
                 <button className="btn-primary" onClick={() => go(HOME)}>Tekrar dene</button>
               </div>
             )}

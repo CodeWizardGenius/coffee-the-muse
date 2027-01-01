@@ -55,7 +55,7 @@ const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
 
 const Avatar = ({ r, big }: { r: GReview; big?: boolean }) => {
   const [broken, setBroken] = useState(false);
-  const size = big ? "h-12 w-12 text-lg" : "h-10 w-10";
+  const size = big ? "h-12 w-12 text-base" : "h-10 w-10";
   return r.photo && !broken
     ? <img src={r.photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${size} shrink-0 rounded-full object-cover`} />
     : <span aria-hidden className={`${size} flex shrink-0 items-center justify-center rounded-full bg-caramel/25 font-semibold`}>{initialOf(r.author)}</span>;
@@ -66,7 +66,7 @@ const Status = ({ r }: { r: GReview }) => {
     : r.reply.state === "rejected" ? ["Google reddetti", "bg-red-700 text-white", AlertTriangle] as const
     : r.reply.state === "pending" ? ["Google inceliyor", "bg-sky-200 text-sky-950", Clock] as const
     : ["Cevaplandı", "bg-green-200 text-green-950", CheckCircle2] as const;
-  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap h-6 rounded-full px-2 text-xs font-semibold ${cls}`}><Icon size={12} /> {text}</span>;
+  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap h-6 rounded-full px-2 text-sm font-semibold ${cls}`}><Icon size={12} /> {text}</span>;
 };
 
 export function ReviewsPage() {
@@ -181,7 +181,7 @@ export function ReviewsPage() {
       {data && <>
         <section className="card flex flex-wrap items-center gap-x-8 gap-y-4 !py-4" aria-label="Özet">
           <div className="flex items-center gap-4">
-            <span className="font-serif text-5xl">{data.rating ? data.rating.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}</span>
+            <span className="text-4xl font-semibold">{data.rating ? data.rating.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}</span>
             <div><Stars n={Math.round(data.rating ?? 0)} size={18} /><div className="mt-1 text-sm opacity-70">{data.count ?? all.length} yorum</div></div>
           </div>
           <div className="min-w-[260px] max-w-md flex-1">
@@ -198,7 +198,7 @@ export function ReviewsPage() {
               );
             })}
           </div>
-          <div><div className="font-serif text-3xl">{all.length ? `%${Math.round((counts.replied / all.length) * 100)}` : "–"}</div><div className="text-sm opacity-70">cevaplanma oranı</div></div>
+          <div><div className="text-2xl font-semibold">{all.length ? `%${Math.round((counts.replied / all.length) * 100)}` : "–"}</div><div className="text-sm opacity-70">cevaplanma oranı</div></div>
         </section>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -224,8 +224,8 @@ export function ReviewsPage() {
           <div className="card flex flex-col items-center gap-4 py-12 text-center">
             <MessageSquare size={36} className="text-caramel" />
             {filter === "waiting" && !stars && !q.trim()
-              ? <p className="text-lg">Cevap bekleyen yorum yok.</p>
-              : <p className="text-lg">Bu seçimlere uyan yorum yok.</p>}
+              ? <p>Cevap bekleyen yorum yok.</p>
+              : <p>Bu seçimlere uyan yorum yok.</p>}
             {filter !== "all" || stars || q ? <button className="btn-ghost" onClick={clearFilters}>Bütün yorumları göster</button> : null}
           </div>
         ) : (
@@ -237,9 +237,9 @@ export function ReviewsPage() {
                     className={`flex w-full gap-4 rounded-xl p-2 text-left ${r.id === currentId ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
                     <Avatar r={r} />
                     <span className="min-w-0 flex-1 space-y-1">
-                      <span className="flex items-baseline gap-2"><b className="truncate">{r.author}</b><span className="ml-auto shrink-0 text-xs opacity-70">{relative(r.time)}</span></span>
+                      <span className="flex items-baseline gap-2"><b className="truncate">{r.author}</b><span className="ml-auto shrink-0 text-sm opacity-70">{relative(r.time)}</span></span>
                       <span className="flex items-center justify-between gap-2"><Stars n={r.rating} size={13} />
-                        {drafts[r.id] ? <span className="text-xs font-semibold">Taslak var</span> : <Status r={r} />}</span>
+                        {drafts[r.id] ? <span className="text-sm font-semibold">Taslak var</span> : <Status r={r} />}</span>
                       <span className="line-clamp-2 text-sm opacity-80">{r.text || "Yazısız puan"}</span>
                     </span>
                   </button>
@@ -253,12 +253,12 @@ export function ReviewsPage() {
                 <button className="btn-ghost self-start lg:hidden" onClick={() => setNarrowDetail(false)}><ArrowLeft size={18} /> Listeye dön</button>
                 <header className="flex flex-wrap items-center gap-2">
                   <Avatar r={current} big />
-                  <div className="min-w-0 flex-1"><h2 className="truncate text-xl">{current.author}</h2>
+                  <div className="min-w-0 flex-1"><h2 className="truncate text-2xl max-md:text-base max-md:font-semibold">{current.author}</h2>
                     <div className="flex flex-wrap items-center gap-2 text-sm"><Stars n={current.rating} /><span className="opacity-70">{timeOf(current) ? fmtDate(timeOf(current)) : ""}</span></div></div>
                   <Status r={current} />
                 </header>
 
-                {current.text ? <p className="max-w-[70ch] whitespace-pre-line break-words text-lg leading-relaxed">{current.text}</p> : <p className="italic opacity-70">Müşteri yalnızca puan vermiş, yazı eklememiş.</p>}
+                {current.text ? <p className="max-w-[70ch] whitespace-pre-line break-words text-base leading-relaxed">{current.text}</p> : <p className="italic opacity-70">Müşteri yalnızca puan vermiş, yazı eklememiş.</p>}
                 {!!current.media?.length && (
                   <div className="flex flex-wrap gap-2">{current.media.map((m, n) => (
                     <a key={n} href={m.video || m.thumb} target="_blank" rel="noreferrer" className="relative" aria-label={m.video ? "Videoyu aç" : "Fotoğrafı aç"}>

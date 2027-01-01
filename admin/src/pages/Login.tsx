@@ -40,7 +40,7 @@ export function Login({ given }: { given?: string }) {
     <div className="flex h-full flex-col overflow-auto bg-espresso p-4 md:p-6">
       <img src="./logo.webp" alt="Coffee The Muse" className="mx-auto mb-4 mt-auto h-[min(10.5rem,18vh)] w-auto shrink-0 [@media(max-height:767px)]:h-[16vh]" />
       <form onSubmit={submit} className="mx-auto mb-auto w-full max-w-md shrink-0 space-y-4 rounded-3xl bg-cream p-6 text-espresso md:p-8">
-        <h1 className="text-3xl">The Muse <span className="italic text-caramel">Yönetim</span></h1>
+        <h1 className="text-2xl">The Muse <span className="italic text-caramel">Yönetim</span></h1>
         {mode === "forgot" ? (
           <p className="rounded-xl bg-caramel/20 p-4">Şifrenizi sıfırlamak için yöneticinize söyleyin. Size bir <b>kod</b> verecek; aşağıdaki "Kodum var" ile yeni şifre belirleyebilirsiniz.</p>
         ) : mode === "code" ? (

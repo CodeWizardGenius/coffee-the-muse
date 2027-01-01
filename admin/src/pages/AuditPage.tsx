@@ -61,7 +61,7 @@ function OfficeLog({ users }: { users: Person[] }) {
       <div className="flex flex-wrap gap-2">{(Object.keys(KINDS) as Kind[]).filter((k) => k !== "till" || found.some((r) => kindOf(r) === k)).map((k) => { const [label, Icon] = KINDS[k]; return <Chip key={k} on={kind === k} onClick={() => setKind(k)} count={k === "all" ? found.length : found.filter((r) => kindOf(r) === k).length}><Icon size={18} /> {label}</Chip>; })}</div>
       {err && <Notice error>{err}</Notice>}
       {!rows && !err && <Loading />}
-      {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-lg">{d}</h2><div className="card !py-1">
+      {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-base font-semibold">{d}</h2><div className="card !py-1">
         {list.map((r) => { const Icon = KINDS[kindOf(r)][1]; return <div key={r.id} className="flex items-center gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
           <Icon size={20} className="shrink-0 opacity-60" aria-hidden="true" /><div className="min-w-0 flex-1"><b>{actorText(r, users)}</b> · {actionText(r)}{targetText(r) && <div className="text-sm opacity-70">{targetText(r)}</div>}</div><span className="shrink-0 tabular-nums opacity-70">{clock(r.ts)}</span></div>; })}</div></section>)}
       {rows && !days.length && <Empty icon={History} title="Kayıt bulunamadı" text="Tarihi ya da filtreleri değiştirip yeniden bakın." />}

@@ -37,7 +37,7 @@ export function TrashPage() {
         const p = r.payload as { src?: string; image?: string } | null, left = Math.max(0, Math.ceil((r.deleted_at + KEEP_DAYS * 86400000 - Date.now()) / 86400000));
         return <div key={r.id} className="flex items-center gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
           <Thumb src={p?.src || p?.image} icon={ICONS[r.collection] ?? Coffee} />
-          <div className="min-w-0 flex-1"><b className="text-lg">{r.label || "(adsız)"}</b><div className="text-sm opacity-70">{CONTENT_NAMES[r.collection] ?? r.collection} · {r.deleted_by}, {fmtDay(r.deleted_at)} sildi · {left} gün sonra kalıcı silinir</div></div>
+          <div className="min-w-0 flex-1"><b>{r.label || "(adsız)"}</b><div className="text-sm opacity-70">{CONTENT_NAMES[r.collection] ?? r.collection} · {r.deleted_by}, {fmtDay(r.deleted_at)} sildi · {left} gün sonra kalıcı silinir</div></div>
           <button className="btn-ghost" disabled={!!busy} onClick={() => restore(r)}><Undo2 size={18} /> {busy === r.id ? "Alınıyor…" : "Geri al"}</button></div>;
       })}</div>}
       {rows && !rows.length && <Empty icon={Trash2} title="Çöp kutusu boş" text="Yanlışlıkla sildiğiniz bir şey olursa buradan geri alırsınız." />}

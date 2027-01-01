@@ -66,7 +66,7 @@ export function UsersPage() {
         {shown.map((u) => { const self = u.id === me?.id; return (
           <div key={u.id} className="flex flex-wrap items-center gap-2 md:justify-end border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
-            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}<RolePill of={u} />{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
+            <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b>{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}<RolePill of={u} />{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
             {u.locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <>{roles && !self && !u.super && u.email && <select className="field !w-44 cursor-pointer font-semibold" aria-label={`${label(u)} için rolü değiştir`} value="" disabled={busy} onChange={(e) => setRole(u, e.target.value as Role)}><option value="" hidden>Rolü değiştir</option>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r} disabled={r === u.role}>{ROLE_NAMES[r]}{r === u.role ? " (şimdiki)" : ""}</option>)}</select>}
             {!u.noPin && <button className="btn-ghost" disabled={busy} onClick={() => { setErr(""); setPinFor(u); }}><Grid3x3 size={18} /> {u.hasPin ? "PIN değiştir" : "PIN ver"}</button>}
             {u.email ? <>
@@ -95,7 +95,7 @@ const Qr = ({ text, label }: { text: string; label: string }) => {
 
 function PhoneHelp() {
   return <section className="card flex flex-wrap items-center gap-6"><Qr text={PHONE_URL} label="Telefon adresinin karekodu" />
-    <div className="min-w-[15rem] flex-1"><h2 className="flex items-center gap-2 text-xl"><Smartphone size={20} /> Telefondan kullanım</h2>
+    <div className="min-w-[15rem] flex-1"><h2 className="flex items-center gap-2 text-2xl"><Smartphone size={20} /> Telefondan kullanım</h2>
       <ol className="mt-2 list-decimal space-y-1 pl-6"><li>Telefonun kamerasıyla karekodu okutun.</li><li>Kişi kendi e-postası ve şifresiyle girsin. PIN telefonda geçmez.</li><li>Ana ekrana ekleyin. iPhone: <b>Paylaş</b> › <b>Ana Ekrana Ekle</b>. Android: sağ üstteki <b>⋮</b> › <b>Ana ekrana ekle</b>. iPhone, ana ekrandan ilk açılışta girişi bir kez daha ister.</li></ol>
       <p className="mt-2 break-all text-sm opacity-70">{PHONE_URL}</p></div>
   </section>;
@@ -114,7 +114,7 @@ function MailModal({ user, busy, err, onClose, onSave }: { user: Person; busy: b
 /** Bu bilgisayarın ayarı; hangi bilgisayarın ortak kullanıldığını yönetici bilir. */
 function PinSetting({ ready }: { ready: boolean }) {
   const [on, setOn] = useState(pin.asked);
-  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Grid3x3 size={20} /> Kasada PIN sor</h2>
+  return <section className="card"><h2 className="flex items-center gap-2 text-2xl"><Grid3x3 size={20} /> Kasada PIN sor</h2>
     <p className="mt-1 opacity-80">Bu bilgisayarı birden fazla kişi kullanıyorsa açın. Masalar ve Kasa, PIN girilince açılır; işlemler o kişinin adına kaydedilir. 15 saniye dokunulmazsa kilitlenir, sepette kaydedilmemiş ürün varsa 1 dakika bekler.</p>
     <Toggle label="Bu bilgisayarda PIN sor" checked={on} onChange={(v) => { pin.setAsked(v); setOn(v); }} />
     {on && !ready && <p className="font-semibold">Henüz kimsenin PIN'i yok. En az bir kişiye PIN verene kadar kasa PIN sormadan açılır.</p>}
@@ -159,9 +159,9 @@ function CodeModal({ value, onClose }: { value: Code; onClose: () => void }) {
   };
   return <Modal title={`${value.name} için şifre kodu`} onClose={onClose} footer={<><button className="btn-ghost ml-auto" onClick={onClose}>Kapat</button><button autoFocus className="btn-primary" onClick={copy}><Copy size={18} /> {copied ? "Kopyalandı ✓" : "Kodu kopyala"}</button></>}>
     <div className="mb-6 flex flex-wrap items-center gap-6"><Qr text={`${PHONE_URL}#/kod/${value.code}`} label="Şifre belirleme karekodu" />
-      <div className="min-w-[13rem] flex-1"><h3 className="mb-1 text-lg">Telefonda</h3><p>{value.name}, karekodu kendi telefonunun kamerasıyla okutsun ve şifresini yazsın. Karekodu başkasına göstermeyin.</p></div></div>
-    <h3 className="mb-1 text-lg">Bilgisayarda</h3>
+      <div className="min-w-[13rem] flex-1"><h3 className="mb-1 text-base font-semibold">Telefonda</h3><p>{value.name}, karekodu kendi telefonunun kamerasıyla okutsun ve şifresini yazsın. Karekodu başkasına göstermeyin.</p></div></div>
+    <h3 className="mb-1 text-base font-semibold">Bilgisayarda</h3>
     <p className="mb-4">Giriş ekranında <b>Kodum var</b>'a basıp aşağıdaki kodu yapıştırsın. Kodu yalnızca {value.name} ile paylaşın.</p>
-    <textarea ref={box} className="field font-mono text-xs" rows={3} readOnly aria-label="Şifre kodu" value={value.code} onFocus={(e) => e.target.select()} />
+    <textarea ref={box} className="field font-mono text-sm" rows={3} readOnly aria-label="Şifre kodu" value={value.code} onFocus={(e) => e.target.select()} />
     <p className="mt-2 text-sm opacity-70">Kod {value.days} gün geçerli. Kapattıktan sonra yeniden görünmez, gerekirse yenisini oluşturun.</p></Modal>;
 }

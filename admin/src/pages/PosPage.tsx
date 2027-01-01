@@ -45,7 +45,7 @@ function Till() {
     return () => { window.removeEventListener("popstate", pop); if (!popped && location.hash === hash) history.back(); };
   }, [inside]);
 
-  if (!state) return <p className="pt-6 text-lg">{err || "Yükleniyor…"}</p>;
+  if (!state) return <p className="pt-6 text-base">{err || "Yükleniyor…"}</p>;
   if (place) {
     const table = place === "quick" ? null : place;
     return <OrderScreen key={table?.id ?? "quick"} table={table} state={state} offline={err} order={table ? state.open.find((o) => o.tableId === table.id) ?? null : null}
@@ -57,7 +57,7 @@ function Till() {
   return (
     <div className="space-y-6 pt-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-3xl">Masalar</h1>
+        <h1 className="mr-auto text-4xl">Masalar</h1>
         <button className={onlyBusy ? "btn-primary" : "btn-ghost"} aria-pressed={onlyBusy} onClick={() => setOnlyBusy(!onlyBusy)}>Dolu masalar ({busy.length})</button>
         <button className="btn-primary" onClick={() => setPlace("quick")}><ShoppingBag size={20} /> Hızlı satış</button>
       </div>
@@ -73,9 +73,9 @@ function Till() {
                 return (
                   <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 hover:bg-white/60 dark:border-cream/15 dark:hover:bg-white/10"}`}>
                     {o ? <>
-                      <span className="flex flex-wrap items-center gap-x-2"><span className="mr-auto text-xl font-semibold">{t.name}</span>
+                      <span className="flex flex-wrap items-center gap-x-2"><span className="mr-auto font-bold">{t.name}</span>
                         {o.readyAt > Date.now() - READY_MS && <span className="flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
-                      <span><b className={`block whitespace-nowrap tabular-nums ${fit(tl(o.due), [7, "text-3xl"], [9, "text-2xl"], [99, "text-xl"])}`}>{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span></span>
+                      <span><b className={`block whitespace-nowrap tabular-nums ${fit(tl(o.due), [6, "text-4xl max-[359px]:text-2xl"], [9, "text-2xl max-[359px]:text-base"], [99, "text-base"])}`}>{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span></span>
                     </> : <><span className="opacity-70">{t.name}</span><span className="text-sm opacity-70">Boş</span></>}
                   </button>
                 );
@@ -84,7 +84,7 @@ function Till() {
           </section>
         );
       })}
-      {onlyBusy && !busy.length && <p className="text-lg opacity-70">Dolu masa yok.</p>}
+      {onlyBusy && !busy.length && <p className="text-base opacity-70">Dolu masa yok.</p>}
     </div>
   );
 }
@@ -193,7 +193,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
             <input className="field pl-12" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
         {!q.trim() && <div className="flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 md:flex-wrap">
-          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl px-2 max-md:px-4 2xl:px-4 text-[0.95rem] font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
+          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl px-2 max-md:px-4 2xl:px-4 font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
         </div>}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
           {products.map((p) => { const inCart = cart.reduce((n, l) => (l.product.id === p.id ? n + l.qty : n), 0); return (
@@ -212,7 +212,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
       <aside className={`card h-fit space-y-4 !p-4 lg:sticky lg:top-4 ${side === "products" ? "max-lg:hidden" : ""}`}>
         <button className="btn-ghost w-full lg:hidden" onClick={back}><ArrowLeft size={20} /> Masalar</button>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-xl">{table?.name ?? "Hızlı satış"}</h1>
+          <h1 className="mr-auto text-2xl">{table?.name ?? "Hızlı satış"}</h1>
           {order && <>
             <button className={step} disabled={busy || order.guests <= 1} onClick={() => run(() => api.pos("note", { orderId: order.id, guests: order.guests - 1 }))} aria-label="Kişi azalt"><Minus size={18} /></button>
             <span className="flex items-center gap-1"><Users size={18} /> {order.guests}</span>
@@ -233,7 +233,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
           {order?.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-2">
               <button className={step} disabled={busy} onClick={() => setRemoving({ id: l.id, name: l.name, from: l.qty, qty: l.qty - 1 })} aria-label={`${l.name} azalt`}>{l.qty > 1 ? <Minus size={18} /> : <X size={18} />}</button>
-              <div className="min-w-0 flex-1"><b>{l.qty}×</b> {l.name}{l.note && <div className="text-sm text-caramel">{l.note}</div>}{l.free > 0 && <div className="text-sm font-semibold">{l.free < l.qty ? `${l.free} adedi ikram` : "İkram"} · {l.freeReason}</div>}<div className="text-xs opacity-60">{clock(l.createdAt)} · {l.createdBy}</div></div>
+              <div className="min-w-0 flex-1"><b>{l.qty}×</b> {l.name}{l.note && <div className="text-sm text-caramel">{l.note}</div>}{l.free > 0 && <div className="text-sm font-semibold">{l.free < l.qty ? `${l.free} adedi ikram` : "İkram"} · {l.freeReason}</div>}<div className="text-sm opacity-60">{clock(l.createdAt)} · {l.createdBy}</div></div>
               <span className={l.free === l.qty ? "line-through opacity-60" : ""}>{tl(l.price * l.qty)}</span>
               <button className={`${step} ${l.free ? "!border-caramel bg-caramel/25" : ""}`} disabled={busy || giftable(order, l) < 1} onClick={() => setGifting(l.id)} aria-label={`${l.name} ikram et`} title="İkram et"><Gift size={18} /></button>
             </div>
@@ -267,11 +267,11 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         {locked && <div className="space-y-2"><p>Bağlantı koptu, işlemin kaydedilip kaydedilmediği bilinmiyor. Yeniden göndermek güvenlidir, iki kez yazılmaz.</p>
           <button className="btn-primary w-full" disabled={busy} onClick={() => (table ? save() : quick(quickMethod.current!))}>Yeniden gönder</button></div>}
         {!locked && cart.length > 0 && (table
-          ? <button className="btn-primary w-full text-lg" disabled={busy} onClick={save}>Siparişi kaydet</button>
+          ? <button className="btn-primary w-full text-base" disabled={busy} onClick={save}>Siparişi kaydet</button>
           : cartTotal === 0 ? <button className="btn-primary w-full" disabled={busy} onClick={() => quick("other")}>Ücretsiz tamamla</button>
           : <div className="grid grid-cols-3 gap-2">{(Object.keys(METHODS) as PayMethod[]).map((m) => <button key={m} className={m === "other" ? "btn-ghost !px-2" : "btn-primary !px-2"} disabled={busy} onClick={() => quick(m)}>{METHODS[m]}</button>)}</div>)}
         {order && !cart.length && <>
-          {order.total > 0 ? <button className="btn-primary w-full text-lg" disabled={busy} onClick={() => setModal("pay")}>Ödeme al</button>
+          {order.total > 0 ? <button className="btn-primary w-full text-base" disabled={busy} onClick={() => setModal("pay")}>Ödeme al</button>
             : <button className="btn-primary w-full" disabled={busy} onClick={async () => { if (await run(() => api.pos("discount", { orderId: order.id, kind: "pct", value: 100 }))) onBack(); }}>Ücretsiz kapat</button>}
           <div className={`grid gap-2 ${PHONE ? "grid-cols-2" : "grid-cols-3"}`}>
             <button className="btn-ghost !px-2 text-sm" onClick={() => setModal("move")}><ArrowRightLeft size={18} /> Taşı</button>
@@ -322,7 +322,7 @@ const giftable = (order: PosOrder, line: PosLine) => line.qty - (order.rewardLin
 /** Uzun tutar ortadan bölünmesin: harf sayısına göre yazı küçülür */
 const fit = (text: string, ...sizes: [max: number, size: string][]) => sizes.find(([max]) => text.length <= max)![1];
 /** Adisyonun en büyük yazısı; sığmazsa bütün olarak alt satıra geçer */
-const Due = ({ label, value }: { label: string; value: number }) => <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-semibold"><span>{label}</span><span className={`ml-auto whitespace-nowrap leading-tight tabular-nums ${fit(tl(value), [10, "text-5xl"], [99, "text-4xl"])}`}>{tl(value)}</span></div>;
+const Due = ({ label, value }: { label: string; value: number }) => <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-semibold"><span>{label}</span><span className="ml-auto whitespace-nowrap text-4xl leading-tight">{tl(value)}</span></div>;
 const Row = ({ label, value }: { label: string; value: string }) => <div className="flex justify-between"><span className="opacity-70">{label}</span><span>{value}</span></div>;
 
 const PICK = "icon-btn border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
@@ -350,10 +350,10 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
       <div key={l.id} className="flex items-center gap-2 py-2">
         <button className="min-h-[48px] min-w-0 flex-1 text-left" onClick={() => pick(l, n + 1)}><b>{l.name}</b><span className="block text-sm opacity-70">{l.left} adet · tanesi {tl(l.price)}{l.note && ` · ${l.note}`}</span></button>
         <button className={PICK} disabled={!n} onClick={() => pick(l, n - 1)} aria-label={`${l.name} azalt`}><Minus size={18} /></button>
-        <span className="w-6 text-center text-xl font-semibold tabular-nums" aria-live="polite">{n}</span>
+        <span className="w-8 text-center text-2xl font-semibold" aria-live="polite">{n}</span>
         <button className={PICK} disabled={n >= l.left} onClick={() => pick(l, n + 1)} aria-label={`${l.name} seç`}><Plus size={18} /></button>
       </div>); })}</div>}
-    {picked.length > 0 && <p className="text-xl font-semibold">Seçilen {picked.reduce((n, i) => n + i.qty, 0)} ürün: {tl(value!)}{order.discount > 0 && <span className="block text-sm font-normal opacity-70">Adisyondaki indirim paylaştırıldı.</span>}</p>}
+    {picked.length > 0 && <p className="font-semibold">Seçilen {picked.reduce((n, i) => n + i.qty, 0)} ürün: {tl(value!)}{order.discount > 0 && <span className="block text-sm font-normal opacity-70">Adisyondaki indirim paylaştırıldı.</span>}</p>}
     <div className="grid grid-cols-2 gap-2">
       <Field label="Alınacak tutar (boşsa tamamı)"><input className="field" inputMode="decimal" value={picked.length ? plainTl(value!) : amount} placeholder={plainTl(order.due)} onChange={(e) => type(e.target.value)} /></Field>
       <Field label="Müşterinin verdiği nakit"><input className="field" inputMode="decimal" value={given} onChange={(e) => setGiven(e.target.value)} /></Field>
@@ -361,7 +361,7 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
     <div className="flex flex-wrap items-center gap-2"><span>Kişiye böl:</span>
       <input className="field !w-20" type="number" min={2} max={50} value={split} onChange={(e) => setSplit(Number(e.target.value))} aria-label="Kişi sayısı" />
       <button className="btn-ghost" disabled={!(split >= 2)} onClick={() => type((Math.ceil(order.due / split) / 100).toFixed(2).replace(".", ","))}>Bir kişinin payını yaz</button></div>
-    {valid && cash !== null && cash >= value! && <p className="text-xl font-semibold">Para üstü: {tl(cash - value!)}</p>}
+    {valid && cash !== null && cash >= value! && <p className="text-2xl font-semibold">Para üstü: {tl(cash - value!)}</p>}
     {valid && cash !== null && cash < value! && <p className="font-semibold text-red-600">Verilen nakit {tl(value! - cash)} eksik.</p>}
     {!valid && <p className="text-red-600">Tutar 0'dan büyük olmalı ve kalanı geçmemeli.</p>}
     {err && <p role="alert" className="text-red-600">{err}</p>}

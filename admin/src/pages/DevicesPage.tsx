@@ -100,7 +100,7 @@ function Tile({ f, n, on, onClick }: { f: Filter; n: number; on: boolean; onClic
   const { label, icon: Icon } = FILTERS[f], warn = f === "bad" && n > 0;
   return <button aria-pressed={on} onClick={onClick} className={`card flex items-center gap-4 !p-4 text-left transition hover:border-caramel ${on ? "!border-caramel ring-1 ring-caramel" : ""}`}>
     <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${warn ? "bg-amber-200 text-amber-950" : "bg-caramel/25"}`}><Icon size={22} aria-hidden="true" /></span>
-    <span className="min-w-0"><span className="block font-serif text-2xl leading-tight tabular-nums">{n}</span><span className="block text-sm opacity-80">{label}</span></span>
+    <span className="min-w-0"><span className="block text-2xl font-semibold leading-tight">{n}</span><span className="block text-sm opacity-80">{label}</span></span>
   </button>;
 }
 
@@ -158,15 +158,15 @@ function Meters({ d, web }: { d: Device; web: boolean }) {
 const pct = (n: number | null) => (n === null ? "?" : `%${n}`);
 const Bar = ({ value, bad }: { value: number | null; bad?: boolean }) => <div className={`mt-2 h-2 overflow-hidden rounded-full ${bad ? "bg-red-700/20 dark:bg-red-500/25" : "bg-caramel/25"}`}><div className={`h-full rounded-full ${bad ? "bg-red-700 dark:bg-red-500" : "bg-caramel"}`} style={{ width: `${value ?? 0}%` }} /></div>;
 const Meter = ({ icon: Icon, label, value, hint, bad }: { icon: LucideIcon; label: string; value: number | null; hint: string; bad?: boolean }) => (
-  <div className="rounded-xl bg-espresso/5 p-2 dark:bg-cream/5 2xl:p-4"><div className="flex items-center gap-2"><Icon size={18} className="shrink-0 opacity-60" aria-hidden="true" /><span className="mr-auto opacity-80">{label}</span>{bad && <AlertTriangle size={18} className="shrink-0 text-red-700 dark:text-red-400" aria-label="Uyarı" />}<b className="text-xl tabular-nums">{pct(value)}</b></div>
+  <div className="rounded-xl bg-espresso/5 p-2 dark:bg-cream/5 2xl:p-4"><div className="flex items-center gap-2"><Icon size={18} className="shrink-0 opacity-60" aria-hidden="true" /><span className="mr-auto opacity-80">{label}</span>{bad && <AlertTriangle size={18} className="shrink-0 text-red-700 dark:text-red-400" aria-label="Uyarı" />}<b>{pct(value)}</b></div>
     <Bar value={value} bad={bad} /><div className="mt-2 text-sm opacity-70">{hint}</div></div>
 );
 
 /** Cihazın veremediği değerler tek tek satır tutmaz; altta nedeniyle birlikte sayılır. */
 function Group({ title, fields, none }: { title: FieldGroup; fields: Field[]; none: string }) {
   const Icon = GROUP_ICONS[title], empty = fields.filter(([, v]) => !v).map(([k]) => k);
-  return <div className="card mb-4 break-inside-avoid"><h3 className="mb-2 flex items-center gap-2 text-lg"><Icon size={20} className="text-caramel" aria-hidden="true" /> {title}</h3>
-    <dl className="text-[0.95rem]">{fields.map(([k, v]) => v && <div key={k} className="flex min-h-[2.5rem] items-center justify-between gap-4 border-b border-espresso/10 py-1 last:border-0 dark:border-cream/10"><dt className="shrink-0 opacity-70">{k}</dt>
+  return <div className="card mb-4 break-inside-avoid"><h3 className="mb-2 flex items-center gap-2 text-base font-semibold"><Icon size={20} className="text-caramel" aria-hidden="true" /> {title}</h3>
+    <dl>{fields.map(([k, v]) => v && <div key={k} className="flex min-h-[2.5rem] items-center justify-between gap-4 border-b border-espresso/10 py-1 last:border-0 dark:border-cream/10"><dt className="shrink-0 opacity-70">{k}</dt>
       <dd className="flex min-w-0 items-center gap-1 text-right font-medium"><span className="min-w-0 break-words">{v}</span>{COPY.includes(k) && <CopyButton text={v} label={`${k}: kopyala`} className="icon-btn -my-2 -mr-2 opacity-60 hover:bg-espresso/5 hover:opacity-100 dark:hover:bg-cream/10" />}</dd></div>)}</dl>
     {empty.length > 0 && <p className="mt-2 text-sm opacity-70"><b className="font-semibold">{none}:</b> {empty.join(", ")}</p>}
   </div>;

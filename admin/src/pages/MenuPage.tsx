@@ -146,7 +146,7 @@ export function MenuPage() {
             return <section key={x.id} className="card !py-4">
               <div className="flex items-center gap-4 pb-2">
                 <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={all} onChange={() => setSel(all ? sel.filter((s) => !items.some((i) => i.id === s)) : [...new Set([...sel, ...items.map((i) => i.id)])])} aria-label={`${x.name}: hepsini seç`} />
-                <h2 className="text-xl">{x.name}</h2>{x.hidden && <Pill tone="wait">Kategori gizli</Pill>}<span className="text-sm opacity-60">{items.length} ürün</span>
+                <h2 className="text-2xl">{x.name}</h2>{x.hidden && <Pill tone="wait">Kategori gizli</Pill>}<span className="text-sm opacity-60">{items.length} ürün</span>
               </div>
               {items.map((i) => (
                 <div key={i.id} className={`flex items-center gap-4 border-t border-espresso/10 py-2 dark:border-cream/10 ${sel.includes(i.id) ? "-mx-2 rounded-lg bg-caramel/15 px-2" : ""}`}>
@@ -255,7 +255,7 @@ function ItemModal({ item, cats, products, taken, till, onClose, onSave, onDelet
       <Field label="Ürün adı"><input className="field" value={v.name} required onChange={(e) => set({ name: e.target.value })} autoFocus={!item.id} /></Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Kategori"><select className="field" required value={v.category} onChange={(e) => set({ category: e.target.value })}><option value="" disabled>Seçin</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-        <div><span className="label">Fiyat</span>{v.posId ? <p className="flex min-h-[48px] items-center gap-2 text-lg font-semibold"><Link2 size={18} className="opacity-60" aria-hidden="true" />{priceText(fromTill(v, till)) || "—"}</p>
+        <div><span className="label">Fiyat</span>{v.posId ? <p className="flex min-h-[48px] items-center gap-2 text-base font-semibold"><Link2 size={18} className="opacity-60" aria-hidden="true" />{priceText(fromTill(v, till)) || "—"}</p>
           : <PriceInput name="Ürün" className="!w-full" value={v.price} onChange={(price) => set({ price })} />}</div>
       </div>
       {(products.length > 0 || v.posId) && <TillLink item={v} products={products} taken={taken} onChange={set} />}

@@ -62,7 +62,7 @@ export function MessagesPage() {
             </ul>
           </section>
           {current ? <Chat key={current.id} chat={current} windowMs={state.windowMs} ready={state.configured} keepDays={state.keepDays} />
-            : <div className="card hidden flex-col items-center justify-center gap-2 text-center lg:flex"><MessageCircle size={40} strokeWidth={1.5} className="text-caramel" aria-hidden="true" /><p className="text-lg opacity-80">Yazışmayı görmek için bir sohbet seçin.</p></div>}
+            : <div className="card hidden flex-col items-center justify-center gap-2 text-center lg:flex"><MessageCircle size={40} strokeWidth={1.5} className="text-caramel" aria-hidden="true" /><p className="text-base opacity-80">Yazışmayı görmek için bir sohbet seçin.</p></div>}
         </div>
       )}
     </div>
@@ -75,9 +75,9 @@ function ChatRow({ c, on }: { c: InboxChat; on: boolean }) {
       className={`flex w-full gap-4 rounded-xl p-2 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
       <Initial name={c.name || "?"} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{chatName(c)}</span><span className="ml-auto shrink-0 text-xs opacity-70">{shortTime(c.ts)}</span></span>
+        <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{chatName(c)}</span><span className="ml-auto shrink-0 text-sm opacity-70">{shortTime(c.ts)}</span></span>
         <span className="flex items-center gap-2">{c.failed && <AlertTriangle size={16} className="shrink-0 text-red-700 dark:text-red-300" role="img" aria-label="Son yanıt gönderilemedi" />}<span className={`min-w-0 flex-1 truncate text-sm ${c.unread ? "font-medium" : "opacity-80"}`}>{c.dir === "out" && "Siz: "}{messageLabel(c.type, c.text)}</span>
-          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-xs font-bold text-espresso">{c.unread > 99 ? "99+" : c.unread}</span>}</span>
+          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-sm font-bold text-espresso">{c.unread > 99 ? "99+" : c.unread}</span>}</span>
       </span>
     </button>
   );
@@ -140,7 +140,7 @@ function Chat({ chat, windowMs, ready, keepDays }: { chat: InboxChat; windowMs: 
       <header className="flex shrink-0 items-center gap-4 border-b border-espresso/10 px-4 py-2 dark:border-cream/15">
         <button className="btn-ghost btn-icon lg:hidden" onClick={() => openChat(null)} aria-label="Sohbetlere dön"><ArrowLeft /></button>
         <Initial name={chat.name || "?"} />
-        <div className="min-w-0 flex-1"><h2 className="truncate text-xl">{chatName(chat)}</h2>{chat.name && <p className="text-sm opacity-70">{chat.phone ? phoneText(chat.phone) : "Numarasını gizlemiş"}</p>}</div>
+        <div className="min-w-0 flex-1"><h2 className="truncate text-2xl max-md:text-base max-md:font-semibold">{chatName(chat)}</h2>{chat.name && <p className="text-sm opacity-70">{chat.phone ? phoneText(chat.phone) : "Numarasını gizlemiş"}</p>}</div>
         {user?.role === "admin" && <button className="btn-ghost btn-icon" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
       </header>
 
@@ -188,9 +188,9 @@ function Bubble({ m, quoted, onReply, onRetry, name, canReply }: { m: InboxMessa
   return (
     <div className={`group flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
       <div className={`relative max-w-[min(80%,38rem)] rounded-2xl px-4 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"} ${m.reaction ? "mb-4" : ""}`}>
-        {quoted !== undefined && <div className="mb-1 rounded-lg border-l-4 border-caramel bg-white/50 px-2 py-1 text-sm dark:bg-black/20"><b className="block text-xs">{quoted ? (quoted.dir === "out" ? "Siz" : name) : "Yanıtlanan mesaj"}</b><span className="line-clamp-2">{quoted ? messageLabel(quoted.type, quoted.text) : "Daha eski bir mesaj"}</span></div>}
+        {quoted !== undefined && <div className="mb-1 rounded-lg border-l-4 border-caramel bg-white/50 px-2 py-1 text-sm dark:bg-black/20"><b className="block text-sm">{quoted ? (quoted.dir === "out" ? "Siz" : name) : "Yanıtlanan mesaj"}</b><span className="line-clamp-2">{quoted ? messageLabel(quoted.type, quoted.text) : "Daha eski bir mesaj"}</span></div>}
         <Content m={m} />
-        <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-xs opacity-80">
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-sm opacity-80">
           {mine && (m.source === "phone" ? <span className="inline-flex items-center gap-1"><Smartphone size={12} /> Telefondan</span> : m.author && <span>{m.author}</span>)}
           {m.mark === "edited" && <span>düzenlendi</span>}
           <time dateTime={new Date(m.ts).toISOString()} title={fmtDate(m.ts)}>{clock(m.ts)}</time>

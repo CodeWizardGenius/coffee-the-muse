@@ -8,9 +8,9 @@
 
 .loyalty-back {
   color: var(--cream);
-  font-size: 0.62rem;
+  font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -29,7 +29,7 @@
 
 .loyalty-form label {
   display: block;
-  font-size: 0.62rem;
+  font-size: var(--text-label);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -38,7 +38,7 @@
 .loyalty-form__hint {
   margin-top: 0.3rem;
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: var(--text-label);
   line-height: 1.55;
 }
 
@@ -54,9 +54,9 @@
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 1.1rem;
+  font-size: var(--text-body);
   font-weight: 700;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.1em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,7 +72,7 @@
   background: var(--espresso);
   border: 1px solid var(--espresso);
   border-radius: 8px;
-  font-size: 0.66rem;
+  font-size: var(--text-label);
   font-weight: 800;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -97,25 +97,6 @@
 /* =========================================================
    Aşama 1 — mobil okunabilirlik ve dokunma alanları
    ========================================================= */
-@media (max-width: 760px) {
-  .loyalty-card__brand,
-  .loyalty-card__number,
-  .stamp {
-    font-size: 0.6875rem;
-  }
-
-  .loyalty-back,
-  .loyalty-form label,
-  .loyalty-form__hint,
-  .loyalty-form button,
-  .loyalty-card__foot,
-  #history-list li,
-  .card-history__empty,
-  .masa-fineprint {
-    font-size: 0.75rem;
-  }
-}
-
 @media (max-width: 760px), (pointer: coarse) {
   .loyalty-back {
     display: inline-flex;

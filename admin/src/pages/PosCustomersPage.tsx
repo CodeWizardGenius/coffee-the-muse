@@ -13,7 +13,7 @@ export function PosCustomersPage() {
   const [err, setErr] = useState("");
   const [view, setView] = useState<View>("all");
   useEffect(() => { api.pos<PosCustomers>("customers").then(setD).catch((e) => setErr(errorText(e))); }, []);
-  if (!d) return <p className="pt-6 text-lg">{err || "Yükleniyor…"}</p>;
+  if (!d) return <p className="pt-6 text-base">{err || "Yükleniyor…"}</p>;
 
   const pct = (a: number, b: number) => (b ? `%${Math.round((a / b) * 100)}` : "–");
   const test: Record<View, (c: PosCustomers["customers"][number]) => boolean> = {
@@ -26,9 +26,9 @@ export function PosCustomersPage() {
   ];
   return (
     <div className="space-y-6 pt-6">
-      <div><h1 className="text-3xl">Müşteri Devamlılığı</h1><p className="mt-2 opacity-80">Kasada Muse Kart'ı eklenen müşteriler. Ad ve telefon tutulmaz.</p></div>
-      <section><h2 className="mb-4 text-xl">Son 30 gün</h2>
-        <div className="grid gap-4 md:grid-cols-4">{stats.map(([v, label]) => <div key={label} className="card"><div className="font-serif text-3xl">{v}</div>{label}</div>)}</div></section>
+      <div><h1 className="text-4xl">Müşteri Devamlılığı</h1><p className="mt-2 opacity-80">Kasada Muse Kart'ı eklenen müşteriler. Ad ve telefon tutulmaz.</p></div>
+      <section><h2 className="mb-4 text-2xl">Son 30 gün</h2>
+        <div className="grid gap-4 md:grid-cols-4">{stats.map(([v, label]) => <div key={label} className="card"><div className="text-2xl font-semibold">{v}</div>{label}</div>)}</div></section>
       <div className="flex flex-wrap gap-2">{([["all", "Tümü"], ["regular", "Müdavimler"], ["lost", "Uzun süredir gelmeyenler"]] as [View, string][]).map(([k, label]) =>
         <button key={k} aria-pressed={view === k} className={view === k ? "btn-primary" : "btn-ghost"} onClick={() => setView(k)}>{label} ({d.customers.filter(test[k]).length})</button>)}</div>
       {view !== "all" && <p className="opacity-80">{view === "regular" ? "En az 3 ayrı gün gelmiş ve son 30 günde uğramış müşteriler." : "Önceden en az 2 kez gelmiş, 30 günden uzun süredir uğramamış müşteriler."}</p>}

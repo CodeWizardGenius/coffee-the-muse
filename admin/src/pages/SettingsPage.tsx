@@ -18,13 +18,13 @@ export function SettingsPage() {
     <ContentPage title="Site ve Bildirimler" c={seo}>
       <div className="space-y-6">
         <Maintenance />
-        <section className="card"><h2 className="mb-4 text-xl">Google'da nasıl görünür?</h2>
+        <section className="card"><h2 className="mb-4 text-2xl">Google'da nasıl görünür?</h2>
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <div className="space-y-4">
               <Field label="Başlık" hint={count(title.length, 60)}><input className="field" value={title} onChange={(e) => seo.update({ ...seo.data, title: e.target.value })} /></Field>
               <Field label="Kısa tanıtım" hint={count(description.length, 160)}><textarea className="field" rows={4} value={description} onChange={(e) => seo.update({ ...seo.data, description: e.target.value })} /></Field>
             </div>
-            <div><span className="label">Örnek görünüm</span><div className="rounded-xl bg-white p-4 text-stone-800"><div className="truncate text-sm text-stone-600">{SITE_URL.replace(/^https?:\/\//, "")}</div><div className="truncate text-lg text-blue-800">{title || "Başlık"}</div><div className="line-clamp-2 text-sm">{description}</div></div>
+            <div><span className="label">Örnek görünüm</span><div className="rounded-xl bg-white p-4 text-stone-800"><div className="truncate text-sm text-stone-600">{SITE_URL.replace(/^https?:\/\//, "")}</div><div className="truncate text-blue-800">{title || "Başlık"}</div><div className="line-clamp-2 text-sm">{description}</div></div>
               <p className="mt-2 text-sm opacity-70">Değişiklik Yayınla'ya basınca siteye çıkar. Google'da görünmesi günler sürebilir. WhatsApp ve sosyal medyadaki önizleme buradan değişmez.</p></div>
           </div></section>
         <WhatsApp />
@@ -49,7 +49,7 @@ function Maintenance() {
   };
   return <section className={`card space-y-4 ${on ? "!border-red-700 dark:!border-red-500" : ""}`}>
     <div className="flex flex-wrap items-center gap-4"><Construction size={28} className="shrink-0" />
-      <div className="mr-auto min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-xl">Bakım modu</h2>{on !== null && <Pill tone={on ? "bad" : "ok"}>{on ? "Site ziyarete kapalı" : "Site açık"}</Pill>}</div><p className="opacity-80">Açıkken müşteriler site yerine "Kısa bir mola veriyoruz ☕" yazısını görür.</p></div>
+      <div className="mr-auto min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-2xl">Bakım modu</h2>{on !== null && <Pill tone={on ? "bad" : "ok"}>{on ? "Site ziyarete kapalı" : "Site açık"}</Pill>}</div><p className="opacity-80">Açıkken müşteriler site yerine "Kısa bir mola veriyoruz ☕" yazısını görür.</p></div>
       <button className={on ? "btn-primary" : "btn-ghost"} disabled={busy || on === null} onClick={change}>{on ? "Siteyi yeniden aç" : "Siteyi geçici kapat"}</button></div>
     {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
   </section>;
@@ -67,14 +67,14 @@ function Autostart() {
     try { const now = await set(next); setOn(now); if (now !== next) throw new Error(); }
     catch { setErr("Windows bu ayarı değiştirmeye izin vermedi."); }
   };
-  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Power size={20} /> Otomatik başlatma</h2><p className="mt-1 opacity-80">Windows açılınca uygulama kendiliğinden gelir. Yalnızca bu bilgisayar için geçerlidir.</p>
+  return <section className="card"><h2 className="flex items-center gap-2 text-2xl"><Power size={20} /> Otomatik başlatma</h2><p className="mt-1 opacity-80">Windows açılınca uygulama kendiliğinden gelir. Yalnızca bu bilgisayar için geçerlidir.</p>
     <Toggle label="Bilgisayar açılınca başlat" checked={on} onChange={change} />
     {err && <Notice error>{err}</Notice>}</section>;
 }
 
 function ThisComputer() {
   const { sound, setSound, desktop, setDesktop, test } = useNotifications();
-  return <section className="card"><h2 className="flex items-center gap-2 text-xl"><Bell size={20} /> Bu bilgisayardaki bildirimler</h2><p className="mt-1 opacity-80">Masa çağrısı, WhatsApp mesajı ya da yeni Google yorumu gelince.</p>
+  return <section className="card"><h2 className="flex items-center gap-2 text-2xl"><Bell size={20} /> Bu bilgisayardaki bildirimler</h2><p className="mt-1 opacity-80">Masa çağrısı, WhatsApp mesajı ya da yeni Google yorumu gelince.</p>
     <Toggle label="Ses çal" checked={sound} onChange={setSound} /><Toggle label="Windows bildirimi göster" checked={desktop} onChange={setDesktop} />
     <button className="btn-ghost mt-2" onClick={test}><Bell size={18} /> Dene</button></section>;
 }

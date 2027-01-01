@@ -48,7 +48,7 @@ export function GalleryPage() {
           {err && <Notice error>{err}</Notice>}
           <button onClick={() => input.current?.click()} disabled={!!progress} className={`flex min-h-[7rem] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 transition ${over ? "border-caramel bg-caramel/20" : "border-espresso/25 hover:border-caramel hover:bg-caramel/10 dark:border-cream/25"}`}>
             {progress ? <Upload size={28} className="animate-pulse" /> : <ImagePlus size={28} strokeWidth={1.5} />}
-            <b className="text-lg">{progress ? `Yükleniyor ${progress}` : "Fotoğraf ekle"}</b><span className="opacity-70">Tıklayıp seçin ya da fotoğrafları buraya sürükleyin. Birden fazla olabilir.</span></button>
+            <b>{progress ? `Yükleniyor ${progress}` : "Fotoğraf ekle"}</b><span className="opacity-70">Tıklayıp seçin ya da fotoğrafları buraya sürükleyin. Birden fazla olabilir.</span></button>
           <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ""; if (list.length) add(list); }} />
           <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
             {items.map((p, i) => (

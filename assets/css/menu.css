@@ -69,9 +69,9 @@
   align-items: center;
   gap: var(--space-1);
   color: rgba(243, 235, 221, 0.66);
-  font-size: 0.58rem;
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -113,9 +113,9 @@
   border: 1px solid rgba(214, 161, 112, 0.55);
   border-radius: 999px;
   background: rgba(30, 20, 16, 0.55);
-  font-size: 0.66rem;
+  font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -146,7 +146,7 @@
 .menu-page-title {
   max-width: 11ch;
   font-family: var(--font-serif);
-  font-size: clamp(3.5rem, 10vw, 10.5rem);
+  font-size: var(--text-display);
   font-variation-settings: "SOFT" 60, "WONK" 1;
   font-weight: 340;
   letter-spacing: -0.055em;
@@ -165,8 +165,8 @@
   max-width: 33rem;
   margin-top: var(--space-3);
   color: rgba(243, 235, 221, 0.72);
-  font-size: clamp(0.88rem, 1.1vw, 1rem);
-  line-height: 1.8;
+  font-size: var(--text-body);
+  line-height: 1.6;
   opacity: 0;
   transform: translateY(18px);
 }
@@ -189,9 +189,9 @@ body.is-loaded .menu-page-hero__lead {
   justify-content: space-between;
   gap: var(--space-2);
   color: rgba(243, 235, 221, 0.6);
-  font-size: 0.52rem;
+  font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
 }
 
 /* Category nav */
@@ -236,9 +236,9 @@ body:has(.site-closed:not([hidden])) .menu-category {
   padding-right: var(--space-3);
   color: var(--copper-text);
   border-right: 1px solid var(--line);
-  font-size: 0.56rem;
+  font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
 }
 
 .menu-categories a {
@@ -246,9 +246,9 @@ body:has(.site-closed:not([hidden])) .menu-category {
   flex: 0 0 auto;
   padding-block: var(--space-2);
   color: var(--ink-soft);
-  font-size: 0.61rem;
+  font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: color 0.3s ease;
 }
@@ -292,9 +292,9 @@ body:has(.site-closed:not([hidden])) .menu-category {
   max-width: 22ch;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 3.7vw, 3.8rem);
+  font-size: var(--text-title);
   font-weight: 340;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   line-height: 1.04;
 }
 
@@ -308,8 +308,8 @@ body:has(.site-closed:not([hidden])) .menu-category {
   max-width: 35rem;
   margin-top: var(--space-3);
   color: var(--ink-soft);
-  font-size: 0.85rem;
-  line-height: 1.8;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 /* Menu list */
@@ -372,14 +372,14 @@ body:has(.site-closed:not([hidden])) .menu-item {
   align-self: start;
   padding-top: var(--space-1);
   color: var(--copper-text);
-  font-size: 0.6rem;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
 .menu-category__head h2 {
   font-family: var(--font-serif);
-  font-size: clamp(2.4rem, 5vw, 5.2rem);
+  font-size: var(--text-display);
   font-weight: 340;
   letter-spacing: -0.045em;
   line-height: 0.95;
@@ -394,8 +394,8 @@ body:has(.site-closed:not([hidden])) .menu-item {
 .menu-category__head > p {
   padding-bottom: var(--space-half);
   color: var(--ink-soft);
-  font-size: 0.8rem;
-  line-height: 1.7;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .menu-items {
@@ -419,7 +419,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   flex-wrap: wrap;
   gap: var(--space-1);
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: var(--text-title);
   font-weight: 450;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -433,7 +433,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
 .menu-item__main h3 span {
   color: #6b5c50;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -443,7 +443,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   max-width: 30rem;
   margin-top: var(--space-half);
   color: #6b5c50;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   line-height: 1.6;
 }
 
@@ -451,7 +451,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
 .menu-item__tag {
   flex: 0 0 auto;
   color: #6b5c50;
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -508,22 +508,22 @@ body:has(.site-closed:not([hidden])) .menu-item {
   grid-row: span 2;
   padding-top: var(--space-half);
   color: var(--copper-light);
-  font-size: 0.55rem;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
 .signature-card__body h3 {
   font-family: var(--font-serif);
-  font-size: clamp(1.3rem, 1.8vw, 1.65rem);
+  font-size: var(--text-title);
   font-weight: 400;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .signature-card__body p {
   color: rgba(243, 235, 221, 0.68);
-  font-size: 0.74rem;
+  font-size: var(--text-body);
 }
 
 /* CTA */
@@ -563,7 +563,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
 .menu-cta h2 {
   max-width: 12ch;
   font-family: var(--font-serif);
-  font-size: clamp(3rem, 7vw, 7.5rem);
+  font-size: var(--text-display);
   font-weight: 340;
   letter-spacing: -0.05em;
   line-height: 0.94;
@@ -635,23 +635,16 @@ body:has(.site-closed:not([hidden])) .menu-item {
     padding-bottom: 6.5rem;
   }
 
-  .menu-page-title {
-    font-size: clamp(3.2rem, 13vw, 5.5rem);
-  }
-
   .menu-page-hero__lead {
     max-width: 24rem;
-    font-size: 0.84rem;
   }
 
   .breadcrumb {
     top: calc(var(--header-height) + var(--status-offset) + var(--space-2));
-    font-size: 0.52rem;
   }
 
   .menu-page-hero__foot {
     bottom: var(--space-2);
-    font-size: 0.45rem;
   }
 
   .menu-categories {
@@ -665,7 +658,6 @@ body:has(.site-closed:not([hidden])) .menu-item {
 
   .menu-categories a {
     padding-block: var(--space-2);
-    font-size: 0.55rem;
   }
 
   .menu-categories__label {
@@ -686,13 +678,8 @@ body:has(.site-closed:not([hidden])) .menu-item {
     gap: var(--space-2);
   }
 
-  .menu-category__head h2 {
-    font-size: clamp(2.2rem, 10vw, 3.3rem);
-  }
-
   .menu-category__head > p {
     grid-column: 2;
-    font-size: 0.75rem;
   }
 
   .menu-category__num {
@@ -730,10 +717,6 @@ body:has(.site-closed:not([hidden])) .menu-item {
   .signature-card__body {
     padding-top: 0;
   }
-
-  .menu-cta h2 {
-    font-size: clamp(2.8rem, 12vw, 4.5rem);
-  }
 }
 
 @media (max-width: 480px) {
@@ -747,10 +730,6 @@ body:has(.site-closed:not([hidden])) .menu-item {
 
   .menu-page-hero__foot span:last-child {
     display: none;
-  }
-
-  .menu-page-title {
-    font-size: 3rem;
   }
 
   .signature-card {
@@ -786,9 +765,9 @@ body:has(.site-closed:not([hidden])) .menu-item {
 
 .menu-item__badge {
   color: var(--copper-text);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 800;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -797,7 +776,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   order: -1;
   padding-top: var(--space-half);
   color: var(--ink);
-  font-size: 1.125rem;
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: 1.3;
@@ -806,7 +785,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
 
 .menu-item__soldout {
   color: var(--copper-text);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -817,21 +796,21 @@ body:has(.site-closed:not([hidden])) .menu-item {
 }
 
 .menu-item .allergen-chip {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   margin-top: var(--space-1);
   margin-bottom: var(--space-half);
 }
 
 .menu-error {
   color: var(--ink-soft);
-  font-size: 0.82rem;
-  line-height: 1.7;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .menu-loading {
   grid-column: 1 / -1;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: var(--text-body);
 }
 
 @media (max-width: 560px) {
@@ -847,15 +826,15 @@ body:has(.site-closed:not([hidden])) .menu-item {
 .menu-item__price--ask {
   padding-top: var(--space-1);
   color: #6b5c50;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
-.menu-item__note {
+.menu-item__main .menu-item__note {
   max-width: 30rem;
   margin-top: var(--space-half);
   color: #6b5c50;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   line-height: 1.5;
 }
 
@@ -908,7 +887,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   background: transparent;
   border: 0;
   outline: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-body);
 }
 
 .menu-toolbar__allergens {
@@ -920,7 +899,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
 
 .menu-toolbar__label {
   color: var(--ink-soft);
-  font-size: 0.54rem;
+  font-size: var(--text-label);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -934,7 +913,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   background: transparent;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 0.56rem;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -954,35 +933,12 @@ body:has(.site-closed:not([hidden])) .menu-item {
   min-height: 1.1rem;
   margin-top: var(--space-1);
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: var(--text-label);
 }
 
 /* =========================================================
    Aşama 1 — mobil okunabilirlik ve dokunma alanları
    ========================================================= */
-@media (max-width: 760px) {
-  /* Dekoratif büyük harfli etiketler en az 11px */
-  .breadcrumb,
-  .menu-page-hero__foot,
-  .menu-toolbar__label,
-  .menu-category__num,
-  .menu-item__badge,
-  .signature-card__body > span,
-  .menu-card__signature,
-  .menu-card__soldout,
-  .menu-categories a {
-    font-size: 0.6875rem;
-  }
-
-  /* Okunması gereken metinler en az 12px */
-  .allergen-chip,
-  .allergen-filter,
-  .menu-filter-clear,
-  .menu-filter-status {
-    font-size: 0.75rem;
-  }
-}
-
 @media (max-width: 760px), (pointer: coarse) {
   .breadcrumb a {
     position: relative;

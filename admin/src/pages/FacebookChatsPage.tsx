@@ -50,7 +50,7 @@ export function FacebookChatsPage() {
             </ul>
           </section>
           {current ? <Chat key={current.id} chat={current} windowMs={state.windowMs} close={() => setOpen("")} />
-            : <div className="card hidden flex-col items-center justify-center gap-2 text-center lg:flex"><MessageCircle size={40} strokeWidth={1.5} className="text-caramel" aria-hidden="true" /><p className="text-lg opacity-80">Yazışmayı görmek için bir kişi seçin.</p></div>}
+            : <div className="card hidden flex-col items-center justify-center gap-2 text-center lg:flex"><MessageCircle size={40} strokeWidth={1.5} className="text-caramel" aria-hidden="true" /><p className="text-base opacity-80">Yazışmayı görmek için bir kişi seçin.</p></div>}
         </div>
       )}
     </div>
@@ -63,9 +63,9 @@ function Row({ c, on, pick }: { c: FacebookChat; on: boolean; pick: () => void }
     <button onClick={pick} aria-current={on} aria-label={`${personName(c)}${c.unread ? `, ${c.unread} okunmamış` : ""}`} className={`flex w-full gap-4 rounded-xl p-2 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
       <Initial name={personName(c)} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{personName(c)}</span><span className="ml-auto shrink-0 text-xs opacity-70">{shortTime(c.ts)}</span></span>
+        <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{personName(c)}</span><span className="ml-auto shrink-0 text-sm opacity-70">{shortTime(c.ts)}</span></span>
         <span className="flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-sm ${c.unread ? "font-medium" : "opacity-80"}`}>{last.dir === "out" && "Siz: "}{messageText(last)}</span>
-          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-xs font-bold text-espresso">{c.unread}</span>}</span>
+          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-sm font-bold text-espresso">{c.unread}</span>}</span>
       </span>
     </button>
   );
@@ -110,7 +110,7 @@ function Chat({ chat, windowMs, close }: { chat: FacebookChat; windowMs: number;
       <header className="flex shrink-0 items-center gap-4 border-b border-espresso/10 px-4 py-2 dark:border-cream/15">
         <button className="btn-ghost btn-icon lg:hidden" onClick={close} aria-label="Kişilere dön"><ArrowLeft /></button>
         <Initial name={personName(chat)} />
-        <h2 className="min-w-0 flex-1 truncate text-xl">{personName(chat)}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-2xl max-md:text-base max-md:font-semibold">{personName(chat)}</h2>
         {user?.role === "admin" && <button className="btn-ghost btn-icon" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
       </header>
       <div ref={scroll} className="min-h-0 flex-1 overflow-auto px-4 py-4" onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
@@ -141,7 +141,7 @@ function Bubble({ m }: { m: FacebookMessage }) {
       <div className={`max-w-[min(80%,38rem)] space-y-2 rounded-2xl px-4 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"}`}>
         {m.files.map((f) => <File key={f.id} f={f} />)}
         {(m.text || !m.files.length) && <p className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${m.text ? "" : "italic opacity-80"}`}>{messageText(m)}</p>}
-        <time className="block text-right text-xs opacity-80" dateTime={new Date(m.ts).toISOString()} title={fmtDate(m.ts)}>{clock(m.ts)}</time>
+        <time className="block text-right text-sm opacity-80" dateTime={new Date(m.ts).toISOString()} title={fmtDate(m.ts)}>{clock(m.ts)}</time>
       </div>
     </div>
   );

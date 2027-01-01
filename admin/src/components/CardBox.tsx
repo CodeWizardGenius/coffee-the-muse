@@ -62,7 +62,7 @@ function FindModal({ onClose, onFound }: { onClose: () => void; onFound: (c: Pos
     catch (e) { setErr(errorText(e)); setBusy(false); }
   };
   return <Modal title="Muse Kart ekle" onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (query.trim() && !busy) find(); }}>
-    <Field label="Kart numarası"><input className="field text-xl uppercase tracking-widest" autoFocus autoComplete="off" maxLength={80} value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
+    <Field label="Kart numarası"><input className="field text-2xl uppercase tracking-widest" autoFocus autoComplete="off" maxLength={80} value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
     <p>Müşteri telefonunda masa menüsünü açıp <b>Kartım</b>'a dokunur. Kartın üstündeki 8 haneli numarayı yazın ya da QR okuyucunuz varsa kodu okutun.</p>
     {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
     <button className="btn-primary" disabled={busy || !query.trim()}>{busy ? "Aranıyor…" : "Kartı ekle"}</button>

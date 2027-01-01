@@ -81,7 +81,7 @@ export function Layout() {
       <aside hidden={small && !open} className={`${small ? "fixed inset-y-0 left-0 z-40 pt-[max(0.5rem,env(safe-area-inset-top))] shadow-2xl" : ""} ${longMenu ? "side-long" : ""} ${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-2 text-cream transition-all dark:border-r dark:border-cream/10`}>
         <div className={`side-head mb-4 flex items-center gap-2 ${open ? "pl-4" : "flex-col"}`}>
           <img src="./logo-mark.webp" alt="" className="h-12 w-auto shrink-0" />
-          {open && <span className="flex-1 whitespace-nowrap font-serif text-xl">The Muse</span>}
+          {open && <span className="flex-1 whitespace-nowrap font-serif text-2xl">The Muse</span>}
           <button className="flex h-12 w-12 items-center justify-center rounded-xl hover:bg-white/10" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Menüyü daralt" : "Menüyü genişlet"}><MenuIcon /></button>
         </div>
         <nav aria-label="Sayfalar">
@@ -94,7 +94,7 @@ export function Layout() {
                   <NavLink key={to} to={to} onClick={(e) => { e.preventDefault(); go(to); }} title={open ? undefined : label} aria-label={`${label}${n ? `, ${n} bekliyor` : ""}`} aria-current={on ? "page" : undefined}
                     className={`nav-item relative ${open ? "" : "justify-center"} ${on ? "nav-item-on" : ""}`}>
                     <Icon size={21} className="shrink-0" /> {open && <span className="min-w-0 flex-1 truncate">{label}</span>}
-                    {!!n && <span className={`flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-2 text-xs font-bold ${on ? "bg-espresso text-cream" : "bg-caramel text-espresso"} ${open ? "" : "absolute right-1 top-0"}`}>{n > 99 ? "99+" : n}</span>}
+                    {!!n && <span className={`flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-2 text-sm font-bold ${on ? "bg-espresso text-cream" : "bg-caramel text-espresso"} ${open ? "" : "absolute right-1 top-0"}`}>{n > 99 ? "99+" : n}</span>}
                   </NavLink>
                 );
               })}
@@ -114,7 +114,7 @@ export function Layout() {
         <header className="app-header shrink-0 border-b border-espresso/10 py-2 pl-4 dark:border-cream/15 md:py-2 md:pl-6"><div className="page flex items-center gap-4">
           {small ? <>
             <button className="btn-ghost relative btn-icon" onClick={() => setOpen(true)} aria-expanded={open} aria-label={`Menüyü aç${waitingAll ? `, ${waitingAll} bekliyor` : ""}`}><MenuIcon />{waitingAll > 0 && <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-caramel" />}</button>
-            <span className="mr-auto font-serif text-xl">The Muse</span><NotificationBell />
+            <span className="mr-auto font-serif text-2xl">The Muse</span><NotificationBell />
           </> : <>
             {office ? <QuickFind pages={allPages} go={go} /> : <span className="mr-auto" />}
             {site}<NotificationBell />{theme}{me}{leave}

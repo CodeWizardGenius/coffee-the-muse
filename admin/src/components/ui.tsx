@@ -34,10 +34,10 @@ export const Modal = ({ title, onClose, children, footer }: { title: string; onC
   );
 };
 
-/** Sayfanın başlığı, tek cümlelik açıklaması ve sağda işlemleri. */
-export const PageHead = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
+/** Sayfanın başlığı, tek cümlelik açıklaması ve sağda işlemleri. quiet: öne çıkacak bilgi sayfanın içindeyse başlık küçük durur. */
+export const PageHead = ({ title, sub, quiet, children }: { title: string; sub?: ReactNode; quiet?: boolean; children?: ReactNode }) => (
   <div className="flex flex-wrap items-center gap-x-2 gap-y-4">
-    <div className="mr-auto min-w-0"><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-1 opacity-80">{sub}</p>}</div>
+    <div className="mr-auto min-w-0"><h1 className={quiet ? "text-2xl" : "text-4xl"}>{title}</h1>{sub && <p className="mt-1 opacity-80">{sub}</p>}</div>
     {children}
   </div>
 );
@@ -54,7 +54,7 @@ export const Loading = ({ text = "Yükleniyor…" }: { text?: string }) => <div 
 export const Empty = ({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: ReactNode; children?: ReactNode }) => (
   <div className="card flex flex-col items-center gap-2 py-12 text-center">
     <Icon size={40} strokeWidth={1.5} className="text-caramel" aria-hidden="true" />
-    <p className="text-xl font-semibold">{title}</p>
+    <p className="text-2xl font-semibold">{title}</p>
     {text && <p className="max-w-lg opacity-80">{text}</p>}
     {children && <div className="mt-4">{children}</div>}
   </div>
@@ -87,6 +87,6 @@ export const Pill = ({ tone, children }: { tone: keyof typeof TONES; children: R
 
 /** Ad emojiyle başlayabilir; charAt emojiyi ortadan böler. */
 export const initialOf = (name: string) => ([...name.trim()][0] || "?").toLocaleUpperCase("tr");
-export const Initial = ({ name }: { name: string }) => <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-caramel/25 text-lg font-semibold">{initialOf(name)}</span>;
+export const Initial = ({ name }: { name: string }) => <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-caramel/25 text-base font-semibold">{initialOf(name)}</span>;
 
 export const fmtDate = (ts: number) => new Date(ts).toLocaleString("tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

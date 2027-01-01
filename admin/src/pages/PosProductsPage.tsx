@@ -62,7 +62,7 @@ export function PosProductsPage() {
     return () => { (window as any).__museDirty = false; };
   }, [progress]);
 
-  if (!state) return <p className="pt-6 text-lg">{err || "Yükleniyor…"}</p>;
+  if (!state) return <p className="pt-6 text-base">{err || "Yükleniyor…"}</p>;
   const all = state.products;
   const cats = [...new Set(all.map((p) => p.category))];
   const pass = (p: PosProduct, f: Filter) => f === "all" || (f === "out" ? !p.available : !p.image);
@@ -75,7 +75,7 @@ export function PosProductsPage() {
   return (
     <div className="space-y-6 pt-6">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto"><h1 className="text-3xl">Kasa Ürünleri</h1><p className="mt-1 opacity-80">Sipariş ekranındaki ürünler. Site menüsüne bağlı olanların fiyatı ve durumu sitede de hemen değişir.</p></div>
+        <div className="mr-auto"><h1 className="text-4xl">Kasa Ürünleri</h1><p className="mt-1 opacity-80">Sipariş ekranındaki ürünler. Site menüsüne bağlı olanların fiyatı ve durumu sitede de hemen değişir.</p></div>
         {admin && tab === "products" && <>
           <button className="btn-ghost" disabled={!!progress} onClick={() => files.current?.click()} title="Dosya adı ürün adıyla aynı olmalı"><Images size={20} /> {progress ? `Yükleniyor ${progress}` : "Toplu fotoğraf"}</button>
           <input ref={files} type="file" accept="image/*" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ""; if (list.length) bulk(list); }} />
@@ -84,7 +84,7 @@ export function PosProductsPage() {
       </div>
       {admin && <div className="flex gap-6 border-b border-espresso/15 dark:border-cream/15">
         {([["products", `Ürünler (${all.length})`], ["tables", `Masalar (${state.tables.length})`]] as const).map(([k, label]) =>
-          <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={`-mb-px min-h-[48px] border-b-4 px-1 text-lg font-semibold ${tab === k ? "border-caramel" : "border-transparent opacity-70 hover:opacity-100"}`}>{label}</button>)}
+          <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={`-mb-px min-h-[48px] border-b-4 px-1 text-base font-semibold ${tab === k ? "border-caramel" : "border-transparent opacity-70 hover:opacity-100"}`}>{label}</button>)}
       </div>}
       {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
       {msg && <p role="status" className="font-semibold text-green-700 dark:text-green-300">{msg}</p>}
@@ -107,14 +107,14 @@ export function PosProductsPage() {
               <button disabled={!admin} onClick={() => setProduct(p)} aria-label={`${p.name} düzenle`} className="group relative block text-left">
                 <ProductPhoto product={p} className={`aspect-[4/3] w-full ${p.available ? "" : "opacity-40 grayscale"}`} />
                 {admin && <span className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-espresso/80 text-cream group-hover:bg-caramel group-hover:text-espresso"><Pencil size={16} /></span>}
-                <span className="block p-4 pb-2"><span className="line-clamp-2 min-h-[2.75em] font-semibold leading-snug">{p.name}</span><span className="mt-1 block text-lg font-bold">{tl(p.price)}</span></span>
+                <span className="block p-4 pb-2"><span className="line-clamp-2 min-h-[2.75em] font-semibold leading-snug">{p.name}</span><span className="mt-1 block text-base font-bold">{tl(p.price)}</span></span>
               </button>
               <button role="switch" aria-checked={p.available} aria-label={`${p.name} satışta`} onClick={() => stock(p)}
                 className={`m-4 mt-auto min-h-[48px] rounded-xl font-semibold text-white ${p.available ? "bg-green-700 hover:bg-green-800" : "bg-red-700 hover:bg-red-800"}`}>{p.available ? "Var" : "Tükendi"}</button>
             </article>)}
           </div>
         </section>)}
-        {!shown.length && <div className="card text-center"><p className="mb-4 text-lg">{filter === "out" && !q ? "Tükenen ürün yok." : "Ürün bulunamadı."}</p>
+        {!shown.length && <div className="card text-center"><p className="mb-4 text-base">{filter === "out" && !q ? "Tükenen ürün yok." : "Ürün bulunamadı."}</p>
           <button className="btn-ghost" onClick={() => { setQ(""); setFilter("all"); setCat(""); }}>Bütün ürünleri göster</button></div>}
       </> : areas.map((a) => <section key={a}><h2 className="mb-4 text-2xl">{a}</h2>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4">

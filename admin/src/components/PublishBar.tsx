@@ -38,7 +38,7 @@ export function ContentPage({ title, sub, c, onPublish = c.publish, children }: 
     <div>
       <div className="sticky top-0 z-20 -mx-4 mb-6 border-b border-espresso/10 bg-cream/95 px-4 py-2 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-3xl">{title}</h1>
+          <h1 className="text-4xl">{title}</h1>
           {ready && (dirty ? <Pill tone="wait"><Clock size={14} /> Kaydedilmedi</Pill>
             : c.status === "published" ? <Pill tone="ok"><CheckCircle2 size={14} /> Sitede yayında</Pill>
             : c.status === "new" ? <Pill tone="plain">Buradan henüz yayınlanmadı</Pill>
@@ -53,7 +53,7 @@ export function ContentPage({ title, sub, c, onPublish = c.publish, children }: 
         {c.error && !c.failed && <div className="mt-4"><Notice error>{c.error}</Notice></div>}
       </div>
       {c.loading ? <Loading /> : c.failed ? (
-        <div className="card space-y-4"><p className="text-lg"><b>Bilgiler okunamadı.</b> {c.error}</p><p className="opacity-80">Sitedeki içerik yanlışlıkla silinmesin diye düzenleme kapalı.</p>
+        <div className="card space-y-4"><p><b>Bilgiler okunamadı.</b> {c.error}</p><p className="opacity-80">Sitedeki içerik yanlışlıkla silinmesin diye düzenleme kapalı.</p>
           <button className="btn-primary" onClick={c.reload}><RefreshCw size={18} /> Yeniden dene</button></div>
       ) : <>{sub && <p className="mb-6 opacity-80">{sub}</p>}{children}</>}
     </div>

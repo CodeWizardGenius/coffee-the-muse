@@ -128,7 +128,7 @@ export function GoogleMenuPage() {
     <div>
       <div className="sticky top-0 z-20 -mx-4 mb-6 border-b border-espresso/10 bg-cream/95 px-4 py-2 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-3xl">Google'daki Menü</h1>
+          <h1 className="text-4xl">Google'daki Menü</h1>
           {draft && (dirty ? <Pill tone="wait"><Clock size={14} /> Google'a kaydedilmedi</Pill> : <Pill tone="ok"><CheckCircle2 size={14} /> Google ile aynı</Pill>)}
           <div className="ml-auto flex gap-2">
             {dirty ? <button className="btn-ghost" disabled={busy} onClick={async () => { if (draft && (await ask("Yaptığınız değişiklikler silinsin mi?", "Sil"))) setDraft({ ...draft, menus: copy(draft.saved) }); }}><Undo2 size={18} /> Vazgeç</button>
@@ -142,7 +142,7 @@ export function GoogleMenuPage() {
       {msg && <Notice>{msg}</Notice>}
       {err && <Notice error>{err}</Notice>}
 
-      {!draft && (busy ? <Loading text="Google'daki menü okunuyor…" /> : <div className="card space-y-4"><p className="text-lg"><b>Menü okunamadı.</b> Google'daki menü yanlışlıkla değişmesin diye düzenleme kapalı.</p><button className="btn-primary" onClick={load}><RefreshCw size={18} /> Yeniden dene</button></div>)}
+      {!draft && (busy ? <Loading text="Google'daki menü okunuyor…" /> : <div className="card space-y-4"><p><b>Menü okunamadı.</b> Google'daki menü yanlışlıkla değişmesin diye düzenleme kapalı.</p><button className="btn-primary" onClick={load}><RefreshCw size={18} /> Yeniden dene</button></div>)}
       {draft && <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={q} onChange={setQ} placeholder={`${count(menus)} ürün içinde ara…`} />
         <button className="btn-ghost" disabled={busy} onClick={() => setSection({ m: 0, s: null })}><Plus size={18} /> Yeni kategori</button>
@@ -154,7 +154,7 @@ export function GoogleMenuPage() {
         if (q.trim() && !rows.length) return null;
         return <section key={`${mi}:${si}`} className="card !py-4" aria-label={nameOf(s)}>
           <div className="flex items-center gap-2 pb-2">
-            <div className="min-w-0 flex-1"><h2 className="text-xl">{menus.length > 1 ? `${nameOf(m)} › ` : ""}{nameOf(s)} <span className="font-sans text-sm opacity-60">{s.items?.length ?? 0} ürün</span></h2>{s.labels?.[0]?.description && <p className="text-sm opacity-70">{s.labels[0].description}</p>}</div>
+            <div className="min-w-0 flex-1"><h2 className="text-2xl">{menus.length > 1 ? `${nameOf(m)} › ` : ""}{nameOf(s)} <span className="font-sans text-sm opacity-60">{s.items?.length ?? 0} ürün</span></h2>{s.labels?.[0]?.description && <p className="text-sm opacity-70">{s.labels[0].description}</p>}</div>
             <button className="btn-ghost !px-4" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: null })} aria-label={`${nameOf(s)} kategorisine ürün ekle`}><Plus size={18} /> Ürün</button>
             <button className="btn-ghost btn-icon" disabled={busy} onClick={() => setSection({ m: mi, s: si })} aria-label={`${nameOf(s)} kategorisini düzenle`} title="Kategoriyi düzenle"><Pencil size={18} /></button>
             <button className="btn-ghost btn-icon" disabled={busy} onClick={() => removeSection(mi, si, s)} aria-label={`${nameOf(s)} kategorisini sil`} title="Kategoriyi sil"><Trash2 size={18} /></button>
@@ -163,7 +163,7 @@ export function GoogleMenuPage() {
             <div key={ii} className="flex items-center gap-2 border-t border-espresso/10 py-1 dark:border-cream/10">
               <button className="flex min-h-[48px] min-w-0 flex-1 items-center gap-4 rounded-xl px-2 text-left hover:bg-caramel/15" disabled={busy} onClick={() => setItem({ m: mi, s: si, i: ii })} aria-label={`${nameOf(i)} düzenle`}>
                 <span className="min-w-0 flex-1"><b>{nameOf(i)}</b><span className="block truncate text-sm opacity-70">{i.labels?.[0]?.description || "Açıklama yok"}</span></span>
-                {i.attributes?.price ? <b className="whitespace-nowrap text-lg">{priceText(i.attributes.price)}</b> : <Pill tone="wait">Fiyat yok</Pill>}<Pencil size={16} className="shrink-0 opacity-50" aria-hidden="true" />
+                {i.attributes?.price ? <b className="whitespace-nowrap text-base">{priceText(i.attributes.price)}</b> : <Pill tone="wait">Fiyat yok</Pill>}<Pencil size={16} className="shrink-0 opacity-50" aria-hidden="true" />
               </button>
               <button className="btn-ghost btn-icon" disabled={busy} onClick={() => removeItem(mi, si, ii, nameOf(i))} aria-label={`${nameOf(i)} sil`}><Trash2 size={18} /></button>
             </div>
@@ -173,7 +173,7 @@ export function GoogleMenuPage() {
       }))}
 
       <section className="card flex flex-wrap items-center gap-4">
-        <div className="min-w-[16rem] flex-1"><h2 className="text-xl">Sitedeki menüyü Google'a kopyala</h2>
+        <div className="min-w-[16rem] flex-1"><h2 className="text-2xl">Sitedeki menüyü Google'a kopyala</h2>
           <p className="opacity-80">Google'daki menünün tamamı, <b>Site Menüsü</b>'nde yayınladığınız menüyle değişir. Tükenmiş ürünler gönderilmez.</p>
           {!site && <p className="text-amber-700 dark:text-amber-300">Önce Site Menüsü'nü yayınlayın.</p>}</div>
         <button className="btn-ghost" disabled={busy || !site} onClick={sync}><UploadCloud size={20} /> Kopyala</button>

@@ -105,7 +105,7 @@ export function StockPage() {
                 <button key={i.id} onClick={() => (i.posId ? toggleTill(i) : toggle(i.id))} aria-pressed={!isOut(i)} aria-label={`${i.name}: ${isOut(i) ? "tükendi" : "var"}`}
                   className={`flex min-h-[80px] items-center gap-4 rounded-2xl border-2 p-2 pr-4 text-left transition ${isOut(i) ? "border-red-700 bg-red-700/10 dark:border-red-500" : "border-transparent bg-white/70 hover:border-caramel dark:bg-white/5"}`}>
                   <Thumb src={i.image} icon={Coffee} className={`h-14 w-14 ${isOut(i) ? "opacity-50 grayscale" : ""}`} />
-                  <span className="min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug">{i.name}</span>
+                  <span className="min-w-0 flex-1 font-semibold leading-snug">{i.name}</span>
                   <span className={`shrink-0 rounded-full px-2 py-1 text-sm font-bold ${isOut(i) ? "bg-red-700 text-white" : "bg-green-200 text-green-950"}`}>{isOut(i) ? "TÜKENDİ" : "VAR"}</span>
                 </button>
               ))}

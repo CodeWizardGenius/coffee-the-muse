@@ -9,7 +9,8 @@ html { font-size: clamp(14px, calc(9px + 0.5vw), 19px); }
 @supports (-webkit-touch-callout: none) { html { font-size: max(16px, calc(9px + 0.5vw)); } .field { font-size: max(16px, 1rem) !important; } }
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
-body { @apply bg-cream text-espresso font-sans text-base antialiased; }
+/* Dört yazı boyutu: text-4xl (sayfa başlığı, ana sayı), text-2xl (başlık), text-base, text-sm. Sayılar Inter'le: Fraunces'in rakamları eşit genişlikte değil. */
+body { @apply bg-cream text-espresso font-sans text-base tabular-nums antialiased; }
 .dark body { @apply bg-espresso text-cream; }
 h1, h2, h3 { @apply font-serif; }
 
@@ -31,7 +32,7 @@ main { scrollbar-gutter: stable; }
 .app { height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
 /* Yükseklik electron/main.cjs > BAR_HEIGHT ile aynı */
-.title-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: center; gap: 8px; background: #1E1410; color: #F3EBDD; border-bottom: 1px solid rgb(243 235 221 / 0.1); font-size: 13px; font-weight: 500; user-select: none; -webkit-app-region: drag; }
+.title-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: center; gap: 8px; background: #1E1410; color: #F3EBDD; border-bottom: 1px solid rgb(243 235 221 / 0.1); font-size: 0.875rem; font-weight: 500; user-select: none; -webkit-app-region: drag; }
 .title-bar img { height: 26px; margin-top: -2px; } /* fincan simgenin altında: yazıyla aynı hizaya gelsin */
 
 /* Boşluklar 8'in katıdır: 2, 4, 6, 8, 12, 16 basamakları. 1 yalnızca ikon ile yazı arası gibi çok küçük aralıklarda. */
@@ -50,7 +51,7 @@ main { scrollbar-gutter: stable; }
   .label { @apply mb-1 block text-sm font-medium opacity-80; }
   .chip { @apply inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-espresso/20 px-4 font-semibold transition hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10; }
   .chip-on { @apply border-caramel bg-caramel text-espresso hover:bg-caramel dark:border-caramel dark:hover:bg-caramel; }
-  .tab { @apply -mb-px flex min-h-[48px] items-center gap-2 border-b-4 border-transparent px-1 text-lg font-semibold opacity-70 hover:opacity-100; }
+  .tab { @apply -mb-px flex min-h-[48px] items-center gap-2 border-b-4 border-transparent px-1 text-base font-semibold opacity-70 hover:opacity-100; }
   .tab-on { @apply border-caramel opacity-100; }
   .switch { @apply relative h-8 w-14 shrink-0 rounded-full bg-espresso/30 transition dark:bg-cream/30; }
   .switch::after { content: ""; @apply absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform; }
@@ -58,7 +59,7 @@ main { scrollbar-gutter: stable; }
   .peer:checked + .switch::after { transform: translateX(1.5rem); }
   .nav-item { @apply flex min-h-[40px] items-center gap-2 rounded-xl px-4 hover:bg-white/10; }
   .nav-item-on { @apply bg-caramel font-semibold text-espresso hover:bg-caramel; }
-  .nav-title { @apply px-4 pt-4 text-xs font-semibold uppercase tracking-wider text-cream/60; }
+  .nav-title { @apply px-4 pt-4 text-sm font-semibold uppercase leading-4 tracking-wider text-cream/60; }
 }
 
 :where(a, button, select, summary):focus-visible, .peer:focus-visible + .switch { outline: 3px solid #C08552; outline-offset: 2px; }

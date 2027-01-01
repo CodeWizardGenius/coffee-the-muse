@@ -40,7 +40,7 @@ export function AnnouncementsPage() {
             <div className="flex items-center gap-4 p-4">
               <button className="flex min-w-0 flex-1 items-center gap-4 rounded-xl text-left" aria-expanded={on} onClick={() => setOpen(on ? "" : a.id)}>
                 <Thumb src={a.image} icon={Megaphone} />
-                <span className="min-w-0 flex-1"><b className="block truncate text-lg">{a.title || "Yeni duyuru"}</b><span className="block truncate text-sm opacity-70">{[a.end ? `${day(a.start) || "Hemen"} – ${day(a.end)}` : a.start ? `${day(a.start)} tarihinden beri` : "Süresiz", a.text].filter(Boolean).join(" · ")}</span></span>
+                <span className="min-w-0 flex-1"><b className="block truncate text-base">{a.title || "Yeni duyuru"}</b><span className="block truncate text-sm opacity-70">{[a.end ? `${day(a.start) || "Hemen"} – ${day(a.end)}` : a.start ? `${day(a.start)} tarihinden beri` : "Süresiz", a.text].filter(Boolean).join(" · ")}</span></span>
                 <Pill tone={tone}>{label}</Pill><ChevronDown size={20} className={`shrink-0 transition ${on ? "rotate-180" : ""}`} />
               </button>
               <Toggle label={`${a.title || "Duyuru"} açık`} hideLabel checked={a.active} onChange={(v) => set(a.id, { active: v })} />

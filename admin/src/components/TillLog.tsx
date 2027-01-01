@@ -73,7 +73,7 @@ export function TillLog({ users }: { users: Person[] }) {
     {err && <Notice error>{err}</Notice>}
     {!rows && !err && <Loading />}
     <div className={`space-y-6 ${busy ? "opacity-60" : ""}`}>
-      {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-lg">{d}</h2><div className="card !py-1">
+      {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-base font-semibold">{d}</h2><div className="card !py-1">
         {list.map((r) => { const Icon = eventIcon(r.type), value = r.from && r.to ? `${r.from} → ${r.to}` : r.to || r.from; return (
           <div key={r.id} className="flex items-center gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
             <Icon size={20} className="shrink-0 opacity-60 max-md:hidden" aria-hidden="true" />
