@@ -28,14 +28,14 @@ export function TrashPage() {
     catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
   };
   return (
-    <div className="space-y-5 pt-6">
+    <div className="space-y-6 pt-6">
       <PageHead title="Çöp Kutusu" sub={`Silinen ürün, fotoğraf ve duyurular ${KEEP_DAYS} gün burada durur, sonra kalıcı silinir.`} />
       {err && <Notice error>{err}</Notice>}
-      {done && <Notice><span className="flex flex-wrap items-center gap-3">{done.text}{done.page && <button className="font-bold underline underline-offset-4" onClick={() => nav(done.page!)}>Sayfayı aç</button>}</span></Notice>}
+      {done && <Notice><span className="flex flex-wrap items-center gap-2">{done.text}{done.page && <button className="font-bold underline underline-offset-4" onClick={() => nav(done.page!)}>Sayfayı aç</button>}</span></Notice>}
       {!rows && !err && <Loading />}
       {rows && rows.length > 0 && <div className="card !py-1">{rows.map((r) => {
         const p = r.payload as { src?: string; image?: string } | null, left = Math.max(0, Math.ceil((r.deleted_at + KEEP_DAYS * 86400000 - Date.now()) / 86400000));
-        return <div key={r.id} className="flex items-center gap-3 border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
+        return <div key={r.id} className="flex items-center gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
           <Thumb src={p?.src || p?.image} icon={ICONS[r.collection] ?? Coffee} />
           <div className="min-w-0 flex-1"><b className="text-lg">{r.label || "(adsız)"}</b><div className="text-sm opacity-70">{CONTENT_NAMES[r.collection] ?? r.collection} · {r.deleted_by}, {fmtDay(r.deleted_at)} sildi · {left} gün sonra kalıcı silinir</div></div>
           <button className="btn-ghost" disabled={!!busy} onClick={() => restore(r)}><Undo2 size={18} /> {busy === r.id ? "Alınıyor…" : "Geri al"}</button></div>;

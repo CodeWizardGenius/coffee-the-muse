@@ -58,7 +58,7 @@ export function Dialogs() {
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
       <div ref={box} role="alertdialog" aria-modal="true" aria-describedby="dialog-text" className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl bg-cream p-6 text-espresso shadow-2xl dark:border dark:border-cream/15 dark:bg-espresso dark:text-cream">
         <p id="dialog-text" className="mb-6 whitespace-pre-line text-lg">{req.text}</p>
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-2">
           {req.no && <button className="btn-ghost" onClick={() => close(false)}>{req.no}</button>}
           <button key={req.text} autoFocus className="btn-primary" onClick={() => close(true)}>{req.yes}</button>
         </div>

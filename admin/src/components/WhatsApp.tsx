@@ -39,25 +39,25 @@ export function WhatsApp() {
   const broken = state?.sender && state.sender.code !== 0;
   const items = all ? state?.items : state?.items.slice(0, SHORT);
   return <section className="card space-y-4">
-    <div className="flex flex-wrap items-center gap-3"><h2 className="flex items-center gap-2 text-xl"><MessageCircle size={20} /> WhatsApp bildirimi</h2>
+    <div className="flex flex-wrap items-center gap-2"><h2 className="flex items-center gap-2 text-xl"><MessageCircle size={20} /> WhatsApp bildirimi</h2>
       {state && <Pill tone={!state.configured ? "plain" : broken ? "bad" : "ok"}>{!state.configured ? "Kurulu değil" : broken ? "Bağlantı sorunu" : "Kurulu"}</Pill>}
-      {state && <button className="btn-ghost ml-auto !px-3" disabled={busy} onClick={() => run(async () => {})} aria-label="WhatsApp bilgilerini yenile" title="Yenile"><RefreshCw size={18} /></button>}</div>
+      {state && <button className="btn-ghost ml-auto btn-icon" disabled={busy} onClick={() => run(async () => {})} aria-label="WhatsApp bilgilerini yenile" title="Yenile"><RefreshCw size={18} /></button>}</div>
     {!state && !err && <Loading />}
     {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
     {state && !state.configured && <p>Kurulum adımları projenin README dosyasında.</p>}
     {broken && <Notice error>{failReason(state.sender!.code)}</Notice>}
-    {state?.configured && !state.template && <p className="rounded-xl bg-amber-200 px-4 py-3 text-amber-950">Mesaj metni henüz Meta'nın onayında. O zamana kadar bir telefona mesaj ulaşması için o telefondan son 24 saatte {state.sender?.number ? <b className="whitespace-nowrap">{state.sender.number}</b> : "gönderen"} numarasına bir şey yazılmış olmalı.</p>}
+    {state?.configured && !state.template && <p className="rounded-xl bg-amber-200 px-4 py-4 text-amber-950">Mesaj metni henüz Meta'nın onayında. O zamana kadar bir telefona mesaj ulaşması için o telefondan son 24 saatte {state.sender?.number ? <b className="whitespace-nowrap">{state.sender.number}</b> : "gönderen"} numarasına bir şey yazılmış olmalı.</p>}
 
     {state && <div className="grid items-start gap-6 xl:grid-cols-2">
-      <div className="space-y-3"><h3 className="text-lg font-semibold">Kime gidiyor?</h3>
+      <div className="space-y-4"><h3 className="text-lg font-semibold">Kime gidiyor?</h3>
         {!state.recipients.length && <p className="opacity-80">Numara yok, kimseye bildirim gitmez.</p>}
-        {state.recipients.map((r) => <div key={r.phone} className="rounded-xl border border-espresso/10 px-4 py-3 dark:border-cream/15">
+        {state.recipients.map((r) => <div key={r.phone} className="rounded-xl border border-espresso/10 px-4 py-4 dark:border-cream/15">
           <div className="flex flex-wrap items-center gap-2"><div className="mr-auto min-w-0"><b className="whitespace-nowrap text-lg tabular-nums">{phoneText(r.phone)}</b>{r.name && <div className="text-sm opacity-70">{r.name}</div>}</div>
             {state.configured && <button className="btn-ghost !px-4" disabled={busy} onClick={() => test(r)}><Send size={18} /> Deneme gönder</button>}
-            <button className="btn-ghost !px-3" disabled={busy} onClick={() => remove(r)} aria-label={`${phoneText(r.phone)} numarasını çıkar`} title="Çıkar"><Trash2 size={18} /></button></div>
+            <button className="btn-ghost btn-icon" disabled={busy} onClick={() => remove(r)} aria-label={`${phoneText(r.phone)} numarasını çıkar`} title="Çıkar"><Trash2 size={18} /></button></div>
           <div className="flex flex-wrap gap-x-6"><Toggle label="Google yorumları" checked={r.reviews} disabled={busy} onChange={(reviews) => change("set", { phone: r.phone, reviews })} /><Toggle label="Cihaz raporu" checked={r.devices} disabled={busy} onChange={(devices) => change("set", { phone: r.phone, devices })} /></div>
         </div>)}
-        {state.recipients.length < 5 && <form className="flex flex-wrap items-end gap-3" onSubmit={add}>
+        {state.recipients.length < 5 && <form className="flex flex-wrap items-end gap-2" onSubmit={add}>
           <div className="min-w-[11rem] flex-1"><Field label="Yeni numara"><input className="field" type="tel" required placeholder="05…" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field></div>
           <div className="min-w-[9rem] flex-1"><Field label="Kimin? (isteğe bağlı)"><input className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
           <button className="btn-ghost" disabled={busy || !phone.trim()}><UserPlus size={18} /> Ekle</button></form>}
@@ -65,8 +65,8 @@ export function WhatsApp() {
 
       <div className="space-y-2"><h3 className="text-lg font-semibold">Gönderim geçmişi</h3>
         {!state.items.length && <p className="opacity-80">Henüz mesaj gönderilmedi.</p>}
-        <ul>{items!.map((i) => <li key={i.id} className="flex gap-3 border-b border-espresso/10 py-2.5 last:border-0 dark:border-cream/10">
-          {i.ok ? <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" /> : <XCircle size={20} className="mt-0.5 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />}
+        <ul>{items!.map((i) => <li key={i.id} className="flex gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
+          {i.ok ? <CheckCircle2 size={24} className="shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" /> : <XCircle size={24} className="shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />}
           <div className="min-w-0 flex-1"><b>{i.title}</b><div className="text-sm opacity-70">{[KINDS[i.kind], i.name || phoneText(i.phone), i.tries > 1 && `${i.tries} deneme`].filter(Boolean).join(" · ")}</div>
             {i.ok ? <div className="text-sm">Gönderildi{!i.template && "; telefon son 24 saatte yazmadıysa ulaşmaz"}</div> : <div className="text-sm font-semibold text-red-700 dark:text-red-300">Gitmedi: {failReason(i.code)}</div>}</div>
           <span className="shrink-0 text-right text-sm tabular-nums opacity-70">{fmtDay(i.ts)}<br />{clock(i.ts)}</span></li>)}</ul>

@@ -41,12 +41,12 @@ export function PinGate({ children }: { children: ReactNode }) {
   }, [who]);
 
   return <>
-    {who && <div className="flex items-center gap-3 pt-4">
+    {who && <div className="flex items-center gap-4 pt-4">
       <UserRound size={20} aria-hidden="true" /><span className="mr-auto text-lg">İşlemler <b>{who.name}</b> adına kaydediliyor</span>
       <button className="btn-ghost" onClick={() => pin.set(null)}><Lock size={18} /> Kilitle</button>
     </div>}
     <div hidden={locked}><Locked.Provider value={locked}>{children}</Locked.Provider></div>
-    {locked && <div className="mx-auto max-w-2xl space-y-5 pt-10">
+    {locked && <div className="mx-auto max-w-2xl space-y-6 pt-12">
       {people ? <PinPad people={people} /> : !err && <Loading />}
       {err && !people && <><Notice error>{err}</Notice><button className="btn-primary" onClick={load}>Yeniden dene</button></>}
     </div>}
@@ -91,18 +91,18 @@ function PinPad({ people }: { people: Person[] }) {
 
   if (!person) return <>
     <h1 className="text-3xl">Kim işlem yapacak?</h1>
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
-      {people.map((p) => <button key={p.id} className="card flex min-h-[5rem] items-center gap-3 text-left text-lg font-semibold hover:border-caramel" onClick={() => setPerson(p)}><Initial name={p.name} /><span className="min-w-0 break-words">{p.name}</span></button>)}
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+      {people.map((p) => <button key={p.id} className="card flex min-h-[5rem] items-center gap-4 text-left text-lg font-semibold hover:border-caramel" onClick={() => setPerson(p)}><Initial name={p.name} /><span className="min-w-0 break-words">{p.name}</span></button>)}
     </div>
   </>;
 
   const key = "flex h-16 items-center justify-center rounded-2xl border border-espresso/20 text-2xl font-semibold hover:bg-espresso/5 disabled:opacity-50 dark:border-cream/25 dark:hover:bg-cream/10";
-  return <div className="mx-auto max-w-xs space-y-5 text-center">
+  return <div className="mx-auto max-w-xs space-y-6 text-center">
     <h1 className="text-3xl">{person.name}</h1>
     <p>4 haneli PIN'inizi girin.</p>
-    <div className="flex justify-center gap-4" role="status" aria-label={`${code.length} rakam girildi`}>{[0, 1, 2, 3].map((i) => <span key={i} className={`h-5 w-5 rounded-full border-2 border-caramel ${i < code.length ? "bg-caramel" : ""}`} />)}</div>
+    <div className="flex justify-center gap-4" role="status" aria-label={`${code.length} rakam girildi`}>{[0, 1, 2, 3].map((i) => <span key={i} className={`h-6 w-6 rounded-full border-2 border-caramel ${i < code.length ? "bg-caramel" : ""}`} />)}</div>
     {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-4">
       {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => <button key={n} className={key} disabled={busy} onClick={() => press(n)}>{n}</button>)}
       {people.length > 1 ? <button className={key} disabled={busy} onClick={back} aria-label="Başka kişi seç"><ArrowLeft /></button> : <span />}
       <button className={key} disabled={busy} onClick={() => press("0")}>0</button>

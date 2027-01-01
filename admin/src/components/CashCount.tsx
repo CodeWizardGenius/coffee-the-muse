@@ -20,16 +20,16 @@ export function CashCount({ report: r, onSaved, onDay }: { report: PosReport; on
   const now = { cash: r.methods.find((m) => m.method === "cash")?.amount ?? 0, card: r.methods.find((m) => m.method === "card")?.amount ?? 0 };
   const moved = count && (count.sysCash !== now.cash || count.sysCard !== now.card || count.sysTotal !== r.total);
   return <div className="card">
-    <div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-xl">Gün sonu kasa sayımı</h2>
+    <div className="mb-4 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-xl">Gün sonu kasa sayımı</h2>
       {one && <button className={count ? "btn-ghost" : "btn-primary"} onClick={() => setOpen(true)}><Calculator size={18} /> {count ? "Düzelt" : "Kasayı say"}</button>}</div>
     {one && !count && <p>Bu gün henüz sayılmadı. Beklenen satış: nakit <b>{tl(now.cash)}</b>, kart <b>{tl(now.card)}</b>.</p>}
     {count && <>
-      <div className="divide-y divide-espresso/10 dark:divide-cream/10">{parts(count).map(([name, value, expected]) => <div key={name} className="flex items-center gap-3 py-2">
+      <div className="divide-y divide-espresso/10 dark:divide-cream/10">{parts(count).map(([name, value, expected]) => <div key={name} className="flex items-center gap-4 py-2">
         <b className="w-14 shrink-0 md:w-24">{name}</b><span className="min-w-0 flex-1">{tl(value)}<span className="block text-sm opacity-70">Beklenen {tl(expected)}{name === "Nakit" && count.opening > 0 && ` (${tl(count.opening)} güne başlarken vardı)`}</span></span><Gap value={value - expected} />
       </div>)}</div>
       {count.note && <p className="mt-2">Not: {count.note}</p>}
       <p className="mt-2 text-sm opacity-70">{fmtDate(count.ts)} · {count.userName}</p>
-      {moved && <div className="mt-3"><Notice error>Sayımdan sonra bu günün satışları değişti: şimdi nakit {tl(now.cash)}, kart {tl(now.card)}, toplam {tl(r.total)}. "Düzelt" ile yeniden kaydedin.</Notice></div>}
+      {moved && <div className="mt-4"><Notice error>Sayımdan sonra bu günün satışları değişti: şimdi nakit {tl(now.cash)}, kart {tl(now.card)}, toplam {tl(r.total)}. "Düzelt" ile yeniden kaydedin.</Notice></div>}
     </>}
     {!one && (r.counts.length ? <>
       <p className="mb-2 text-sm opacity-70">Satış olan {Object.keys(r.days).length} günün {r.counts.filter((c) => c.day in r.days).length} tanesi sayıldı. Ayrıntısı için güne dokunun.</p>

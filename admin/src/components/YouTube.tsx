@@ -37,7 +37,7 @@ function HistoryPanel({ play, close }: { play: (id: string) => void; close: () =
     return [...m];
   }, [found, count]);
   const forget = (id?: string) => { bridge!.youtubeForget(id).catch(() => tell("Geçmişten silinemedi. Tekrar deneyin.")); };
-  const icon = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg opacity-60 hover:bg-espresso/5 hover:opacity-100 dark:hover:bg-cream/10";
+  const icon = "icon-btn opacity-60 hover:bg-espresso/5 hover:opacity-100 dark:hover:bg-cream/10";
   return (
     <aside aria-label="YouTube geçmişi" className="flex w-96 max-w-[50%] shrink-0 flex-col border-l border-t border-espresso/10 dark:border-cream/15">
       <div className="flex items-center gap-1 py-2 pl-4 pr-2">
@@ -49,10 +49,10 @@ function HistoryPanel({ play, close }: { play: (id: string) => void; close: () =
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         {list && !found.length && <p className="px-2 py-4 opacity-80">{list.length ? "Aramaya uyan video yok." : "Henüz video yok. Çalınan videolar burada görünür."}</p>}
         {days.map(([day, videos]) => <section key={day}>
-          <h3 className="px-2 pb-1 pt-3 font-sans text-sm font-semibold opacity-70">{day}</h3>
+          <h3 className="px-2 pb-1 pt-4 font-sans text-sm font-semibold opacity-70">{day}</h3>
           <ul>{videos.map((v) => <li key={v.id} className="flex items-center">
-            <button className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left hover:bg-espresso/5 dark:hover:bg-cream/10" onClick={() => play(v.id)} title={v.title}>
-              <Thumb src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} icon={Youtube} className="h-[54px] w-24" />
+            <button className="flex min-w-0 flex-1 items-center gap-4 rounded-xl p-2 text-left hover:bg-espresso/5 dark:hover:bg-cream/10" onClick={() => play(v.id)} title={v.title}>
+              <Thumb src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} icon={Youtube} className="h-14 w-24" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 break-words font-medium leading-snug">{v.title}</span>
                 <span className="block truncate text-sm opacity-70">{new Date(v.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}{v.channel && ` · ${v.channel}`}</span>
@@ -61,7 +61,7 @@ function HistoryPanel({ play, close }: { play: (id: string) => void; close: () =
             <button className={icon} onClick={() => forget(v.id)} aria-label={`Geçmişten sil: ${v.title}`} title="Geçmişten sil"><X size={18} /></button>
           </li>)}</ul>
         </section>)}
-        {found.length > count && <button className="btn-ghost mx-2 mt-3" onClick={() => setCount(count + STEP)}>Daha eskileri göster</button>}
+        {found.length > count && <button className="btn-ghost mx-2 mt-4" onClick={() => setCount(count + STEP)}>Daha eskileri göster</button>}
       </div>
     </aside>
   );
@@ -103,7 +103,7 @@ export function YouTube({ visible }: { visible: boolean }) {
   }, []);
 
   const go = (url: string) => { setFailed(false); view.current.loadURL(url).catch(() => {}); };
-  const btn = "btn-ghost !min-h-[40px] !px-3 !py-2";
+  const btn = "btn-ghost";
   return (
     <div className={`absolute inset-0 flex flex-col bg-cream dark:bg-espresso ${visible ? "" : "invisible"}`}>
       {!bridge ? <p className="p-6">YouTube yalnızca masaüstü uygulamasında açılır.</p> : <>

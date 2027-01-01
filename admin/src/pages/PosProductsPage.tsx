@@ -73,8 +73,8 @@ export function PosProductsPage() {
   const areas = [...new Set(state.tables.map((t) => t.area))];
 
   return (
-    <div className="space-y-5 pt-6">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-6 pt-6">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto"><h1 className="text-3xl">Kasa Ürünleri</h1><p className="mt-1 opacity-80">Sipariş ekranındaki ürünler. Site menüsüne bağlı olanların fiyatı ve durumu sitede de hemen değişir.</p></div>
         {admin && tab === "products" && <>
           <button className="btn-ghost" disabled={!!progress} onClick={() => files.current?.click()} title="Dosya adı ürün adıyla aynı olmalı"><Images size={20} /> {progress ? `Yükleniyor ${progress}` : "Toplu fotoğraf"}</button>
@@ -90,9 +90,9 @@ export function PosProductsPage() {
       {msg && <p role="status" className="font-semibold text-green-700 dark:text-green-300">{msg}</p>}
 
       {tab === "products" ? <>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[14rem] flex-1"><Search className="absolute left-3 top-3.5 opacity-50" size={20} />
-            <input className="field pl-10" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[14rem] flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-50" size={20} />
+            <input className="field pl-12" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           {([["all", "Tümü"], ["out", "Tükenenler"], ["nophoto", "Fotoğrafsızlar"]] as [Filter, string][]).map(([f, label]) =>
             <button key={f} aria-pressed={filter === f} className={chip(filter === f)} onClick={() => setFilter(f)}>{label} <span className="opacity-70">{all.filter((p) => pass(p, f)).length}</span></button>)}
         </div>
@@ -101,23 +101,23 @@ export function PosProductsPage() {
           {cats.map((c) => <button key={c} aria-pressed={c === inCat} className={chip(c === inCat)} onClick={() => setCat(c)}><CategoryIcon category={c} />{c}</button>)}
         </div>
         {shown.map(({ c, items }) => <section key={c}>
-          <h2 className="mb-3 flex items-center gap-2 text-2xl"><CategoryIcon category={c} size={24} />{c} <span className="text-base opacity-60">{items.length} ürün</span></h2>
+          <h2 className="mb-4 flex items-center gap-2 text-2xl"><CategoryIcon category={c} size={24} />{c} <span className="text-base opacity-60">{items.length} ürün</span></h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4">
             {items.map((p) => <article key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-espresso/10 bg-white/70 dark:border-cream/15 dark:bg-white/5">
               <button disabled={!admin} onClick={() => setProduct(p)} aria-label={`${p.name} düzenle`} className="group relative block text-left">
                 <ProductPhoto product={p} className={`aspect-[4/3] w-full ${p.available ? "" : "opacity-40 grayscale"}`} />
-                {admin && <span className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-espresso/80 text-cream group-hover:bg-caramel group-hover:text-espresso"><Pencil size={16} /></span>}
-                <span className="block p-3 pb-2"><span className="line-clamp-2 min-h-[2.75em] font-semibold leading-snug">{p.name}</span><span className="mt-1 block text-lg font-bold">{tl(p.price)}</span></span>
+                {admin && <span className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-espresso/80 text-cream group-hover:bg-caramel group-hover:text-espresso"><Pencil size={16} /></span>}
+                <span className="block p-4 pb-2"><span className="line-clamp-2 min-h-[2.75em] font-semibold leading-snug">{p.name}</span><span className="mt-1 block text-lg font-bold">{tl(p.price)}</span></span>
               </button>
               <button role="switch" aria-checked={p.available} aria-label={`${p.name} satışta`} onClick={() => stock(p)}
-                className={`m-3 mt-auto min-h-[44px] rounded-xl font-semibold text-white ${p.available ? "bg-green-700 hover:bg-green-800" : "bg-red-700 hover:bg-red-800"}`}>{p.available ? "Var" : "Tükendi"}</button>
+                className={`m-4 mt-auto min-h-[48px] rounded-xl font-semibold text-white ${p.available ? "bg-green-700 hover:bg-green-800" : "bg-red-700 hover:bg-red-800"}`}>{p.available ? "Var" : "Tükendi"}</button>
             </article>)}
           </div>
         </section>)}
-        {!shown.length && <div className="card text-center"><p className="mb-3 text-lg">{filter === "out" && !q ? "Tükenen ürün yok." : "Ürün bulunamadı."}</p>
+        {!shown.length && <div className="card text-center"><p className="mb-4 text-lg">{filter === "out" && !q ? "Tükenen ürün yok." : "Ürün bulunamadı."}</p>
           <button className="btn-ghost" onClick={() => { setQ(""); setFilter("all"); setCat(""); }}>Bütün ürünleri göster</button></div>}
-      </> : areas.map((a) => <section key={a}><h2 className="mb-3 text-2xl">{a}</h2>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-3">
+      </> : areas.map((a) => <section key={a}><h2 className="mb-4 text-2xl">{a}</h2>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4">
           {state.tables.filter((t) => t.area === a).map((t) => <button key={t.id} onClick={() => setTable(t)} aria-label={`${t.name} düzenle`} className="card flex items-center justify-between gap-2 text-left font-semibold hover:border-caramel">{t.name}<Pencil size={16} className="shrink-0 opacity-60" /></button>)}
         </div></section>)}
 
@@ -185,7 +185,7 @@ function ProductModal({ product, category, cats, onClose, onDone }: { product: P
         </button>
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
         <button type="button" className="btn-ghost w-full !px-2" onClick={() => input.current?.click()}><ImagePlus size={18} /> {hasPhoto ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</button>
-        {hasPhoto && <button type="button" className="min-h-[44px] w-full underline opacity-80" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
+        {hasPhoto && <button type="button" className="min-h-[48px] w-full underline opacity-80" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         <p className="text-sm opacity-70">Buraya sürükleyebilir ya da Ctrl+V ile yapıştırabilirsiniz.</p>
       </div>
       <div className="space-y-4">
@@ -195,7 +195,7 @@ function ProductModal({ product, category, cats, onClose, onDone }: { product: P
         <GroupField label="Kategori" options={cats} value={group} onChange={setGroup} />
         <Toggle label="Muse Kart damgası kazandırır" checked={stamp ?? /^(Soğuk )?Kahveler$/.test(group)} onChange={setStamp} />
         {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="flex flex-wrap gap-2 pt-2">
           <button className="btn-primary flex-1" disabled={busy || !name.trim() || !group.trim() || price === null}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>
           {product && <button type="button" className="btn-ghost" disabled={busy} onClick={remove}><Trash2 size={18} /> Sil</button>}
         </div>
@@ -218,7 +218,7 @@ function TableModal({ table, areas, onClose, onDone }: { table: PosTable | null;
       <Field label="Masa adı"><input className="field" autoFocus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <GroupField label="Bölüm" options={areas} value={area} onChange={setArea} />
       {err && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">{err}</p>}
-      <div className="flex flex-wrap gap-3"><button className="btn-primary" disabled={busy || !name.trim() || !area.trim()}>Kaydet</button>
+      <div className="flex flex-wrap gap-2"><button className="btn-primary" disabled={busy || !name.trim() || !area.trim()}>Kaydet</button>
         {table && <button type="button" className="btn-ghost" disabled={busy} onClick={async () => { if (await ask(`"${table.name}" silinsin mi?`, "Sil")) run({ remove: true }, `${table.name} silindi`); }}><Trash2 size={18} /> Sil</button>}</div>
     </form>
   </Modal>;

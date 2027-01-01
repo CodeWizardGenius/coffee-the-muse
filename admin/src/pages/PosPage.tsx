@@ -56,7 +56,7 @@ function Till() {
   const busy = state.open.filter((o) => o.tableId);
   return (
     <div className="space-y-6 pt-6">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-3xl">Masalar</h1>
         <button className={onlyBusy ? "btn-primary" : "btn-ghost"} aria-pressed={onlyBusy} onClick={() => setOnlyBusy(!onlyBusy)}>Dolu masalar ({busy.length})</button>
         <button className="btn-primary" onClick={() => setPlace("quick")}><ShoppingBag size={20} /> Hızlı satış</button>
@@ -66,8 +66,8 @@ function Till() {
         const tables = state.tables.filter((t) => t.area === area && (!onlyBusy || busy.some((o) => o.tableId === t.id)));
         return tables.length > 0 && (
           <section key={area}>
-            <h2 className="mb-3 text-2xl">{area}</h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 max-md:grid-cols-2">
+            <h2 className="mb-2 text-2xl">{area}</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2 max-md:grid-cols-2">
               {tables.map((t) => {
                 const o = busy.find((x) => x.tableId === t.id);
                 return (
@@ -181,24 +181,24 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
 
   const bar = document.getElementById("bottom-bar"); // Layout.tsx
   const products = state.products.filter((p) => (q.trim() ? has(p.name, q) : p.category === cat));
-  const step = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
+  const step = "icon-btn border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
 
   return (
     <div className="grid gap-4 pt-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className={`space-y-4 ${side === "bill" ? "max-lg:hidden" : ""}`}>
         {(err || offline) && <p role="alert" className="font-semibold text-red-600 lg:hidden">{err || offline}</p>}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost" onClick={back}><ArrowLeft size={20} /> Masalar</button>
-          <div className="relative min-w-[12rem] flex-1"><Search className="absolute left-3 top-3.5 opacity-50" size={20} />
-            <input className="field pl-10" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="relative min-w-[12rem] flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-50" size={20} />
+            <input className="field pl-12" placeholder="Ürün ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
         {!q.trim() && <div className="flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 md:flex-wrap">
-          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-[0.95rem] font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
+          {cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl px-2 max-md:px-4 2xl:px-4 text-[0.95rem] font-semibold ${c === cat ? "bg-caramel text-espresso" : "border border-espresso/20 hover:bg-espresso/5 dark:border-cream/25 dark:hover:bg-cream/10"}`}><CategoryIcon category={c} size={20} />{c}</button>)}
         </div>}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
           {products.map((p) => { const inCart = cart.reduce((n, l) => (l.product.id === p.id ? n + l.qty : n), 0); return (
             <button key={p.id} disabled={!p.available || locked || busy} onClick={() => add(p)}
-              className={`relative flex items-center gap-3 rounded-2xl border p-2 text-left transition hover:bg-white disabled:opacity-45 dark:hover:bg-white/10 ${inCart ? "border-caramel bg-caramel/15" : "border-espresso/15 bg-white/60 dark:border-cream/15 dark:bg-white/5"}`}>
+              className={`relative flex items-center gap-2 rounded-2xl border p-2 text-left transition hover:bg-white disabled:opacity-45 dark:hover:bg-white/10 ${inCart ? "border-caramel bg-caramel/15" : "border-espresso/15 bg-white/60 dark:border-cream/15 dark:bg-white/5"}`}>
               <ProductPhoto product={p} className="h-16 w-16 shrink-0 rounded-xl md:h-20 md:w-20" />
               <span className="min-w-0 flex-1"><span className="line-clamp-2 font-semibold leading-snug">{p.name}</span>
                 <span className="mt-1 block">{p.available ? tl(p.price) : <b className="text-red-600 dark:text-red-400">Tükendi</b>}</span></span>
@@ -209,7 +209,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
         </div>
       </div>
 
-      <aside className={`card h-fit space-y-4 max-md:p-4 lg:sticky lg:top-4 ${side === "products" ? "max-lg:hidden" : ""}`}>
+      <aside className={`card h-fit space-y-4 !p-4 lg:sticky lg:top-4 ${side === "products" ? "max-lg:hidden" : ""}`}>
         <button className="btn-ghost w-full lg:hidden" onClick={back}><ArrowLeft size={20} /> Masalar</button>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-xl">{table?.name ?? "Hızlı satış"}</h1>
@@ -229,7 +229,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
             coffees={cart.filter((l) => l.product.stamp).map((l): Coffee => ({ id: l.id, name: l.product.name, price: l.product.price }))}
             onCard={(card) => { setQuickCard(card); setQuickReward(""); }} onReward={(lineId) => setQuickReward(lineId ?? "")} />}
 
-        <div className="space-y-3 lg:max-h-[45vh] lg:overflow-auto">
+        <div className="space-y-2 lg:max-h-[45vh] lg:overflow-auto">
           {order?.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-2">
               <button className={step} disabled={busy} onClick={() => setRemoving({ id: l.id, name: l.name, from: l.qty, qty: l.qty - 1 })} aria-label={`${l.name} azalt`}>{l.qty > 1 ? <Minus size={18} /> : <X size={18} />}</button>
@@ -238,7 +238,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
               <button className={`${step} ${l.free ? "!border-caramel bg-caramel/25" : ""}`} disabled={busy || giftable(order, l) < 1} onClick={() => setGifting(l.id)} aria-label={`${l.name} ikram et`} title="İkram et"><Gift size={18} /></button>
             </div>
           ))}
-          {cart.length > 0 && <div className="space-y-3 rounded-xl border-2 border-dashed border-caramel p-3">
+          {cart.length > 0 && <div className="space-y-2 rounded-xl border-2 border-dashed border-caramel p-2">
             {table && <div className="text-sm font-semibold">Kaydedilmedi</div>}
             {cart.map((l) => (
               <div key={l.id} className="space-y-2">
@@ -247,14 +247,14 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
                   <button className={step} disabled={locked || busy} onClick={() => setQtyInCart(l, l.qty + 1)} aria-label={`${l.product.name} artır`}><Plus size={18} /></button>
                   <span className="min-w-0 flex-1"><b>{l.qty}×</b> {l.product.name}</span><span>{tl(l.product.price * l.qty)}</span>
                 </div>
-                <input className="field !min-h-0 !py-2 lg:text-sm" maxLength={120} disabled={locked || busy} placeholder="Not (şekersiz, az buzlu…)" value={l.note} onChange={(e) => patch(l.id, { note: e.target.value })} />
+                <input className="field lg:text-sm" maxLength={120} disabled={locked || busy} placeholder="Not (şekersiz, az buzlu…)" value={l.note} onChange={(e) => patch(l.id, { note: e.target.value })} />
               </div>
             ))}
           </div>}
           {!order && !cart.length && <p className="opacity-70">Eklemek için ürüne dokunun.</p>}
         </div>
 
-        <div className="space-y-1 border-t border-espresso/15 pt-3 dark:border-cream/15">
+        <div className="space-y-1 border-t border-espresso/15 pt-4 dark:border-cream/15">
           {order && order.reward > 0 && <Row label="Muse Kart ikramı" value={`−${tl(order.reward)}`} />}
           {cartReward > 0 && <Row label="Muse Kart ikramı" value={`−${tl(cartReward)}`} />}
           {order && order.gift > 0 && <Row label="Ürün ikramı" value={`−${tl(order.gift)}`} />}
@@ -283,7 +283,7 @@ function OrderScreen({ table, order, state, offline, onChange, onRefresh, onBack
 
       {!hidden && bar && createPortal(<div className="flex gap-2 border-t border-espresso/15 px-4 py-2 dark:border-cream/15 lg:hidden">
         {side === "bill" ? <button className="btn-ghost flex-1" onClick={() => setSide("products")}><Plus size={20} /> Ürün ekle</button> : <>
-          <button className={`min-w-0 flex-1 !px-3 ${table && cart.length ? "btn-ghost" : "btn-primary"}`} onClick={() => setSide("bill")} aria-label={`Adisyonu aç: ${table?.name ?? "Hızlı satış"}`}><ReceiptText size={20} className="shrink-0" /> <span className="truncate">{table?.name ?? "Hızlı satış"}</span> {tl((order?.due ?? 0) + cartTotal)}</button>
+          <button className={`min-w-0 flex-1 !px-4 ${table && cart.length ? "btn-ghost" : "btn-primary"}`} onClick={() => setSide("bill")} aria-label={`Adisyonu aç: ${table?.name ?? "Hızlı satış"}`}><ReceiptText size={20} className="shrink-0" /> <span className="truncate">{table?.name ?? "Hızlı satış"}</span> {tl((order?.due ?? 0) + cartTotal)}</button>
           {table && cart.length > 0 && !locked && <button className="btn-primary shrink-0 !px-4" disabled={busy} onClick={save}>Kaydet ({cart.reduce((n, l) => n + l.qty, 0)})</button>}
         </>}
       </div>, bar)}
@@ -322,10 +322,10 @@ const giftable = (order: PosOrder, line: PosLine) => line.qty - (order.rewardLin
 /** Uzun tutar ortadan bölünmesin: harf sayısına göre yazı küçülür */
 const fit = (text: string, ...sizes: [max: number, size: string][]) => sizes.find(([max]) => text.length <= max)![1];
 /** Adisyonun en büyük yazısı; sığmazsa bütün olarak alt satıra geçer */
-const Due = ({ label, value }: { label: string; value: number }) => <div className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold"><span>{label}</span><span className={`ml-auto whitespace-nowrap leading-tight tabular-nums ${fit(tl(value), [10, "text-5xl"], [99, "text-4xl"])}`}>{tl(value)}</span></div>;
+const Due = ({ label, value }: { label: string; value: number }) => <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-semibold"><span>{label}</span><span className={`ml-auto whitespace-nowrap leading-tight tabular-nums ${fit(tl(value), [10, "text-5xl"], [99, "text-4xl"])}`}>{tl(value)}</span></div>;
 const Row = ({ label, value }: { label: string; value: string }) => <div className="flex justify-between"><span className="opacity-70">{label}</span><span>{value}</span></div>;
 
-const PICK = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
+const PICK = "icon-btn border border-espresso/20 disabled:opacity-40 dark:border-cream/25";
 const plainTl = (kurus: number) => (kurus / 100).toFixed(kurus % 100 ? 2 : 0).replace(".", ",");
 function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy: boolean; err: string; onClose: () => void; onPay: (id: string, m: PayMethod, amount: number, items?: Picked) => Promise<boolean> }) {
   const [amount, setAmount] = useState("");
@@ -346,15 +346,15 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
     <Due label="Kalan" value={order.due} />
     {order.payments.map((p) => <Row key={p.id} label={`${METHODS[p.method]} · ${clock(p.ts)}`} value={tl(p.amount)} />)}
     {lines.length > 0 && <button className="btn-ghost w-full" aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setCounts({}); }}><ListChecks size={20} /> {choosing ? "Ürün seçmeyi bırak" : "Ürün seçerek öde"}</button>}
-    {choosing && <div className="max-h-[40vh] divide-y divide-espresso/10 overflow-auto rounded-xl border border-espresso/20 px-3 dark:divide-cream/10 dark:border-cream/25">{lines.map((l) => { const n = Math.min(counts[l.id] ?? 0, l.left); return (
+    {choosing && <div className="max-h-[40vh] divide-y divide-espresso/10 overflow-auto rounded-xl border border-espresso/20 px-4 dark:divide-cream/10 dark:border-cream/25">{lines.map((l) => { const n = Math.min(counts[l.id] ?? 0, l.left); return (
       <div key={l.id} className="flex items-center gap-2 py-2">
-        <button className="min-h-[44px] min-w-0 flex-1 text-left" onClick={() => pick(l, n + 1)}><b>{l.name}</b><span className="block text-sm opacity-70">{l.left} adet · tanesi {tl(l.price)}{l.note && ` · ${l.note}`}</span></button>
+        <button className="min-h-[48px] min-w-0 flex-1 text-left" onClick={() => pick(l, n + 1)}><b>{l.name}</b><span className="block text-sm opacity-70">{l.left} adet · tanesi {tl(l.price)}{l.note && ` · ${l.note}`}</span></button>
         <button className={PICK} disabled={!n} onClick={() => pick(l, n - 1)} aria-label={`${l.name} azalt`}><Minus size={18} /></button>
         <span className="w-6 text-center text-xl font-semibold tabular-nums" aria-live="polite">{n}</span>
         <button className={PICK} disabled={n >= l.left} onClick={() => pick(l, n + 1)} aria-label={`${l.name} seç`}><Plus size={18} /></button>
       </div>); })}</div>}
     {picked.length > 0 && <p className="text-xl font-semibold">Seçilen {picked.reduce((n, i) => n + i.qty, 0)} ürün: {tl(value!)}{order.discount > 0 && <span className="block text-sm font-normal opacity-70">Adisyondaki indirim paylaştırıldı.</span>}</p>}
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-2">
       <Field label="Alınacak tutar (boşsa tamamı)"><input className="field" inputMode="decimal" value={picked.length ? plainTl(value!) : amount} placeholder={plainTl(order.due)} onChange={(e) => type(e.target.value)} /></Field>
       <Field label="Müşterinin verdiği nakit"><input className="field" inputMode="decimal" value={given} onChange={(e) => setGiven(e.target.value)} /></Field>
     </div>
@@ -365,7 +365,7 @@ function PayModal({ order, busy, err, onClose, onPay }: { order: PosOrder; busy:
     {valid && cash !== null && cash < value! && <p className="font-semibold text-red-600">Verilen nakit {tl(value! - cash)} eksik.</p>}
     {!valid && <p className="text-red-600">Tutar 0'dan büyük olmalı ve kalanı geçmemeli.</p>}
     {err && <p role="alert" className="text-red-600">{err}</p>}
-    <div className="grid gap-3 md:grid-cols-3">{(Object.keys(METHODS) as PayMethod[]).map((m) => <button key={m} className={m === "other" ? "btn-ghost" : "btn-primary"} disabled={busy || !valid} onClick={() => pay(m)}>{METHODS[m]}{valid && ` ${tl(value!)}`}</button>)}</div>
+    <div className="grid gap-2 md:grid-cols-3">{(Object.keys(METHODS) as PayMethod[]).map((m) => <button key={m} className={m === "other" ? "btn-ghost" : "btn-primary"} disabled={busy || !valid} onClick={() => pay(m)}>{METHODS[m]}{valid && ` ${tl(value!)}`}</button>)}</div>
     <p className="text-sm opacity-70">Kart çekimi POS cihazından yapılır; burada yalnızca kaydı tutulur.</p>
   </div></Modal>;
 }
@@ -377,7 +377,7 @@ function Reasons({ list, start = "", disabled, onChange }: { list: string[]; sta
   const pick = (r: string, t: boolean) => { if (disabled) return; setReason(r); setTyped(t); onChange(r.trim(), t); };
   return <fieldset disabled={disabled}><legend className="label">Neden?</legend>
     <div className="flex flex-wrap gap-2">{list.map((r) => <Chip key={r} on={!typed && reason === r} onClick={() => pick(r, false)}>{r}</Chip>)}<Chip on={typed} onClick={() => pick("", true)}>Diğer</Chip></div>
-    {typed && <input className="field mt-3" autoFocus maxLength={60} placeholder="Kısaca yazın" aria-label="Neden" value={reason} onChange={(e) => pick(e.target.value, true)} />}
+    {typed && <input className="field mt-4" autoFocus maxLength={60} placeholder="Kısaca yazın" aria-label="Neden" value={reason} onChange={(e) => pick(e.target.value, true)} />}
   </fieldset>;
 }
 
@@ -388,7 +388,7 @@ function RemoveModal({ name, from, qty, busy, onClose, onSave }: { name: string;
   return <Modal title={qty ? `${name}: ${from} yerine ${qty} adet` : `${name} silinsin mi?`} onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (own) onSave(own); }}>
     <p>Nedeni seçince ürün {qty ? "azaltılır" : "silinir"}.</p>
     <Reasons list={REMOVE_REASONS} disabled={busy} onChange={(reason, typed) => { if (typed) setOwn(reason); else onSave(reason); }} />
-    <div className="flex flex-wrap gap-3">{own !== null && <button className="btn-primary" disabled={busy || !own}>{yes}</button>}<button type="button" className="btn-ghost" onClick={onClose}>Vazgeç</button></div>
+    <div className="flex flex-wrap gap-2">{own !== null && <button className="btn-primary" disabled={busy || !own}>{yes}</button>}<button type="button" className="btn-ghost" onClick={onClose}>Vazgeç</button></div>
   </form></Modal>;
 }
 
@@ -397,13 +397,13 @@ function GiftModal({ line, max, busy, onClose, onSave }: { line: PosLine; max: n
   const [n, setN] = useState(line.free || 1);
   const [own, setOwn] = useState<string | null>(null);
   return <Modal title={`${line.name} · İkram`} onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (own) onSave(n, own); }}>
-    {max > 1 && <div className="flex items-center gap-3"><span className="mr-auto">{line.qty} adetten kaçı ikram?</span>
+    {max > 1 && <div className="flex items-center gap-2"><span className="mr-auto">{line.qty} adetten kaçı ikram?</span>
       <button type="button" className={PICK} disabled={n <= 1} onClick={() => setN(n - 1)} aria-label="Azalt"><Minus size={18} /></button>
       <b className="w-8 text-center text-2xl tabular-nums" aria-live="polite">{n}</b>
       <button type="button" className={PICK} disabled={n >= max} onClick={() => setN(n + 1)} aria-label="Artır"><Plus size={18} /></button></div>}
     <p>Nedeni seçince {tl(n * line.price)} adisyondan düşer.</p>
     <Reasons list={DISCOUNT_REASONS} start={line.freeReason} disabled={busy} onChange={(reason, typed) => { if (typed) setOwn(reason); else onSave(n, reason); }} />
-    <div className="flex flex-wrap gap-3">{own !== null && <button className="btn-primary" disabled={busy || !own}>İkram et</button>}
+    <div className="flex flex-wrap gap-2">{own !== null && <button className="btn-primary" disabled={busy || !own}>İkram et</button>}
       {line.free > 0 && <button type="button" className="btn-ghost" disabled={busy} onClick={() => onSave(0)}>İkramı geri al</button>}
       <button type="button" className="btn-ghost" onClick={onClose}>Vazgeç</button></div>
   </form></Modal>;
@@ -418,7 +418,7 @@ function DiscountModal({ order, busy, err, onClose, onSave }: { order: PosOrder;
   const ready = value !== null && (!value || !!reason);
   return <Modal title="İndirim" onClose={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) onSave(kind, value!, value ? reason : undefined); }}>
     <div className="flex flex-wrap gap-2">{QUICK_PCT.map((n) => <Chip key={n} on={kind === "pct" && value === n} onClick={() => { setKind("pct"); setText(String(n)); }}>{n === 100 ? "İkram (%100)" : `%${n}`}</Chip>)}</div>
-    <div className="flex gap-3"><select className="field" value={kind} onChange={(e) => setKind(e.target.value as "pct" | "tl")} aria-label="İndirim türü"><option value="pct">Yüzde (%)</option><option value="tl">Lira (₺)</option></select>
+    <div className="flex gap-2"><select className="field" value={kind} onChange={(e) => setKind(e.target.value as "pct" | "tl")} aria-label="İndirim türü"><option value="pct">Yüzde (%)</option><option value="tl">Lira (₺)</option></select>
       <input className="field" inputMode="decimal" autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="İndirim" /></div>
     {value === null && <p className="text-red-600">Geçerli bir sayı yazın.</p>}
     {!!value && <Reasons list={DISCOUNT_REASONS} start={reason} onChange={setReason} />}

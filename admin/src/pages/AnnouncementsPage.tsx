@@ -33,27 +33,27 @@ export function AnnouncementsPage() {
 
   return (
     <ContentPage title="Duyurular" c={c} onPublish={publish} sub="Kampanya, tatil ya da etkinlik haberleri. Bitiş tarihi geçen duyuru sitede kendiliğinden kaybolur.">
-      {!items.length ? <Empty icon={Megaphone} title="Henüz duyuru yok" text="Örneğin: “Bu hafta ikinci kahve bizden” ya da “Bayramın ilk günü kapalıyız”.">{button}</Empty> : <div className="space-y-3">
+      {!items.length ? <Empty icon={Megaphone} title="Henüz duyuru yok" text="Örneğin: “Bu hafta ikinci kahve bizden” ya da “Bayramın ilk günü kapalıyız”.">{button}</Empty> : <div className="space-y-4">
         <div className="flex justify-end">{button}</div>
         {items.map((a) => { const [tone, label] = stateOf(a), on = open === a.id; return (
           <article key={a.id} className="card !p-0">
-            <div className="flex items-center gap-3 p-3">
-              <button className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left" aria-expanded={on} onClick={() => setOpen(on ? "" : a.id)}>
+            <div className="flex items-center gap-4 p-4">
+              <button className="flex min-w-0 flex-1 items-center gap-4 rounded-xl text-left" aria-expanded={on} onClick={() => setOpen(on ? "" : a.id)}>
                 <Thumb src={a.image} icon={Megaphone} />
                 <span className="min-w-0 flex-1"><b className="block truncate text-lg">{a.title || "Yeni duyuru"}</b><span className="block truncate text-sm opacity-70">{[a.end ? `${day(a.start) || "Hemen"} – ${day(a.end)}` : a.start ? `${day(a.start)} tarihinden beri` : "Süresiz", a.text].filter(Boolean).join(" · ")}</span></span>
                 <Pill tone={tone}>{label}</Pill><ChevronDown size={20} className={`shrink-0 transition ${on ? "rotate-180" : ""}`} />
               </button>
               <Toggle label={`${a.title || "Duyuru"} açık`} hideLabel checked={a.active} onChange={(v) => set(a.id, { active: v })} />
             </div>
-            {on && <div className="space-y-4 border-t border-espresso/10 p-5 dark:border-cream/15">
+            {on && <div className="space-y-4 border-t border-espresso/10 p-6 dark:border-cream/15">
               <Field label="Başlık"><input className="field" autoFocus={!a.title} value={a.title} onChange={(e) => set(a.id, { title: e.target.value })} /></Field>
               <Field label="Metin"><textarea className="field" value={a.text} onChange={(e) => set(a.id, { text: e.target.value })} /></Field>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Başlangıç (boşsa hemen)"><input className="field" type="date" value={a.start || ""} onChange={(e) => set(a.id, { start: e.target.value })} /></Field>
                 <Field label="Bitiş (boşsa siz kapatana dek)"><input className="field" type="date" min={a.start} value={a.end || ""} onChange={(e) => set(a.id, { end: e.target.value })} /></Field>
               </div>
               <ImageField label="Fotoğraf (isteğe bağlı)" clearable value={a.image} onChange={(u) => set(a.id, { image: u })} />
-              <div className="flex flex-wrap items-center gap-3"><div className="mr-auto"><Toggle label="Sitenin en üstünde ince şerit olarak göster" checked={a.banner} onChange={(v) => set(a.id, { banner: v })} /></div>
+              <div className="flex flex-wrap items-center gap-2"><div className="mr-auto"><Toggle label="Sitenin en üstünde ince şerit olarak göster" checked={a.banner} onChange={(v) => set(a.id, { banner: v })} /></div>
                 <button className="btn-ghost" onClick={async () => { if (!a.title.trim() && !a.text.trim() ? true : (await confirmDelete(a.title || "Duyuru")) && (await toTrash("announcements", a.title, a))) c.update((d) => ({ items: d.items.filter((x) => x.id !== a.id) })); }}><Trash2 size={18} /> Sil</button></div>
             </div>}
           </article>

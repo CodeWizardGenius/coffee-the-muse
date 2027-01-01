@@ -32,9 +32,9 @@ export function CardBox({ cardId, known, earning, rewardLineId, coffees, disable
 
   return <>
     {!cardId ? <button className="btn-ghost w-full" disabled={disabled} onClick={() => setModal("find")}><CreditCard size={18} /> Muse Kart ekle</button>
-      : <div className="space-y-2 rounded-xl bg-caramel/15 p-3">
+      : <div className="space-y-2 rounded-xl bg-caramel/15 p-2">
         <div className="flex items-center gap-2"><CreditCard size={18} /><b className="mr-auto">Muse Kart {cardNo(cardId)}</b>
-          <button className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-espresso/10 disabled:opacity-40 dark:hover:bg-cream/10" disabled={disabled} onClick={() => onCard(null)} aria-label="Kartı kaldır"><X size={18} /></button></div>
+          <button className="icon-btn hover:bg-espresso/10 disabled:opacity-40 dark:hover:bg-cream/10" disabled={disabled} onClick={() => onCard(null)} aria-label="Kartı kaldır"><X size={18} /></button></div>
         {shown && <>
           <div className="flex items-center gap-1" role="img" aria-label={`${shown.stamps} / 9 damga`}>{Array.from({ length: 9 }, (_, i) => <span key={i} className={`h-4 flex-1 rounded-full ${i < shown.stamps ? "bg-caramel" : "border border-espresso/30 dark:border-cream/30"}`} />)}<b className="ml-1 whitespace-nowrap text-sm">{shown.balance > 9 ? shown.balance : shown.stamps} / 9</b></div>
           <p className="text-sm">{shown.visits ? `${shown.visits} kez geldi · son geliş ${fmtDay(shown.lastVisit)}` : "Kasada ilk gelişi"}{shown.usual.length > 0 && <><br />Genelde: {shown.usual.join(", ")}</>}</p>

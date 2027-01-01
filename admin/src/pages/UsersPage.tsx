@@ -57,14 +57,14 @@ export function UsersPage() {
   const shown = users?.filter((u) => !filter || roleName(u) === filter);
 
   return (
-    <div className="space-y-5 pt-6">
+    <div className="space-y-6 pt-6">
       <PageHead title="Kullanıcılar" sub={roles ? "Garson yalnızca kasayı kullanır. Editör ayrıca yorumları ve menüyü, yönetici her şeyi görür. Rolleri yalnızca süper yönetici görür." : "Kişi ekleyin, PIN ya da şifre kodu verin, ayrılanın hesabını kapatın."}><button className="btn-primary" onClick={() => { setErr(""); setInvite(true); }}><UserPlus size={20} /> Kişi ekle</button></PageHead>
       {err && !invite && !pinFor && !mailFor && <Notice error>{err}</Notice>}
       {!users && !err && <Loading />}
       {users && roles && <div className="flex flex-wrap gap-2" role="group" aria-label="Role göre süz"><Chip on={!filter} onClick={() => setOnly("")} count={users.length}>Tümü</Chip>{kinds.map(([name, n]) => <Chip key={name} on={filter === name} onClick={() => setOnly(name)} count={n}>{name}</Chip>)}</div>}
       {shown && <div className="card !py-1">
         {shown.map((u) => { const self = u.id === me?.id; return (
-          <div key={u.id} className="flex flex-wrap items-center gap-3 md:justify-end border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
+          <div key={u.id} className="flex flex-wrap items-center gap-2 md:justify-end border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
             <Initial name={label(u)} />
             <div className="min-w-[12rem] flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{label(u)}</b>{self && <Pill tone="plain">Siz</Pill>}<RolePill of={u} />{!u.active ? <Pill tone="bad">Hesap kapalı</Pill> : u.email && !u.hasPassword && <Pill tone="wait">Şifresini belirlemedi</Pill>}{u.active && u.hasPin && <Pill tone="ok">PIN var</Pill>}</div>{u.name && <div className="text-sm opacity-70">{u.email || "Yalnızca PIN ile"}</div>}</div>
             {u.locked ? <span className="text-sm opacity-70">Bu hesabı yalnızca kendisi değiştirebilir</span> : <>{roles && !self && !u.super && u.email && <select className="field !w-44 cursor-pointer font-semibold" aria-label={`${label(u)} için rolü değiştir`} value="" disabled={busy} onChange={(e) => setRole(u, e.target.value as Role)}><option value="" hidden>Rolü değiştir</option>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r} disabled={r === u.role}>{ROLE_NAMES[r]}{r === u.role ? " (şimdiki)" : ""}</option>)}</select>}
@@ -94,9 +94,9 @@ const Qr = ({ text, label }: { text: string; label: string }) => {
 };
 
 function PhoneHelp() {
-  return <section className="card flex flex-wrap items-center gap-5"><Qr text={PHONE_URL} label="Telefon adresinin karekodu" />
+  return <section className="card flex flex-wrap items-center gap-6"><Qr text={PHONE_URL} label="Telefon adresinin karekodu" />
     <div className="min-w-[15rem] flex-1"><h2 className="flex items-center gap-2 text-xl"><Smartphone size={20} /> Telefondan kullanım</h2>
-      <ol className="mt-2 list-decimal space-y-1 pl-5"><li>Telefonun kamerasıyla karekodu okutun.</li><li>Kişi kendi e-postası ve şifresiyle girsin. PIN telefonda geçmez.</li><li>Ana ekrana ekleyin. iPhone: <b>Paylaş</b> › <b>Ana Ekrana Ekle</b>. Android: sağ üstteki <b>⋮</b> › <b>Ana ekrana ekle</b>. iPhone, ana ekrandan ilk açılışta girişi bir kez daha ister.</li></ol>
+      <ol className="mt-2 list-decimal space-y-1 pl-6"><li>Telefonun kamerasıyla karekodu okutun.</li><li>Kişi kendi e-postası ve şifresiyle girsin. PIN telefonda geçmez.</li><li>Ana ekrana ekleyin. iPhone: <b>Paylaş</b> › <b>Ana Ekrana Ekle</b>. Android: sağ üstteki <b>⋮</b> › <b>Ana ekrana ekle</b>. iPhone, ana ekrandan ilk açılışta girişi bir kez daha ister.</li></ol>
       <p className="mt-2 break-all text-sm opacity-70">{PHONE_URL}</p></div>
   </section>;
 }
@@ -145,7 +145,7 @@ function InviteModal({ roles, busy, err, onClose, onSave }: { roles: boolean; bu
       <Field label={waiter ? "E-postası (isteğe bağlı)" : "E-postası (girişte kullanır)"} hint={waiter ? "Telefondan da girecekse yazın." : undefined}><input className="field" type="email" required={!waiter} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       {!roles ? <p className="opacity-80">Yeni kişi Masalar ve Kasa'yı kullanır. Başka bölümleri de kullanacaksa süper yöneticiye söyleyin.</p> : <fieldset className="space-y-2"><legend className="label">Yetkisi</legend>
         {(Object.keys(ROLE_TEXT) as Role[]).map((k) => [k, ROLE_NAMES[k], ROLE_TEXT[k]] as const).map(([k, title, text]) =>
-          <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-5 w-5 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>}
+          <label key={k} className={`flex cursor-pointer items-center gap-4 rounded-xl border p-4 ${role === k ? "border-caramel bg-caramel/15" : "border-espresso/20 dark:border-cream/25"}`}><input type="radio" name="role" className="h-6 w-6 accent-[#C08552]" checked={role === k} onChange={() => setRole(k)} /><span><b>{title}</b><span className="block text-sm opacity-70">{text}</span></span></label>)}</fieldset>}
       {err && <Notice error>{err}</Notice>}
     </form></Modal>;
 }
@@ -158,10 +158,10 @@ function CodeModal({ value, onClose }: { value: Code; onClose: () => void }) {
     setCopied(true);
   };
   return <Modal title={`${value.name} için şifre kodu`} onClose={onClose} footer={<><button className="btn-ghost ml-auto" onClick={onClose}>Kapat</button><button autoFocus className="btn-primary" onClick={copy}><Copy size={18} /> {copied ? "Kopyalandı ✓" : "Kodu kopyala"}</button></>}>
-    <div className="mb-5 flex flex-wrap items-center gap-5"><Qr text={`${PHONE_URL}#/kod/${value.code}`} label="Şifre belirleme karekodu" />
+    <div className="mb-6 flex flex-wrap items-center gap-6"><Qr text={`${PHONE_URL}#/kod/${value.code}`} label="Şifre belirleme karekodu" />
       <div className="min-w-[13rem] flex-1"><h3 className="mb-1 text-lg">Telefonda</h3><p>{value.name}, karekodu kendi telefonunun kamerasıyla okutsun ve şifresini yazsın. Karekodu başkasına göstermeyin.</p></div></div>
     <h3 className="mb-1 text-lg">Bilgisayarda</h3>
-    <p className="mb-3">Giriş ekranında <b>Kodum var</b>'a basıp aşağıdaki kodu yapıştırsın. Kodu yalnızca {value.name} ile paylaşın.</p>
+    <p className="mb-4">Giriş ekranında <b>Kodum var</b>'a basıp aşağıdaki kodu yapıştırsın. Kodu yalnızca {value.name} ile paylaşın.</p>
     <textarea ref={box} className="field font-mono text-xs" rows={3} readOnly aria-label="Şifre kodu" value={value.code} onFocus={(e) => e.target.select()} />
     <p className="mt-2 text-sm opacity-70">Kod {value.days} gün geçerli. Kapattıktan sonra yeniden görünmez, gerekirse yenisini oluşturun.</p></Modal>;
 }

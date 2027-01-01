@@ -72,12 +72,12 @@ export function MessagesPage() {
 function ChatRow({ c, on }: { c: InboxChat; on: boolean }) {
   return (
     <button onClick={() => openChat(c.id)} aria-current={on} aria-label={`${chatName(c)}${c.unread ? `, ${c.unread} okunmamış` : ""}`}
-      className={`flex w-full gap-3 rounded-xl p-3 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
+      className={`flex w-full gap-4 rounded-xl p-2 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
       <Initial name={c.name || "?"} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{chatName(c)}</span><span className="ml-auto shrink-0 text-xs opacity-70">{shortTime(c.ts)}</span></span>
         <span className="flex items-center gap-2">{c.failed && <AlertTriangle size={16} className="shrink-0 text-red-700 dark:text-red-300" role="img" aria-label="Son yanıt gönderilemedi" />}<span className={`min-w-0 flex-1 truncate text-sm ${c.unread ? "font-medium" : "opacity-80"}`}>{c.dir === "out" && "Siz: "}{messageLabel(c.type, c.text)}</span>
-          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-1.5 text-xs font-bold text-espresso">{c.unread > 99 ? "99+" : c.unread}</span>}</span>
+          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-xs font-bold text-espresso">{c.unread > 99 ? "99+" : c.unread}</span>}</span>
       </span>
     </button>
   );
@@ -137,33 +137,33 @@ function Chat({ chat, windowMs, ready, keepDays }: { chat: InboxChat; windowMs: 
 
   return (
     <article className="card flex min-h-0 flex-col !p-0" aria-label={`${chatName(chat)} ile yazışma`}>
-      <header className="flex shrink-0 items-center gap-3 border-b border-espresso/10 px-4 py-3 dark:border-cream/15">
-        <button className="btn-ghost !px-3 lg:hidden" onClick={() => openChat(null)} aria-label="Sohbetlere dön"><ArrowLeft /></button>
+      <header className="flex shrink-0 items-center gap-4 border-b border-espresso/10 px-4 py-2 dark:border-cream/15">
+        <button className="btn-ghost btn-icon lg:hidden" onClick={() => openChat(null)} aria-label="Sohbetlere dön"><ArrowLeft /></button>
         <Initial name={chat.name || "?"} />
         <div className="min-w-0 flex-1"><h2 className="truncate text-xl">{chatName(chat)}</h2>{chat.name && <p className="text-sm opacity-70">{chat.phone ? phoneText(chat.phone) : "Numarasını gizlemiş"}</p>}</div>
-        {user?.role === "admin" && <button className="btn-ghost !px-3" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
+        {user?.role === "admin" && <button className="btn-ghost btn-icon" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
       </header>
 
-      <div ref={scroll} className="min-h-0 flex-1 overflow-auto px-4 py-3" onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
-        {thread?.more ? <div className="mb-3 text-center"><button className="btn-ghost !min-h-[40px] !py-2 text-sm" disabled={thread.loading} onClick={older}>{thread.loading && <Loader2 size={16} className="animate-spin" />}Daha eski mesajlar</button></div>
-          : !thread?.loading && <p className="mb-3 text-center text-sm opacity-70">Mesajlar {keepDays} gün saklanır.</p>}
+      <div ref={scroll} className="min-h-0 flex-1 overflow-auto px-4 py-4" onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+        {thread?.more ? <div className="mb-4 text-center"><button className="btn-ghost text-sm" disabled={thread.loading} onClick={older}>{thread.loading && <Loader2 size={16} className="animate-spin" />}Daha eski mesajlar</button></div>
+          : !thread?.loading && <p className="mb-4 text-center text-sm opacity-70">Mesajlar {keepDays} gün saklanır.</p>}
         {thread?.loading && !rows.length && <p role="status" className="flex items-center justify-center gap-2 py-6"><Loader2 className="animate-spin" /> Yazışma alınıyor…</p>}
-        <ol ref={list} className="space-y-1.5" aria-label="Mesajlar">
+        <ol ref={list} className="space-y-2" aria-label="Mesajlar">
           {rows.map((m, n) => (
             <li key={m.cid || m.id}>
-              {(!n || dayKey(rows[n - 1].ts) !== dayKey(m.ts)) && <p className="my-3 text-center text-sm font-medium opacity-70">{dayTitle(m.ts)}</p>}
+              {(!n || dayKey(rows[n - 1].ts) !== dayKey(m.ts)) && <p className="my-4 text-center text-sm font-medium opacity-70">{dayTitle(m.ts)}</p>}
               <Bubble m={m} quoted={m.reply ? rows.find((r) => r.id === m.reply) ?? null : undefined} onReply={() => { setReply(m); box.current?.focus(); }} onRetry={() => again(m)} name={chatName(chat)} canReply={left > 0} />
             </li>
           ))}
         </ol>
       </div>
 
-      <footer className="shrink-0 space-y-2 border-t border-espresso/10 p-3 dark:border-cream/15">
+      <footer className="shrink-0 space-y-2 border-t border-espresso/10 p-4 dark:border-cream/15">
         {(err || thread?.err) && <Notice error>{err || thread?.err}</Notice>}
         {!ready ? <p className="px-1">Kafenin WhatsApp hattı bağlı değil; yanıt yazılamaz.</p>
-          : left <= 0 ? <p className="flex gap-3 px-1"><Clock size={20} className="mt-0.5 shrink-0" /><span>Müşterinin son mesajının üzerinden 24 saat geçti. WhatsApp bu süreden sonra buradan yazmaya izin vermiyor; telefondaki WhatsApp Business'tan yazabilirsiniz. Müşteri yeniden yazınca yanıt kutusu açılır.</span></p>
+          : left <= 0 ? <p className="flex gap-4 px-1"><Clock size={24} className="shrink-0" /><span>Müşterinin son mesajının üzerinden 24 saat geçti. WhatsApp bu süreden sonra buradan yazmaya izin vermiyor; telefondaki WhatsApp Business'tan yazabilirsiniz. Müşteri yeniden yazınca yanıt kutusu açılır.</span></p>
           : <>
-            {reply && <div className="flex items-center gap-2 rounded-xl border-l-4 border-caramel bg-caramel/15 py-1 pl-3 pr-1"><span className="min-w-0 flex-1 truncate text-sm">{messageLabel(reply.type, reply.text)}</span><button className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-espresso/10 dark:hover:bg-cream/10" onClick={() => setReply(null)} aria-label="Yanıtlamaktan vazgeç"><X size={18} /></button></div>}
+            {reply && <div className="flex items-center gap-2 rounded-xl border-l-4 border-caramel bg-caramel/15 py-1 pl-4 pr-1"><span className="min-w-0 flex-1 truncate text-sm">{messageLabel(reply.type, reply.text)}</span><button className="icon-btn" onClick={() => setReply(null)} aria-label="Yanıtlamaktan vazgeç"><X size={18} /></button></div>}
             <div className="flex items-end gap-2">
               <textarea ref={box} className="field block max-h-40 resize-none" rows={Math.min(5, text.split("\n").length)} maxLength={MAX_TEXT} aria-label="Yanıtınız" placeholder="Yanıtınızı yazın…" value={text} autoFocus
                 onChange={(e) => setText(e.target.value)}
@@ -187,19 +187,19 @@ function Bubble({ m, quoted, onReply, onRetry, name, canReply }: { m: InboxMessa
   const [Icon, label, tone] = STATUS[(bad ? "failed" : m.status) || "sent"];
   return (
     <div className={`group flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
-      <div className={`relative max-w-[min(80%,38rem)] rounded-2xl px-3.5 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"} ${m.reaction ? "mb-4" : ""}`}>
+      <div className={`relative max-w-[min(80%,38rem)] rounded-2xl px-4 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"} ${m.reaction ? "mb-4" : ""}`}>
         {quoted !== undefined && <div className="mb-1 rounded-lg border-l-4 border-caramel bg-white/50 px-2 py-1 text-sm dark:bg-black/20"><b className="block text-xs">{quoted ? (quoted.dir === "out" ? "Siz" : name) : "Yanıtlanan mesaj"}</b><span className="line-clamp-2">{quoted ? messageLabel(quoted.type, quoted.text) : "Daha eski bir mesaj"}</span></div>}
         <Content m={m} />
-        <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 text-xs opacity-80">
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-xs opacity-80">
           {mine && (m.source === "phone" ? <span className="inline-flex items-center gap-1"><Smartphone size={12} /> Telefondan</span> : m.author && <span>{m.author}</span>)}
           {m.mark === "edited" && <span>düzenlendi</span>}
           <time dateTime={new Date(m.ts).toISOString()} title={fmtDate(m.ts)}>{clock(m.ts)}</time>
           {mine && <Icon size={15} className={tone} role="img" aria-label={label}><title>{label}</title></Icon>}
         </div>
         {mine && bad && <div className="mt-1 flex flex-wrap items-center justify-end gap-2 text-sm font-medium"><span>{sendProblem(m)}</span>{m.cid && canReply && <button className="underline underline-offset-4" onClick={onRetry}>Yeniden gönder</button>}</div>}
-        {m.reaction && <span className={`absolute -bottom-3.5 rounded-full border border-espresso/15 bg-cream px-1.5 text-sm dark:border-cream/20 dark:bg-espresso ${mine ? "right-3" : "left-3"}`} aria-label={`Tepki: ${m.reaction}`}>{m.reaction}</span>}
+        {m.reaction && <span className={`absolute -bottom-4 rounded-full border border-espresso/15 bg-cream px-2 text-sm dark:border-cream/20 dark:bg-espresso ${mine ? "right-4" : "left-4"}`} aria-label={`Tepki: ${m.reaction}`}>{m.reaction}</span>}
       </div>
-      {canReply && !m.mark && m.id !== m.cid && <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg opacity-0 hover:bg-espresso/10 focus-visible:opacity-100 group-hover:opacity-70 dark:hover:bg-cream/10" onClick={onReply} aria-label="Bu mesajı yanıtla" title="Bu mesajı yanıtla"><Reply size={18} /></button>}
+      {canReply && !m.mark && m.id !== m.cid && <button className="icon-btn opacity-0 hover:bg-espresso/10 focus-visible:opacity-100 group-hover:opacity-70 dark:hover:bg-cream/10" onClick={onReply} aria-label="Bu mesajı yanıtla" title="Bu mesajı yanıtla"><Reply size={18} /></button>}
     </div>
   );
 }
@@ -216,7 +216,7 @@ function Content({ m }: { m: InboxMessage }) {
   if (m.type === "order") return <div><p className="font-medium">WhatsApp kataloğundan sipariş</p><p className="text-sm">İçeriğine telefondan bakın.</p>{text}</div>;
   if (m.type === "media_placeholder") return muted("Eski dosya; telefondan bakın");
   if (m.type === "unsupported") return muted("Bu mesaj yalnızca telefonda görünür");
-  if (m.hasFile) return <div className="space-y-1.5"><File m={m} />{text}</div>;
+  if (m.hasFile) return <div className="space-y-2"><File m={m} />{text}</div>;
   return text || muted(messageLabel(m.type, ""));
 }
 
@@ -250,7 +250,7 @@ function File({ m }: { m: InboxMessage }) {
     eye.observe(holder.current!);
     return () => eye.disconnect();
   }, []);
-  const button = (icon: ReactNode, name: string, run: () => void) => <button className="btn-ghost max-w-full !min-h-[44px] !px-3 !py-2" disabled={busy} onClick={run}>{busy ? <Loader2 size={18} className="shrink-0 animate-spin" /> : icon}<span className="min-w-0 truncate">{name}</span></button>;
+  const button = (icon: ReactNode, name: string, run: () => void) => <button className="btn-ghost max-w-full !px-4" disabled={busy} onClick={run}>{busy ? <Loader2 size={18} className="shrink-0 animate-spin" /> : icon}<span className="min-w-0 truncate">{name}</span></button>;
   const save = async () => {
     const href = await get(); if (!href) return;
     const a = document.createElement("a"); a.href = href; a.download = m.name || "belge"; a.click();
@@ -260,7 +260,7 @@ function File({ m }: { m: InboxMessage }) {
   if (picture) return (
     <div ref={holder}>
       {url && !broken ? <button className="block" onClick={() => setBig(true)} aria-label={`${label}, büyüt`}><img src={url} alt={m.text || label} onError={() => setBroken(true)} className={m.type === "sticker" ? "h-32 w-32 object-contain" : "h-56 w-64 max-w-full rounded-xl object-cover"} /></button>
-        : <div className={`flex items-center justify-center rounded-xl bg-espresso/10 p-3 text-center dark:bg-cream/10 ${m.type === "sticker" ? "h-32 w-32" : "h-56 w-64 max-w-full"}`}>{problem || <Loader2 className="animate-spin" aria-label="Fotoğraf alınıyor" />}</div>}
+        : <div className={`flex items-center justify-center rounded-xl bg-espresso/10 p-4 text-center dark:bg-cream/10 ${m.type === "sticker" ? "h-32 w-32" : "h-56 w-64 max-w-full"}`}>{problem || <Loader2 className="animate-spin" aria-label="Fotoğraf alınıyor" />}</div>}
       {err && <button className="mt-1 text-sm underline underline-offset-4" onClick={get}>Yeniden dene</button>}
       {big && <Modal title={label} onClose={() => setBig(false)}><img src={url} alt={m.text || label} className="mx-auto max-h-[70vh] rounded-xl object-contain" /></Modal>}
     </div>

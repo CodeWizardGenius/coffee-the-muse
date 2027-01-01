@@ -16,10 +16,10 @@ export function SettingsPage() {
   const count = (n: number, best: number) => <span className={n > best ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>{n} harf{n > best ? `; Google yaklaşık ${best} harften sonrasını göstermez` : ""}</span>;
   return (
     <ContentPage title="Site ve Bildirimler" c={seo}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         <Maintenance />
-        <section className="card"><h2 className="mb-3 text-xl">Google'da nasıl görünür?</h2>
-          <div className="grid items-start gap-5 lg:grid-cols-2">
+        <section className="card"><h2 className="mb-4 text-xl">Google'da nasıl görünür?</h2>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
             <div className="space-y-4">
               <Field label="Başlık" hint={count(title.length, 60)}><input className="field" value={title} onChange={(e) => seo.update({ ...seo.data, title: e.target.value })} /></Field>
               <Field label="Kısa tanıtım" hint={count(description.length, 160)}><textarea className="field" rows={4} value={description} onChange={(e) => seo.update({ ...seo.data, description: e.target.value })} /></Field>
@@ -28,7 +28,7 @@ export function SettingsPage() {
               <p className="mt-2 text-sm opacity-70">Değişiklik Yayınla'ya basınca siteye çıkar. Google'da görünmesi günler sürebilir. WhatsApp ve sosyal medyadaki önizleme buradan değişmez.</p></div>
           </div></section>
         <WhatsApp />
-        <div className="grid items-start gap-5 lg:grid-cols-2"><ThisComputer /><Autostart /></div>
+        <div className="grid items-start gap-6 lg:grid-cols-2"><ThisComputer /><Autostart /></div>
       </div>
     </ContentPage>
   );
@@ -47,9 +47,9 @@ function Maintenance() {
     try { const r: any = await api.publish("maintenance", { enabled: next }); setOn(next); setMsg(r?.queued ? "İnternet yok. Bağlantı gelince uygulanacak." : next ? "Site bakım modunda." : "Site yeniden açık ✓"); }
     catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
-  return <section className={`card space-y-3 ${on ? "!border-red-700 dark:!border-red-500" : ""}`}>
+  return <section className={`card space-y-4 ${on ? "!border-red-700 dark:!border-red-500" : ""}`}>
     <div className="flex flex-wrap items-center gap-4"><Construction size={28} className="shrink-0" />
-      <div className="mr-auto min-w-0"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl">Bakım modu</h2>{on !== null && <Pill tone={on ? "bad" : "ok"}>{on ? "Site ziyarete kapalı" : "Site açık"}</Pill>}</div><p className="opacity-80">Açıkken müşteriler site yerine "Kısa bir mola veriyoruz ☕" yazısını görür.</p></div>
+      <div className="mr-auto min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-xl">Bakım modu</h2>{on !== null && <Pill tone={on ? "bad" : "ok"}>{on ? "Site ziyarete kapalı" : "Site açık"}</Pill>}</div><p className="opacity-80">Açıkken müşteriler site yerine "Kısa bir mola veriyoruz ☕" yazısını görür.</p></div>
       <button className={on ? "btn-primary" : "btn-ghost"} disabled={busy || on === null} onClick={change}>{on ? "Siteyi yeniden aç" : "Siteyi geçici kapat"}</button></div>
     {err ? <Notice error>{err}</Notice> : msg && <Notice>{msg}</Notice>}
   </section>;

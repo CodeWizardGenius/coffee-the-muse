@@ -18,7 +18,7 @@ export function AuditPage() {
   const [users, setUsers] = useState<Person[]>([]);
   // Süper yöneticinin kayıtları başkasına gelmez (worker/src/admin.js > op_auditList): listede adı da olmasın
   useEffect(() => { api.users().then((r) => setUsers(r.users.filter((u) => !u.locked))).catch(() => {}); }, []);
-  return <div className="space-y-5 pt-6">
+  return <div className="space-y-6 pt-6">
     <PageHead title="İşlem Geçmişi" sub="Kim, ne zaman, ne yaptı? Kasa hareketleri 12 ay saklanır." />
     <Tabs value={tab} onChange={setTab} items={[["till", "Kasa hareketleri"], ["office", "Site ve kullanıcılar"]]} />
     {tab === "till" ? <TillLog users={users} /> : <OfficeLog users={users} />}
@@ -48,13 +48,13 @@ function OfficeLog({ users }: { users: Person[] }) {
   const range = (label: string, a: string, b: string) => <Chip on={from === a && to === b} onClick={() => { setFrom(a); setTo(b); }}>{label}</Chip>;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end gap-2">
         {range("Tüm zamanlar", "", "")}{range("Bugün", iso(0), iso(0))}{range("Dün", iso(1), iso(1))}{range("Son 7 gün", iso(6), iso(0))}
         <Field label="Başlangıç"><input className="field !w-36 md:!w-44" type="date" max={to || undefined} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="Bitiş"><input className="field !w-36 md:!w-44" type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={q} onChange={setQ} placeholder="Kişi, ürün ya da işlem ara…" />
         <select className="field !w-56" aria-label="Kullanıcı" value={user} onChange={(e) => setUser(e.target.value)}><option value="">Bütün kullanıcılar</option>{users.map((u) => <option key={u.id} value={u.id}>{nameWithRole(u)}</option>)}</select>
       </div>
@@ -62,7 +62,7 @@ function OfficeLog({ users }: { users: Person[] }) {
       {err && <Notice error>{err}</Notice>}
       {!rows && !err && <Loading />}
       {days.map(([d, list]) => <section key={d}><h2 className="mb-2 text-lg">{d}</h2><div className="card !py-1">
-        {list.map((r) => { const Icon = KINDS[kindOf(r)][1]; return <div key={r.id} className="flex items-center gap-3 border-b border-espresso/10 py-2.5 last:border-0 dark:border-cream/10">
+        {list.map((r) => { const Icon = KINDS[kindOf(r)][1]; return <div key={r.id} className="flex items-center gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
           <Icon size={20} className="shrink-0 opacity-60" aria-hidden="true" /><div className="min-w-0 flex-1"><b>{actorText(r, users)}</b> · {actionText(r)}{targetText(r) && <div className="text-sm opacity-70">{targetText(r)}</div>}</div><span className="shrink-0 tabular-nums opacity-70">{clock(r.ts)}</span></div>; })}</div></section>)}
       {rows && !days.length && <Empty icon={History} title="Kayıt bulunamadı" text="Tarihi ya da filtreleri değiştirip yeniden bakın." />}
       {rows && rows.length >= LIMIT && <p className="opacity-70">En yeni {rows.length} kayıt gösteriliyor. Daha eskisi için tarih seçin.</p>}

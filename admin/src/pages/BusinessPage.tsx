@@ -35,11 +35,11 @@ export function BusinessPage() {
   return (
     <ContentPage title="İşletme" c={c} onPublish={() => (special.some((d) => !d.date) ? tell("Tarihi seçilmemiş bir özel gün var. Tarihini seçin ya da silin.") : c.publish())}
       sub={'Sitedeki "Ziyaret edin" bölümü, sayfanın altı ve arama motorları bu bilgileri kullanır.'}>
-      <div className="space-y-5">
-        <div className="grid items-start gap-5 2xl:grid-cols-2">
-          <section className="card"><div className="mb-2 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-xl">Çalışma saatleri</h2><button className="btn-ghost !min-h-[44px] !px-4 !py-2 text-sm" onClick={copyAll}><Copy size={16} /> Pazartesi'yi hepsine uygula</button></div>
+      <div className="space-y-6">
+        <div className="grid items-start gap-6 2xl:grid-cols-2">
+          <section className="card"><div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-xl">Çalışma saatleri</h2><button className="btn-ghost !px-4 text-sm" onClick={copyAll}><Copy size={16} /> Pazartesi'yi hepsine uygula</button></div>
             {DAYS.map(([k, label]) => { const d = day(k); const set = (p: Partial<DayHours>) => up({ hours: { ...s.hours, [k]: { ...d, ...p } } });
-              return <div key={k} className="flex flex-wrap items-center gap-x-4 border-t border-espresso/10 py-1.5 dark:border-cream/10"><b className="w-24">{label}</b>
+              return <div key={k} className="flex flex-wrap items-center gap-x-4 border-t border-espresso/10 py-1 dark:border-cream/10"><b className="w-24">{label}</b>
                 <div className="w-32"><Toggle label={d.closed ? "Kapalı" : "Açık"} checked={!d.closed} onChange={(v) => set({ closed: !v })} /></div>
                 {!d.closed && <Times label={label} open={d.open} close={d.close} onChange={set} />}</div>; })}
           </section>
@@ -47,18 +47,18 @@ export function BusinessPage() {
             <Field label="Adres"><textarea className="field" rows={2} value={s.address?.full || ""} onChange={(e) => up({ address: { ...s.address, full: e.target.value } })} /></Field>
             <div className="grid gap-4 md:grid-cols-2">{text("Telefon", "phone")}{text("WhatsApp numarası", "whatsapp", "90 ile, boşluksuz: 905…")}</div>
             {text("E-posta", "email")}{text("Instagram adresi", "instagram")}{text("Google Haritalar adresi", "googleMapsUrl")}
-            <details><summary className="min-h-[40px] cursor-pointer py-2 font-semibold">Haritadaki konum (nadiren değişir)</summary><div className="mt-2 grid grid-cols-2 gap-4">{coord("latitude", "Enlem")}{coord("longitude", "Boylam")}</div></details>
+            <details><summary className="min-h-[48px] cursor-pointer py-2 font-semibold">Haritadaki konum (nadiren değişir)</summary><div className="mt-2 grid grid-cols-2 gap-4">{coord("latitude", "Enlem")}{coord("longitude", "Boylam")}</div></details>
           </section>
         </div>
-        <section className="card"><div className="mb-2 flex flex-wrap items-center gap-3"><div className="mr-auto"><h2 className="text-xl">Özel günler</h2><p className="opacity-70">Bayram, tatil ya da farklı saatte açıldığınız günler. O gün haftalık saatlerin yerine geçer.</p></div>
+        <section className="card"><div className="mb-2 flex flex-wrap items-center gap-2"><div className="mr-auto"><h2 className="text-xl">Özel günler</h2><p className="opacity-70">Bayram, tatil ya da farklı saatte açıldığınız günler. O gün haftalık saatlerin yerine geçer.</p></div>
           <button className="btn-ghost" onClick={() => up({ specialDays: [...special, { date: "", label: "", closed: true }] })}><CalendarPlus size={18} /> Özel gün ekle</button></div>
           {special.map((d, i) => { const set = (p: Partial<SpecialDay>) => up({ specialDays: special.map((x, n) => (n === i ? { ...x, ...p } : x)) }); const name = d.label || `${i + 1}. özel gün`;
-            return <div key={i} className="flex flex-wrap items-center gap-3 border-t border-espresso/10 py-2 dark:border-cream/10">
+            return <div key={i} className="flex flex-wrap items-center gap-2 border-t border-espresso/10 py-2 dark:border-cream/10">
               <input className={`field !w-44 ${d.date ? "" : "!border-red-600"}`} type="date" aria-label={`${name} tarihi`} value={d.date} onChange={(e) => set({ date: e.target.value })} />
               <input className="field !w-56" placeholder="Bayram, tatil…" aria-label={`${name} adı`} value={d.label} onChange={(e) => set({ label: e.target.value })} />
               <Toggle label={d.closed ? "Kapalı" : "Açık"} checked={!d.closed} onChange={(v) => set({ closed: !v, ...(v ? { open: d.open || "10:00", close: d.close || "18:00" } : {}) })} />
               {!d.closed && <Times label={name} open={d.open || "10:00"} close={d.close || "18:00"} onChange={set} />}
-              <button className="btn-ghost ml-auto !px-3" aria-label={`${name} sil`} onClick={() => up({ specialDays: special.filter((_, n) => n !== i) })}><Trash2 size={18} /></button></div>; })}
+              <button className="btn-ghost ml-auto btn-icon" aria-label={`${name} sil`} onClick={() => up({ specialDays: special.filter((_, n) => n !== i) })}><Trash2 size={18} /></button></div>; })}
         </section>
       </div>
     </ContentPage>

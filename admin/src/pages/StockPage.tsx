@@ -82,14 +82,14 @@ export function StockPage() {
   const out = listed.filter(isOut).length;
   const shown = cats.filter((c) => !cat || q.trim() || c.id === cat).map((c) => ({ c, items: listed.filter((i) => i.category === c.id && (!onlyOut || isOut(i)) && has(i.name, q)) })).filter((x) => x.items.length);
   return (
-    <div className="space-y-5 pt-6">
+    <div className="space-y-6 pt-6">
       <PageHead title="Var / Tükendi" sub={<>Biten ürüne dokunun, internet sitesinde anında <b>Tükendi</b> olur. Kasaya bağlı ürün kasada da tükenir.</>} />
       {(!menu ? !err : waiting && !posErr) && <Loading />}
       {!menu && err && <Notice error>{err}</Notice>}
       {waiting && posErr && <Notice error>Kasa okunamadı. {posErr}</Notice>}
       {menu && !waiting && <>
-        <div className="sticky top-0 z-10 -mx-2 space-y-3 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="sticky top-0 z-10 -mx-2 space-y-4 bg-cream/95 px-2 py-2 backdrop-blur dark:bg-espresso/95">
+          <div className="flex flex-wrap items-center gap-2">
             <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
             <Chip on={!onlyOut} onClick={() => setOnlyOut(false)} count={listed.length}>Tümü</Chip>
             <Chip on={onlyOut} onClick={() => setOnlyOut(true)} count={out}>Tükenenler</Chip>
@@ -99,14 +99,14 @@ export function StockPage() {
         </div>
         {shown.map(({ c, items }) => (
           <section key={c.id}>
-            <h2 className="mb-3 text-2xl">{c.name}</h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-3">
+            <h2 className="mb-4 text-2xl">{c.name}</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
               {items.map((i) => (
                 <button key={i.id} onClick={() => (i.posId ? toggleTill(i) : toggle(i.id))} aria-pressed={!isOut(i)} aria-label={`${i.name}: ${isOut(i) ? "tükendi" : "var"}`}
-                  className={`flex min-h-[80px] items-center gap-3 rounded-2xl border-2 p-2.5 pr-3 text-left transition ${isOut(i) ? "border-red-700 bg-red-700/10 dark:border-red-500" : "border-transparent bg-white/70 hover:border-caramel dark:bg-white/5"}`}>
+                  className={`flex min-h-[80px] items-center gap-4 rounded-2xl border-2 p-2 pr-4 text-left transition ${isOut(i) ? "border-red-700 bg-red-700/10 dark:border-red-500" : "border-transparent bg-white/70 hover:border-caramel dark:bg-white/5"}`}>
                   <Thumb src={i.image} icon={Coffee} className={`h-14 w-14 ${isOut(i) ? "opacity-50 grayscale" : ""}`} />
                   <span className="min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug">{i.name}</span>
-                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ${isOut(i) ? "bg-red-700 text-white" : "bg-green-200 text-green-950"}`}>{isOut(i) ? "TÜKENDİ" : "VAR"}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-sm font-bold ${isOut(i) ? "bg-red-700 text-white" : "bg-green-200 text-green-950"}`}>{isOut(i) ? "TÜKENDİ" : "VAR"}</span>
                 </button>
               ))}
             </div>

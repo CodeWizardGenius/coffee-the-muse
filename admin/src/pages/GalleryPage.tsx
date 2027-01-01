@@ -46,25 +46,25 @@ export function GalleryPage() {
         onPublish={() => (missing ? tell(`${missing} fotoğrafta "Fotoğrafta ne var?" kutusu boş. Kırmızı çerçeveli kutuları doldurup yeniden deneyin.`) : c.publish())}>
         <div className="space-y-4">
           {err && <Notice error>{err}</Notice>}
-          <button onClick={() => input.current?.click()} disabled={!!progress} className={`flex min-h-[7rem] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-5 transition ${over ? "border-caramel bg-caramel/20" : "border-espresso/25 hover:border-caramel hover:bg-caramel/10 dark:border-cream/25"}`}>
+          <button onClick={() => input.current?.click()} disabled={!!progress} className={`flex min-h-[7rem] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 transition ${over ? "border-caramel bg-caramel/20" : "border-espresso/25 hover:border-caramel hover:bg-caramel/10 dark:border-cream/25"}`}>
             {progress ? <Upload size={28} className="animate-pulse" /> : <ImagePlus size={28} strokeWidth={1.5} />}
             <b className="text-lg">{progress ? `Yükleniyor ${progress}` : "Fotoğraf ekle"}</b><span className="opacity-70">Tıklayıp seçin ya da fotoğrafları buraya sürükleyin. Birden fazla olabilir.</span></button>
           <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ""; if (list.length) add(list); }} />
           <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
             {items.map((p, i) => (
-              <article key={p.id} className="card flex flex-col gap-3 overflow-hidden !p-0">
+              <article key={p.id} className="card flex flex-col gap-4 overflow-hidden !p-0">
                 <div className="relative">
                   <img src={mediaSrc(p.src)} alt={p.alt} loading="lazy" className={`aspect-[4/3] w-full object-cover ${p.visible === false ? "opacity-40 grayscale" : ""}`} />
-                  {(p.id === first || p.visible === false) && <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-espresso/85 px-3 py-1 text-sm font-semibold text-cream">{p.visible === false ? <><EyeOff size={14} /> Gizli</> : "Büyük gösterilir"}</span>}
+                  {(p.id === first || p.visible === false) && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-espresso/85 px-2 py-1 text-sm font-semibold text-cream">{p.visible === false ? <><EyeOff size={14} /> Gizli</> : "Büyük gösterilir"}</span>}
                 </div>
-                <div className="flex flex-1 flex-col gap-3 px-4 pb-3">
+                <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
                   <Field label="Fotoğrafta ne var? (zorunlu)"><input className={`field ${!p.alt.trim() ? "!border-red-600" : ""}`} aria-invalid={!p.alt.trim()} placeholder="Örnek: Masada latte ve pasta" value={p.alt} onChange={(e) => set(p.id, { alt: e.target.value })} /></Field>
                   <Field label="Üstünde görünen yazı"><input className="field" placeholder="İsteğe bağlı" value={p.caption || ""} onChange={(e) => set(p.id, { caption: e.target.value })} /></Field>
                   <div className="mt-auto flex items-center gap-2">
                     <div className="mr-auto"><Toggle label="Göster" checked={p.visible !== false} onChange={(v) => set(p.id, { visible: v })} /></div>
-                    <button className="btn-ghost !px-3" disabled={!i} onClick={() => move(i, -1)} aria-label="Öne al" title="Öne al"><ArrowLeft size={18} /></button>
-                    <button className="btn-ghost !px-3" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Arkaya al" title="Arkaya al"><ArrowRight size={18} /></button>
-                    <button className="btn-ghost !px-3" onClick={() => remove(p)} aria-label="Fotoğrafı sil" title="Sil"><Trash2 size={18} /></button>
+                    <button className="btn-ghost btn-icon" disabled={!i} onClick={() => move(i, -1)} aria-label="Öne al" title="Öne al"><ArrowLeft size={18} /></button>
+                    <button className="btn-ghost btn-icon" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Arkaya al" title="Arkaya al"><ArrowRight size={18} /></button>
+                    <button className="btn-ghost btn-icon" onClick={() => remove(p)} aria-label="Fotoğrafı sil" title="Sil"><Trash2 size={18} /></button>
                   </div>
                 </div>
               </article>

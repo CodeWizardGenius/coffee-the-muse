@@ -4,7 +4,7 @@
 
 .masa-page {
   min-height: 100svh;
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.14), transparent 28rem),
     var(--cream);
@@ -22,9 +22,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: 68px;
-  padding: calc(0.6rem + env(safe-area-inset-top)) clamp(1rem, 4vw, 2.4rem) 0.6rem;
+  gap: var(--space-2);
+  min-height: 72px;
+  padding: calc(var(--space-1) + env(safe-area-inset-top)) var(--space-2-4) var(--space-1);
   color: var(--cream);
   background: rgba(30, 20, 16, 0.94);
   border-bottom: 1px solid rgba(243, 235, 221, 0.12);
@@ -35,13 +35,13 @@
 .masa-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .masa-brand__mark {
   width: auto;
-  height: 36px;
+  height: 40px;
 }
 
 .masa-brand__text {
@@ -58,7 +58,7 @@
 }
 
 .masa-brand__text strong {
-  margin-top: 0.2rem;
+  margin-top: var(--space-half);
   font-family: var(--font-serif);
   font-size: 1rem;
   font-weight: 400;
@@ -68,15 +68,15 @@
 .masa-header__actions {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--space-1);
   flex: 0 0 auto;
 }
 
 .masa-table {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0.35rem 0.7rem;
+  min-height: 32px;
+  padding: var(--space-half) var(--space-1);
   color: var(--espresso);
   background: var(--copper-light);
   border-radius: 999px;
@@ -88,8 +88,8 @@
 }
 
 .masa-install {
-  min-height: 34px;
-  padding: 0.35rem 0.7rem;
+  min-height: 48px;
+  padding: var(--space-half) var(--space-1);
   color: var(--cream);
   background: transparent;
   border: 1px solid var(--line-light-strong);
@@ -110,9 +110,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.9rem clamp(1rem, 4vw, 2.4rem);
+  padding: var(--space-2) var(--space-2-4);
   color: var(--espresso);
   background: var(--copper-light);
   font-size: 0.72rem;
@@ -129,8 +129,8 @@
 
 .ios-hint button {
   flex: 0 0 auto;
-  min-height: 28px;
-  padding: 0.2rem 0.55rem;
+  min-height: 48px;
+  padding: var(--space-half) var(--space-1);
   color: var(--espresso);
   background: rgba(30, 20, 16, 0.08);
   border: 1px solid rgba(30, 20, 16, 0.18);
@@ -148,33 +148,33 @@
 .masa-panel__inner {
   width: min(100% - 2rem, 760px);
   margin-inline: auto;
-  padding: clamp(1.6rem, 4vw, 3rem) 0 clamp(2rem, 6vw, 4rem);
+  padding: var(--space-3-6) 0 var(--space-4-8);
 }
 
 .masa-intro {
-  padding-bottom: clamp(1.4rem, 3vw, 2rem);
+  padding-bottom: var(--space-3-4);
 }
 
 .masa-intro--compact {
-  padding-bottom: 1.6rem;
+  padding-bottom: var(--space-3);
 }
 
 /* Menü sekmesi: gözün ineceği yer ürünler, üst kısım alçak kalır */
 #panel-menu .masa-panel__inner {
-  padding-top: 1rem;
+  padding-top: var(--space-2);
 }
 
 #panel-menu .masa-intro {
-  padding-bottom: 0.9rem;
+  padding-bottom: var(--space-2);
 }
 
 #panel-menu .masa-title {
-  margin-top: 0.3rem;
+  margin-top: var(--space-half);
   font-size: 2.75rem;
 }
 
 #panel-menu .masa-lead {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   line-height: 1.5;
 }
 
@@ -187,7 +187,7 @@
 }
 
 .masa-title {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   font-family: var(--font-serif);
   font-size: clamp(3rem, 15vw, 5.5rem);
   font-weight: 340;
@@ -201,7 +201,7 @@
 
 .masa-lead {
   max-width: 32rem;
-  margin-top: 1rem;
+  margin-top: var(--space-2);
   color: var(--ink-soft);
   font-size: 0.82rem;
   line-height: 1.75;
@@ -212,10 +212,10 @@
   position: relative;
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: var(--space-1);
   overflow: hidden;
-  margin-bottom: 0.75rem;
-  padding: 0.625rem;
+  margin-bottom: var(--space-1);
+  padding: var(--space-1);
   color: var(--cream);
   background:
     radial-gradient(circle at 88% 12%, rgba(192, 133, 82, 0.24), transparent 42%),
@@ -245,8 +245,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-self: center;
-  column-gap: 0.75rem;
-  padding-right: 0.4rem;
+  column-gap: var(--space-1);
+  padding-right: var(--space-1);
 }
 
 .masa-daily__body h2,
@@ -277,7 +277,7 @@
 }
 
 .masa-daily__body h2 {
-  margin-top: 0.15rem;
+  margin-top: var(--space-half);
   font-family: var(--font-serif);
   font-size: 1.2rem;
   font-weight: 400;
@@ -286,14 +286,14 @@
 }
 
 .masa-daily__body > p:not(.masa-daily__label) {
-  margin-top: 0.3rem;
+  margin-top: var(--space-half);
   color: rgba(243, 235, 221, 0.62);
   font-size: 0.68rem;
   line-height: 1.55;
 }
 
 .masa-link-button {
-  margin-top: 0.55rem;
+  margin-top: var(--space-1);
   padding: 0;
   color: var(--copper-light);
   background: transparent;
@@ -311,7 +311,7 @@
   z-index: 1;
   grid-column: 1 / -1;
   margin: 0;
-  padding-top: 0.7rem;
+  padding-top: var(--space-1);
   color: var(--copper-light);
   border-top: 1px solid var(--line-light);
   font-size: 0.7rem;
@@ -328,8 +328,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.9rem;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
   background: rgba(255, 255, 255, 0.52);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -341,8 +341,8 @@
 }
 
 .masa-search svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   color: var(--ink-soft);
 }
@@ -366,8 +366,8 @@
 
 .masa-search button {
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   color: var(--espresso);
   background: rgba(30, 20, 16, 0.08);
@@ -384,9 +384,9 @@
 /* Filtreler */
 .masa-filters {
   display: flex;
-  gap: 0.45rem;
-  margin: 0.6rem -1rem 0;
-  padding: 0 1rem 0.25rem;
+  gap: var(--space-1);
+  margin: var(--space-1) calc(var(--space-2) * -1) 0;
+  padding: 0 var(--space-2) var(--space-half);
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -398,8 +398,8 @@
 
 .masa-filter {
   flex: 0 0 auto;
-  min-height: 38px;
-  padding: 0.4rem 0.8rem;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
   color: var(--ink-soft);
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid var(--line);
@@ -424,7 +424,7 @@
 
 /* Alerjen anahtarı */
 .allergen-legend {
-  margin-top: 0.25rem;
+  margin-top: var(--space-half);
   color: var(--ink-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -433,7 +433,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
+  min-height: 48px;
   cursor: pointer;
   font-size: 0.6rem;
   font-weight: 700;
@@ -449,12 +449,12 @@
 .allergen-legend__items {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  padding-bottom: 0.6rem;
+  gap: var(--space-half);
+  padding-bottom: var(--space-1);
 }
 
 .allergen-legend p {
-  padding-bottom: 0.85rem;
+  padding-bottom: var(--space-2);
   color: var(--ink-soft);
   font-size: 0.62rem;
   line-height: 1.6;
@@ -462,12 +462,12 @@
 
 /* Ürün listesi */
 .masa-items {
-  margin-top: 0.25rem;
+  margin-top: var(--space-half);
 }
 
 .masa-loading,
 .masa-empty {
-  padding: 1.4rem 0;
+  padding: var(--space-3) 0;
   color: var(--ink-soft);
   font-size: 0.8rem;
 }
@@ -477,7 +477,7 @@
 }
 
 .masa-item {
-  padding: 1.05rem 0 1.15rem;
+  padding: var(--space-2) 0 var(--space-2);
   border-bottom: 1px solid var(--line);
 }
 
@@ -489,14 +489,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-2);
 }
 
 .masa-item__title {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: var(--space-1);
 }
 
 .masa-item__title h2 {
@@ -518,7 +518,7 @@
 .masa-item__price {
   flex: 0 1 auto;
   max-width: 50%;
-  padding-top: 0.25rem;
+  padding-top: var(--space-half);
   color: var(--ink);
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
@@ -529,7 +529,7 @@
 
 .masa-item__desc {
   max-width: 42rem;
-  margin-top: 0.2rem;
+  margin-top: var(--space-half);
   color: #6b5c50;
   font-size: 0.8125rem;
   line-height: 1.55;
@@ -539,15 +539,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.55rem;
+  gap: var(--space-half);
+  margin-top: var(--space-1);
 }
 
 .masa-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.5rem;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-1);
   border-radius: 999px;
   font-size: 0.5rem;
   font-weight: 800;
@@ -559,7 +559,7 @@
 /* Rozetler geri planda: yalnızca "Bugün yok" dolu renktir */
 .masa-item .masa-badge:not(.masa-badge--soldout) {
   padding-inline: 0;
-  margin-right: 0.35rem;
+  margin-right: var(--space-half);
   color: #6b5c50;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -581,8 +581,8 @@
 }
 
 .masa-order-note {
-  margin-top: 1.8rem;
-  padding: 0.9rem 1rem;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-2);
   color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -600,8 +600,8 @@
 
 /* Garson / hesap çağrısı */
 .masa-call {
-  margin-top: 1.8rem;
-  padding: clamp(1rem, 3.5vw, 1.4rem);
+  margin-top: var(--space-4);
+  padding: var(--space-2-3);
   color: var(--cream);
   background:
     radial-gradient(circle at 90% 0%, rgba(192, 133, 82, 0.2), transparent 55%),
@@ -623,17 +623,17 @@
 .masa-call__actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin-top: 0.85rem;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .masa-call__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-1);
   min-height: 56px;
-  padding: 0.6rem 0.8rem;
+  padding: var(--space-1) var(--space-2);
   color: var(--espresso);
   background: var(--copper-light);
   border: 1px solid var(--copper-light);
@@ -647,8 +647,8 @@
 
 .masa-call__button svg {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
 .masa-call__button:hover:not(:disabled) {
@@ -673,7 +673,7 @@
 
 .masa-call__status {
   min-height: 1.2rem;
-  margin-top: 0.7rem;
+  margin-top: var(--space-1);
   color: rgba(243, 235, 221, 0.78);
   font-size: 0.66rem;
   line-height: 1.55;
@@ -684,7 +684,7 @@
 }
 
 .masa-call__code {
-  margin-top: 0.8rem;
+  margin-top: var(--space-2);
 }
 
 .masa-call__code[hidden] {
@@ -693,21 +693,21 @@
 
 .masa-call__code label {
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-1);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .masa-call__code-row {
   display: flex;
-  gap: 0.6rem;
+  gap: var(--space-1);
 }
 
 .masa-call__code input {
   flex: 1;
   min-width: 0;
   min-height: 48px;
-  padding: 0 0.9rem;
+  padding: 0 var(--space-2);
   color: var(--espresso);
   background: var(--cream);
   border: 1px solid var(--cream);
@@ -719,7 +719,7 @@
 
 .masa-call__code button {
   min-height: 48px;
-  padding: 0 1.2rem;
+  padding: 0 var(--space-2);
   color: var(--espresso);
   background: var(--copper-light);
   border: 0;
@@ -742,7 +742,7 @@
 
 /* Sadakat kartı */
 .loyalty-soon {
-  padding: clamp(1.2rem, 4vw, 2rem);
+  padding: var(--space-2-4);
   color: var(--cream);
   background:
     radial-gradient(circle at 90% 10%, rgba(192, 133, 82, 0.22), transparent 45%),
@@ -756,7 +756,7 @@
 }
 
 .loyalty-soon h2 {
-  margin-top: 0.45rem;
+  margin-top: var(--space-1);
   font-family: var(--font-serif);
   font-size: clamp(1.8rem, 6vw, 2.6rem);
   font-weight: 350;
@@ -766,7 +766,7 @@
 
 .loyalty-soon p:last-child {
   max-width: 30rem;
-  margin-top: 0.7rem;
+  margin-top: var(--space-1);
   color: rgba(243, 235, 221, 0.66);
   font-size: 0.75rem;
   line-height: 1.7;
@@ -775,7 +775,7 @@
 .loyalty-card {
   position: relative;
   overflow: hidden;
-  padding: 1.15rem;
+  padding: var(--space-2);
   color: var(--cream);
   background:
     radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.3), transparent 46%),
@@ -804,7 +804,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-2);
 }
 
 .loyalty-card__brand {
@@ -830,8 +830,8 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   justify-items: center;
-  gap: 0.55rem;
-  margin: 1.15rem 0 1rem;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-2);
 }
 
 .stamp {
@@ -913,8 +913,8 @@
 }
 
 .reward-banner {
-  margin-top: 0.9rem;
-  padding: 0.85rem 1rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   color: var(--espresso);
   background: var(--copper-light);
   border-radius: 10px;
@@ -931,7 +931,7 @@
 }
 
 .loyalty-status {
-  margin-top: 0.8rem;
+  margin-top: var(--space-2);
   color: var(--ink-soft);
   font-size: 0.7rem;
   line-height: 1.55;
@@ -944,9 +944,9 @@
 .card-qr {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-top: 1.15rem;
-  padding: 0.9rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2);
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -958,9 +958,9 @@
 
 .card-qr__code {
   flex: 0 0 auto;
-  width: 124px;
-  height: 124px;
-  padding: 9px;
+  width: 128px;
+  height: 128px;
+  padding: var(--space-1);
   background: #fff;
   border-radius: 6px;
 }
@@ -978,14 +978,14 @@
 }
 
 .card-qr p {
-  margin-top: 0.3rem;
+  margin-top: var(--space-half);
   color: var(--ink-soft);
   font-size: 0.66rem;
   line-height: 1.6;
 }
 
 .card-backup {
-  margin-top: 1.2rem;
+  margin-top: var(--space-2);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -1008,7 +1008,7 @@
 }
 
 .card-backup__body {
-  padding-bottom: 1rem;
+  padding-bottom: var(--space-2);
 }
 
 .card-backup__body > p {
@@ -1020,13 +1020,13 @@
 .backup-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .backup-row code {
   flex: 1 1 auto;
-  padding: 0.7rem 0.8rem;
+  padding: var(--space-1) var(--space-2);
   color: var(--espresso);
   background: rgba(192, 133, 82, 0.12);
   border: 1px dashed rgba(192, 133, 82, 0.5);
@@ -1041,8 +1041,8 @@
 .backup-row button,
 .restore-form button,
 .card-history button {
-  min-height: 38px;
-  padding: 0.4rem 0.7rem;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-1);
   color: var(--cream);
   background: var(--espresso);
   border: 1px solid var(--espresso);
@@ -1054,7 +1054,7 @@
 }
 
 .restore-form {
-  margin-top: 1rem;
+  margin-top: var(--space-2);
 }
 
 .restore-form label {
@@ -1067,14 +1067,14 @@
 
 .restore-form__row {
   display: flex;
-  gap: 0.45rem;
-  margin-top: 0.4rem;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .restore-form input {
   width: 100%;
-  min-height: 40px;
-  padding: 0.45rem 0.6rem;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-1);
   color: var(--ink);
   background: #fff;
   border: 1px solid var(--line);
@@ -1084,22 +1084,22 @@
 }
 
 .card-backup__note {
-  margin-top: 0.8rem;
+  margin-top: var(--space-2);
   color: var(--ink-soft);
   font-size: 0.58rem;
   line-height: 1.6;
 }
 
 .card-history {
-  margin-top: 1.6rem;
+  margin-top: var(--space-3);
 }
 
 .card-history__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .card-history__head h2 {
@@ -1118,8 +1118,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.55rem 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 0.68rem;
@@ -1136,23 +1136,28 @@
 }
 
 .masa-fineprint {
-  margin-top: 1.2rem;
+  margin-top: var(--space-2);
   color: var(--ink-soft);
   font-size: 0.6rem;
   line-height: 1.65;
 }
 
+/* Çevrimdışı kartta açıklama kartın üstünde durur */
+.masa-fineprint ~ .loyalty-card {
+  margin-top: var(--space-2);
+}
+
 /* Yorum */
 .review-actions {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-1);
 }
 
 .review-action {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 1rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1171,8 +1176,8 @@
 .review-action__icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   flex: 0 0 auto;
   color: var(--cream);
   background: var(--espresso);
@@ -1197,7 +1202,7 @@
 }
 
 .review-action small {
-  margin-top: 0.1rem;
+  margin-top: var(--space-half);
   color: var(--ink-soft);
   font-size: 0.62rem;
 }
@@ -1207,8 +1212,8 @@
 }
 
 .review-note {
-  margin-top: 1.5rem;
-  padding: 1rem;
+  margin-top: var(--space-3);
+  padding: var(--space-2);
   background: rgba(192, 133, 82, 0.09);
   border: 1px solid rgba(192, 133, 82, 0.24);
   border-radius: 12px;
@@ -1221,7 +1226,7 @@
 }
 
 .review-note p {
-  margin-top: 0.4rem;
+  margin-top: var(--space-1);
   color: var(--ink-soft);
   font-size: 0.68rem;
   line-height: 1.65;
@@ -1236,7 +1241,7 @@
   z-index: 150;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 0.3rem max(0.5rem, env(safe-area-inset-right)) calc(0.3rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  padding: var(--space-half) max(var(--space-1), env(safe-area-inset-right)) calc(var(--space-half) + env(safe-area-inset-bottom)) max(var(--space-1), env(safe-area-inset-left));
   background: rgba(20, 13, 10, 0.97);
   border-top: 1px solid rgba(243, 235, 221, 0.12);
   -webkit-backdrop-filter: blur(16px);
@@ -1248,9 +1253,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.18rem;
-  min-height: 58px;
-  padding: 0.3rem;
+  gap: var(--space-half);
+  min-height: 56px;
+  padding: var(--space-half);
   color: rgba(243, 235, 221, 0.48);
   background: transparent;
   border: 0;
@@ -1261,8 +1266,8 @@
 }
 
 .masa-tab svg {
-  width: 21px;
-  height: 21px;
+  width: 24px;
+  height: 24px;
 }
 
 .masa-tab.is-active {
@@ -1277,13 +1282,13 @@
 /* Toast */
 .muse-toast {
   position: fixed;
-  right: 1rem;
-  bottom: calc(82px + env(safe-area-inset-bottom));
-  left: 1rem;
+  right: var(--space-2);
+  bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
+  left: var(--space-2);
   z-index: 200;
   max-width: 30rem;
   margin-inline: auto;
-  padding: 0.85rem 1rem;
+  padding: var(--space-2) var(--space-2);
   color: var(--cream);
   background: var(--espresso);
   border: 1px solid rgba(243, 235, 221, 0.18);
@@ -1306,7 +1311,7 @@
   display: grid;
   place-items: center;
   min-height: 100svh;
-  padding: 2rem 1rem;
+  padding: var(--space-4) var(--space-2);
   background: var(--espresso);
   color: var(--cream);
 }
@@ -1319,11 +1324,11 @@
 .offline-card__logo {
   width: min(200px, 60vw);
   height: auto;
-  margin: 0 auto 1.4rem;
+  margin: 0 auto var(--space-3);
 }
 
 .offline-card h1 {
-  margin-top: 0.5rem;
+  margin-top: var(--space-1);
   font-family: var(--font-serif);
   font-size: clamp(2rem, 8vw, 3rem);
   font-weight: 350;
@@ -1331,14 +1336,14 @@
 }
 
 .offline-card p {
-  margin-top: 0.8rem;
+  margin-top: var(--space-2);
   color: rgba(243, 235, 221, 0.62);
   font-size: 0.82rem;
   line-height: 1.7;
 }
 
 .offline-card .btn {
-  margin-top: 1.4rem;
+  margin-top: var(--space-3);
 }
 
 /* Tablet / masaüstü */
@@ -1348,17 +1353,17 @@
   }
 
   .masa-header {
-    min-height: 76px;
-    padding-inline: clamp(2rem, 5vw, 4rem);
+    min-height: 80px;
+    padding-inline: var(--space-4-8);
   }
 
   .masa-main {
-    padding-bottom: 6.5rem;
+    padding-bottom: var(--space-12);
   }
 
   .masa-panel__inner {
     width: min(100% - 3rem, 820px);
-    padding-top: 3.5rem;
+    padding-top: var(--space-6);
   }
 
   .masa-title {
@@ -1366,7 +1371,7 @@
   }
 
   #panel-menu .masa-panel__inner {
-    padding-top: 2rem;
+    padding-top: var(--space-4);
   }
 
   #panel-menu .masa-title {
@@ -1375,13 +1380,13 @@
 
   .masa-daily {
     grid-template-columns: 6rem minmax(0, 1fr);
-    gap: 1rem;
+    gap: var(--space-2);
   }
 
   .masa-items {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2.5rem;
+    column-gap: var(--space-6);
   }
 
   .masa-item {
@@ -1391,39 +1396,39 @@
   .masa-tabs {
     position: fixed;
     right: auto;
-    bottom: 1rem;
+    bottom: var(--space-2);
     left: 50%;
     width: min(100% - 3rem, 30rem);
     margin: 0;
     border: 1px solid rgba(243, 235, 221, 0.14);
     border-radius: 999px;
-    padding: 0.3rem;
+    padding: var(--space-half);
     transform: translateX(-50%);
   }
 
   .masa-tab {
     flex-direction: row;
-    gap: 0.45rem;
+    gap: var(--space-1);
     min-height: 48px;
     border-radius: 999px;
   }
 
   .masa-tab svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 
   .muse-toast {
-    bottom: 6rem;
+    bottom: var(--space-12);
   }
 
   .stamp-grid {
-    gap: 0.8rem;
+    gap: var(--space-2);
   }
 
   .card-qr__code {
-    width: 148px;
-    height: 148px;
+    width: 144px;
+    height: 144px;
   }
 }
 
@@ -1439,14 +1444,14 @@
 }
 
 .masa-item__price.is-ask {
-  padding-top: 0.5rem;
+  padding-top: var(--space-1);
   color: #6b5c50;
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .masa-item__note {
-  margin-top: 0.35rem;
+  margin-top: var(--space-half);
   color: #6b5c50;
   font-size: 0.75rem;
   line-height: 1.5;
@@ -1458,9 +1463,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.6rem;
-  padding: 1.1rem;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2);
   color: var(--cream);
   background:
     radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.2), transparent 45%),
@@ -1473,7 +1478,7 @@
 }
 
 .masa-after h2 {
-  margin-top: 0.3rem;
+  margin-top: var(--space-half);
   font-family: var(--font-serif);
   font-size: clamp(1.4rem, 5vw, 1.9rem);
   font-weight: 400;
@@ -1483,7 +1488,7 @@
 
 .masa-after p:not(.masa-eyebrow) {
   max-width: 28rem;
-  margin-top: 0.35rem;
+  margin-top: var(--space-half);
   color: rgba(243, 235, 221, 0.62);
   font-size: 0.68rem;
   line-height: 1.6;
@@ -1492,16 +1497,16 @@
 .masa-after__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: var(--space-1);
 }
 
 .masa-after__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  min-height: 42px;
-  padding: 0.5rem 0.8rem;
+  gap: var(--space-half);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
   color: var(--cream);
   border: 1px solid var(--line-light-strong);
   border-radius: 999px;
@@ -1558,7 +1563,7 @@
   .masa-after__link,
   .masa-install,
   .masa-tab {
-    min-height: 44px;
+    min-height: 48px;
   }
 
   .masa-brand {

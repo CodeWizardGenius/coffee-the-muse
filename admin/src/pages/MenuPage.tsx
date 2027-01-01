@@ -106,10 +106,10 @@ export function MenuPage() {
         ) : null; })}
       </section>, document.body)}
 
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <Tabs value={tab} onChange={setTab} items={[["items", `Ürünler (${data.items.length})`], ["cats", `Kategoriler (${cats.length})`]]} />
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             <button className="btn-ghost" onClick={() => window.print()}><Printer size={18} /> Yazdır / PDF</button>
             {tab === "items" && <button className="btn-ghost" disabled={!pos} onClick={() => setAdding(true)}><Store size={18} /> Kasadan ekle</button>}
             {tab === "items" ? <button className="btn-primary" onClick={() => setEdit(blank(cat || cats[0]?.id || ""))}><Plus size={20} /> Yeni ürün</button>
@@ -118,7 +118,7 @@ export function MenuPage() {
         </div>
 
         {linked && !pos && posErr && <Notice error>Kasa okunamadı, bağlı ürünlerin fiyatı görünmüyor. {posErr}</Notice>}
-        {tab === "items" && absent > 0 && <div className="card flex flex-wrap items-center gap-3 !border-caramel">
+        {tab === "items" && absent > 0 && <div className="card flex flex-wrap items-center gap-2 !border-caramel">
           <Store size={24} className="shrink-0" /><p className="min-w-0 flex-1"><b>Kasadaki {absent} ürün sitede yok.</b> {linked ? "Eklemek istemediklerinizin işaretini kaldırın, bir daha sorulmaz." : "Alırsanız fiyatlar kasadan gelir, iki yerde ayrı ayrı değiştirmeniz gerekmez."}</p>
           <button className="btn-primary" onClick={() => setAdding(true)}>Ürünlere bak</button></div>}
 
@@ -126,16 +126,16 @@ export function MenuPage() {
           <p className="py-2 opacity-70">Sitedeki sırayla görünür. Oklarla değiştirin.</p>
           {cats.map((x, n) => (
             <div key={x.id} className="flex items-center gap-2 border-t border-espresso/10 py-2 dark:border-cream/10">
-              <button className="btn-ghost !px-3" disabled={!n} onClick={() => moveCat(n, -1)} aria-label={`${x.name} yukarı`}><ArrowUp size={18} /></button>
-              <button className="btn-ghost !px-3" disabled={n === cats.length - 1} onClick={() => moveCat(n, 1)} aria-label={`${x.name} aşağı`}><ArrowDown size={18} /></button>
+              <button className="btn-ghost btn-icon" disabled={!n} onClick={() => moveCat(n, -1)} aria-label={`${x.name} yukarı`}><ArrowUp size={18} /></button>
+              <button className="btn-ghost btn-icon" disabled={n === cats.length - 1} onClick={() => moveCat(n, 1)} aria-label={`${x.name} aşağı`}><ArrowDown size={18} /></button>
               <div className="min-w-0 flex-1 pl-2"><span className="flex flex-wrap items-center gap-2"><b>{x.name}</b>{x.hidden && <Pill tone="wait">Gizli</Pill>}</span><div className="truncate text-sm opacity-70">{data.items.filter((i) => i.category === x.id).length} ürün{x.description && ` · ${x.description}`}</div></div>
-              <button className="btn-ghost !px-3" onClick={() => setCatEdit(x)} aria-label={`${x.name} düzenle`}><Pencil size={18} /></button>
-              <button className="btn-ghost !px-3" onClick={() => delCat(x)} aria-label={`${x.name} sil`}><Trash2 size={18} /></button>
+              <button className="btn-ghost btn-icon" onClick={() => setCatEdit(x)} aria-label={`${x.name} düzenle`}><Pencil size={18} /></button>
+              <button className="btn-ghost btn-icon" onClick={() => delCat(x)} aria-label={`${x.name} sil`}><Trash2 size={18} /></button>
             </div>
           ))}
           {!cats.length && <Empty icon={FolderOpen} title="Henüz kategori yok" text="Ürün eklemeden önce bir kategori açın." />}
         </div> : <>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <SearchBox value={q} onChange={setQ} placeholder="Ürün ara…" />
             {(Object.keys(FILTERS) as Filter[]).filter((f) => f !== "loose" || linked).map((f) => <Chip key={f} on={filter === f} onClick={() => setFilter(f)} count={items.filter(FILTERS[f][1]).length}>{FILTERS[f][0]}</Chip>)}
           </div>
@@ -143,24 +143,24 @@ export function MenuPage() {
 
           {groups.map(({ x, items }) => {
             const all = items.every((i) => sel.includes(i.id));
-            return <section key={x.id} className="card !py-3">
-              <div className="flex items-center gap-3 pb-2">
-                <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={all} onChange={() => setSel(all ? sel.filter((s) => !items.some((i) => i.id === s)) : [...new Set([...sel, ...items.map((i) => i.id)])])} aria-label={`${x.name}: hepsini seç`} />
+            return <section key={x.id} className="card !py-4">
+              <div className="flex items-center gap-4 pb-2">
+                <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={all} onChange={() => setSel(all ? sel.filter((s) => !items.some((i) => i.id === s)) : [...new Set([...sel, ...items.map((i) => i.id)])])} aria-label={`${x.name}: hepsini seç`} />
                 <h2 className="text-xl">{x.name}</h2>{x.hidden && <Pill tone="wait">Kategori gizli</Pill>}<span className="text-sm opacity-60">{items.length} ürün</span>
               </div>
               {items.map((i) => (
-                <div key={i.id} className={`flex items-center gap-3 border-t border-espresso/10 py-2 dark:border-cream/10 ${sel.includes(i.id) ? "-mx-2 rounded-lg bg-caramel/15 px-2" : ""}`}>
-                  <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label={`${i.name} seç`} />
-                  <button className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80" onClick={() => openItem(i.id)} aria-label={`${i.name} düzenle`}>
+                <div key={i.id} className={`flex items-center gap-4 border-t border-espresso/10 py-2 dark:border-cream/10 ${sel.includes(i.id) ? "-mx-2 rounded-lg bg-caramel/15 px-2" : ""}`}>
+                  <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((s) => s !== i.id))} aria-label={`${i.name} seç`} />
+                  <button className="flex min-w-0 flex-1 items-center gap-4 rounded-xl text-left hover:opacity-80" onClick={() => openItem(i.id)} aria-label={`${i.name} düzenle`}>
                     <Thumb src={i.image} icon={Coffee} className="h-12 w-12" />
                     <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><b>{i.name}</b>{i.featured && <Star size={16} fill="currentColor" className="text-caramel" aria-label="Ana sayfada öne çıkıyor" />}{i.hidden && <Pill tone="wait">Gizli</Pill>}{isGone(i, till) ? <Pill tone="bad">Kasada silinmiş, sitede görünmez</Pill> : i.available === false && <Pill tone="bad">Tükendi</Pill>}</span>
                       <span className="block truncate text-sm opacity-70">{i.description || "Açıklama yok"}</span></span>
                   </button>
-                  {i.posId ? <span className="flex shrink-0 items-center gap-1.5 px-2 font-semibold tabular-nums" title="Fiyat ve durum kasadan gelir"><Link2 size={16} className="opacity-60" aria-label="Kasaya bağlı" />{priceText(i) || "—"}</span>
+                  {i.posId ? <span className="flex shrink-0 items-center gap-2 px-2 font-semibold tabular-nums" title="Fiyat ve durum kasadan gelir"><Link2 size={16} className="opacity-60" aria-label="Kasaya bağlı" />{priceText(i) || "—"}</span>
                     : hasSizes(i) ? <button className="shrink-0 rounded-lg px-2 py-2 text-right text-sm font-semibold hover:bg-caramel/20" onClick={() => openItem(i.id)} title="Boy fiyatlarını düzenle">{priceText(i)}</button>
                     : <PriceInput name={i.name} value={i.price} onChange={(price) => patchMany([i.id], { price })} />}
                   {!i.posId && <Toggle checked={i.available !== false} onChange={(v) => patchMany([i.id], { available: v })} label={`${i.name} var`} hideLabel />}
-                  <button className="btn-ghost !px-3" onClick={() => openItem(i.id)} aria-label={`${i.name} düzenle`}><Pencil size={18} /></button>
+                  <button className="btn-ghost btn-icon" onClick={() => openItem(i.id)} aria-label={`${i.name} düzenle`}><Pencil size={18} /></button>
                 </div>
               ))}
             </section>;
@@ -168,18 +168,18 @@ export function MenuPage() {
           {!groups.length && (data.items.length ? <Empty icon={SearchX} title="Ürün bulunamadı"><button className="btn-ghost" onClick={() => { setQ(""); setCat(""); setFilter("all"); }}>Bütün ürünleri göster</button></Empty>
             : <Empty icon={Coffee} title="Menüde henüz ürün yok"><button className="btn-primary" onClick={() => setEdit(blank(cats[0]?.id || ""))}><Plus size={20} /> İlk ürünü ekle</button></Empty>)}
 
-          {picked.length > 0 && <div role="region" aria-label="Seçilen ürünler" className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-2xl bg-espresso p-3 text-cream shadow-2xl dark:border dark:border-cream/25">
+          {picked.length > 0 && <div role="region" aria-label="Seçilen ürünler" className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-2xl bg-espresso p-2 text-cream shadow-2xl dark:border dark:border-cream/25">
             <b className="mr-auto pl-2">{picked.length} ürün seçildi</b>
-            {shownIds.some((id) => !sel.includes(id)) && <button className="btn !min-h-[44px] !px-3 !py-2 hover:bg-white/10" onClick={() => setSel([...new Set([...sel, ...shownIds])])}>Görünenlerin hepsi</button>}
+            {shownIds.some((id) => !sel.includes(id)) && <button className="btn !px-4 hover:bg-white/10" onClick={() => setSel([...new Set([...sel, ...shownIds])])}>Görünenlerin hepsi</button>}
             {own.length === picked.length && <>
-              <button className="btn-primary !min-h-[44px] !px-4 !py-2" onClick={() => setBulk("price")}><Percent size={18} /> Fiyatları değiştir</button>
-              <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: false }); setSel([]); }}>Tükendi yap</button>
-              <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { available: true }); setSel([]); }}>Var yap</button></>}
-            <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => setBulk("allergen")}><Wheat size={18} /> Alerjen gir</button>
-            {picked.some((i) => !i.hidden) && <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: true }); setSel([]); }}><EyeOff size={18} /> Gizle</button>}
-            {picked.some((i) => i.hidden) && <button className="btn !min-h-[44px] border border-cream/30 !px-3 !py-2 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: undefined }); setSel([]); }}>Göster</button>}
-            <select className="min-h-[44px] rounded-xl border border-cream/30 bg-espresso px-3 font-semibold" value="" aria-label="Kategoriye taşı" onChange={(e) => { patchMany(sel, { category: e.target.value }); setSel([]); }}><option value="" disabled>Kategoriye taşı…</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-            <button className="btn !min-h-[44px] !px-3 !py-2 hover:bg-white/10" onClick={() => setSel([])} aria-label="Seçimi bırak"><X size={20} /></button>
+              <button className="btn-primary !px-4" onClick={() => setBulk("price")}><Percent size={18} /> Fiyatları değiştir</button>
+              <button className="btn border border-cream/30 !px-4 hover:bg-white/10" onClick={() => { patchMany(sel, { available: false }); setSel([]); }}>Tükendi yap</button>
+              <button className="btn border border-cream/30 !px-4 hover:bg-white/10" onClick={() => { patchMany(sel, { available: true }); setSel([]); }}>Var yap</button></>}
+            <button className="btn border border-cream/30 !px-4 hover:bg-white/10" onClick={() => setBulk("allergen")}><Wheat size={18} /> Alerjen gir</button>
+            {picked.some((i) => !i.hidden) && <button className="btn border border-cream/30 !px-4 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: true }); setSel([]); }}><EyeOff size={18} /> Gizle</button>}
+            {picked.some((i) => i.hidden) && <button className="btn border border-cream/30 !px-4 hover:bg-white/10" onClick={() => { patchMany(sel, { hidden: undefined }); setSel([]); }}>Göster</button>}
+            <select className="min-h-[48px] rounded-xl border border-cream/30 bg-espresso px-4 font-semibold" value="" aria-label="Kategoriye taşı" onChange={(e) => { patchMany(sel, { category: e.target.value }); setSel([]); }}><option value="" disabled>Kategoriye taşı…</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <button className="btn btn-icon hover:bg-white/10" onClick={() => setSel([])} aria-label="Seçimi bırak"><X size={20} /></button>
           </div>}
         </>}
       </div>
@@ -204,9 +204,9 @@ function PriceInput({ name, value, onChange, className = "!w-28" }: { name: stri
   const [text, setText] = useState(fmtPrice(value));
   const parsed = text.trim() ? readPrice(text) : null;
   useEffect(() => { if (parsed !== value) setText(fmtPrice(value)); }, [value]);
-  return <span className="relative shrink-0"><input className={`field !min-h-[44px] !py-2 !pl-3 !pr-8 text-right font-semibold ${className} ${parsed === undefined ? "!border-red-600 text-red-600" : ""}`} inputMode="decimal" placeholder="Fiyat" aria-label={`${name} fiyatı`} aria-invalid={parsed === undefined} title={parsed === undefined ? "Yalnızca rakam yazın. Örnek: 120 ya da 120,50" : undefined}
+  return <span className="relative shrink-0"><input className={`field !pl-2 !pr-8 text-right font-semibold ${className} ${parsed === undefined ? "!border-red-600 text-red-600" : ""}`} inputMode="decimal" placeholder="Fiyat" aria-label={`${name} fiyatı`} aria-invalid={parsed === undefined} title={parsed === undefined ? "Yalnızca rakam yazın. Örnek: 120 ya da 120,50" : undefined}
     value={text} onFocus={(e) => e.target.select()} onBlur={() => { if (parsed === undefined) setText(fmtPrice(value)); }}
-    onChange={(e) => { const t = e.target.value, v = t.trim() ? readPrice(t) : null; setText(t); if (v !== undefined && v !== value) onChange(v); }} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-60">₺</span></span>;
+    onChange={(e) => { const t = e.target.value, v = t.trim() ? readPrice(t) : null; setText(t); if (v !== undefined && v !== value) onChange(v); }} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 opacity-60">₺</span></span>;
 }
 
 const ApplyHint = () => <p className="mr-auto text-sm opacity-70">Siteye çıkması için ardından <b>Yayınla</b>'ya basın.</p>;
@@ -251,16 +251,16 @@ function ItemModal({ item, cats, products, taken, till, onClose, onSave, onDelet
   const toggle = (arr: string[] | undefined, x: string) => ((arr || []).includes(x) ? (arr || []).filter((y) => y !== x) : [...(arr || []), x]);
   return <Modal title={item.id ? "Ürünü düzenle" : "Yeni ürün"} onClose={onClose} footer={<>
     {item.id && <button className="btn-ghost" onClick={onDelete}><Trash2 size={18} /> Sil</button>}<ApplyHint /><button form="item-form" className="btn-primary" disabled={!v.name.trim() || !v.category}>Tamam</button></>}>
-    <form id="item-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); onSave({ ...v, name: v.name.trim() }); }}>
+    <form id="item-form" className="space-y-6" onSubmit={(e) => { e.preventDefault(); onSave({ ...v, name: v.name.trim() }); }}>
       <Field label="Ürün adı"><input className="field" value={v.name} required onChange={(e) => set({ name: e.target.value })} autoFocus={!item.id} /></Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <Field label="Kategori"><select className="field" required value={v.category} onChange={(e) => set({ category: e.target.value })}><option value="" disabled>Seçin</option>{cats.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
         <div><span className="label">Fiyat</span>{v.posId ? <p className="flex min-h-[48px] items-center gap-2 text-lg font-semibold"><Link2 size={18} className="opacity-60" aria-hidden="true" />{priceText(fromTill(v, till)) || "—"}</p>
-          : <PriceInput name="Ürün" className="!min-h-[48px] !w-full" value={v.price} onChange={(price) => set({ price })} />}</div>
+          : <PriceInput name="Ürün" className="!w-full" value={v.price} onChange={(price) => set({ price })} />}</div>
       </div>
       {(products.length > 0 || v.posId) && <TillLink item={v} products={products} taken={taken} onChange={set} />}
       {!v.posId && <div><span className="label">Boy boy satılıyorsa fiyatları (yoksa boş bırakın)</span>
-        <div className="grid grid-cols-3 gap-3">{SIZE_KEYS.map((s) => <div key={s}><span className="mb-1 block text-sm">{SIZES[s]}</span><PriceInput name={SIZES[s]} className="!w-full" value={v.sizes?.find((z) => z.name === s)?.price ?? null}
+        <div className="grid grid-cols-3 gap-4">{SIZE_KEYS.map((s) => <div key={s}><span className="mb-1 block text-sm">{SIZES[s]}</span><PriceInput name={SIZES[s]} className="!w-full" value={v.sizes?.find((z) => z.name === s)?.price ?? null}
           onChange={(price) => setV((x) => { const rest = (x.sizes || []).filter((z) => z.name !== s); return { ...x, sizes: price === null ? rest : [...rest, { name: s, price }] }; })} /></div>)}</div></div>}
       <Field label="Açıklama"><textarea className="field" rows={2} value={v.description || ""} onChange={(e) => set({ description: e.target.value })} /></Field>
       <ImageField label="Fotoğraf" clearable value={v.image} onChange={(u) => set({ image: u, imageLarge: u })} />

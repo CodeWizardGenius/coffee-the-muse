@@ -42,14 +42,14 @@ export function QrPage() {
   const pages = Array.from({ length: Math.ceil(sheet.length / perPage) }, (_, i) => sheet.slice(i * perPage, (i + 1) * perPage));
 
   return (
-    <div className="space-y-5 pt-6">
+    <div className="space-y-6 pt-6">
       <PageHead title="Menü QR Kodları" sub="Müşteri telefonunun kamerasıyla okutur, menü açılır. Menüyü değiştirince yeniden basmanız gerekmez.">
         <button className="btn-primary" disabled={!pages.length} onClick={() => window.print()}><Printer size={18} /> Yazdır ({pages.length} sayfa)</button>
       </PageHead>
       <Tabs value={tab} onChange={setTab} items={[["tables", "Masalar için"], ["menu", "Genel menü"]]} />
 
       <div className="card flex flex-wrap items-end gap-x-6 gap-y-4">
-        {tab === "tables" && <div className="flex gap-3">
+        {tab === "tables" && <div className="flex gap-4">
           {(["İlk masa", "Son masa"] as const).map((label, i) => (
             <div key={label} className="w-28"><Field label={label}><input className="field" type="number" min={1} max={MAX_TABLE} value={range[i]} onChange={(e) => change(i ? [range[0], e.target.value] : [e.target.value, range[1]])} /></Field></div>
           ))}
@@ -64,7 +64,7 @@ export function QrPage() {
       </div>
       {!valid && tab === "tables" && <p role="alert" className="font-semibold text-red-600 dark:text-red-400">Masa numaraları 1 ile {MAX_TABLE} arasında olmalı ve ilk masa sondan büyük olmamalı.</p>}
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-6">
         {cards.map((c) => { const name = c.number ? `Masa ${c.number}` : "Genel menü"; return (
           <article key={c.id}>
             <QrCard {...c} className="w-full rounded-lg shadow-md" />

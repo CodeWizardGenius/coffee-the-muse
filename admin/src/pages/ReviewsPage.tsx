@@ -66,7 +66,7 @@ const Status = ({ r }: { r: GReview }) => {
     : r.reply.state === "rejected" ? ["Google reddetti", "bg-red-700 text-white", AlertTriangle] as const
     : r.reply.state === "pending" ? ["Google inceliyor", "bg-sky-200 text-sky-950", Clock] as const
     : ["Cevaplandı", "bg-green-200 text-green-950", CheckCircle2] as const;
-  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}><Icon size={12} /> {text}</span>;
+  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap h-6 rounded-full px-2 text-xs font-semibold ${cls}`}><Icon size={12} /> {text}</span>;
 };
 
 export function ReviewsPage() {
@@ -176,11 +176,11 @@ export function ReviewsPage() {
       {err && <Notice error>{err}</Notice>}
       {msg && <Notice>{msg}</Notice>}
 
-      {!data && loading && <div className="card flex items-center gap-3"><Loader2 className="animate-spin" /> Yorumlar Google'dan alınıyor…</div>}
+      {!data && loading && <div className="card flex items-center gap-4"><Loader2 className="animate-spin" /> Yorumlar Google'dan alınıyor…</div>}
 
       {data && <>
-        <section className="card flex flex-wrap items-center gap-x-10 gap-y-4 !py-4" aria-label="Özet">
-          <div className="flex items-center gap-3">
+        <section className="card flex flex-wrap items-center gap-x-8 gap-y-4 !py-4" aria-label="Özet">
+          <div className="flex items-center gap-4">
             <span className="font-serif text-5xl">{data.rating ? data.rating.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}</span>
             <div><Stars n={Math.round(data.rating ?? 0)} size={18} /><div className="mt-1 text-sm opacity-70">{data.count ?? all.length} yorum</div></div>
           </div>
@@ -190,7 +190,7 @@ export function ReviewsPage() {
               return (
                 <button key={n} aria-pressed={stars === n} title={`Yalnızca ${n} yıldızlıları göster`}
                   onClick={() => { setStars(stars === n ? 0 : n); if (stars !== n) setFilter("all"); }}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 py-0.5 text-sm hover:bg-caramel/15 ${stars === n ? "bg-caramel/25 font-semibold" : ""}`}>
+                  className={`flex w-full items-center gap-2 h-8 rounded-md px-2 text-sm max-md:h-12 hover:bg-caramel/15 ${stars === n ? "bg-caramel/25 font-semibold" : ""}`}>
                   <span className="w-3">{n}</span><Star size={12} fill="currentColor" className="text-caramel" />
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-espresso/10 dark:bg-cream/15"><span className="block h-full rounded-full bg-caramel" style={{ width: `${all.length ? (c / all.length) * 100 : 0}%` }} /></span>
                   <span className="w-8 text-right tabular-nums">{c}</span>
@@ -201,18 +201,18 @@ export function ReviewsPage() {
           <div><div className="font-serif text-3xl">{all.length ? `%${Math.round((counts.replied / all.length) * 100)}` : "–"}</div><div className="text-sm opacity-70">cevaplanma oranı</div></div>
         </section>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex rounded-xl bg-espresso/10 p-1 dark:bg-cream/10" role="group" aria-label="Yorum durumu">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl bg-espresso/10 dark:bg-cream/10" role="group" aria-label="Yorum durumu">
             {([["all", "Hepsi"], ["waiting", "Bekleyen"], ["replied", "Cevaplanan"]] as const).map(([key, label]) => (
               <button key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); setNarrowDetail(false); }}
-                className={`min-h-[40px] rounded-lg px-4 font-medium ${filter === key ? "bg-caramel text-espresso" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
+                className={`min-h-[48px] rounded-xl px-2 font-medium md:px-4 ${filter === key ? "bg-caramel text-espresso" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
                 {label} <span className="tabular-nums opacity-80">{counts[key]}</span>
               </button>
             ))}
           </div>
           <div className="relative min-w-[180px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-3.5 opacity-50" size={20} />
-            <input className="field !pl-10" aria-label="Yorumlarda ara" placeholder="İsim veya yorumda ara…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 opacity-50" size={20} />
+            <input className="field !pl-12" aria-label="Yorumlarda ara" placeholder="İsim veya yorumda ara…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <select className="field !w-auto dark:!bg-espresso" aria-label="Sıralama" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="new">En yeni</option><option value="old">En eski</option><option value="low">En düşük puan</option><option value="high">En yüksek puan</option>
@@ -221,7 +221,7 @@ export function ReviewsPage() {
         </div>
 
         {!list.length ? (
-          <div className="card flex flex-col items-center gap-3 py-12 text-center">
+          <div className="card flex flex-col items-center gap-4 py-12 text-center">
             <MessageSquare size={36} className="text-caramel" />
             {filter === "waiting" && !stars && !q.trim()
               ? <p className="text-lg">Cevap bekleyen yorum yok.</p>
@@ -234,7 +234,7 @@ export function ReviewsPage() {
               {list.map((r) => (
                 <li key={r.id}>
                   <button onClick={() => open(r.id)} aria-current={r.id === currentId}
-                    className={`flex w-full gap-3 rounded-xl p-3 text-left ${r.id === currentId ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
+                    className={`flex w-full gap-4 rounded-xl p-2 text-left ${r.id === currentId ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
                     <Avatar r={r} />
                     <span className="min-w-0 flex-1 space-y-1">
                       <span className="flex items-baseline gap-2"><b className="truncate">{r.author}</b><span className="ml-auto shrink-0 text-xs opacity-70">{relative(r.time)}</span></span>
@@ -245,13 +245,13 @@ export function ReviewsPage() {
                   </button>
                 </li>
               ))}
-              {data.count !== null && all.length < data.count && <li className="p-3 text-sm opacity-70">Son {all.length} yorum yüklendi (toplam {data.count}).</li>}
+              {data.count !== null && all.length < data.count && <li className="p-4 text-sm opacity-70">Son {all.length} yorum yüklendi (toplam {data.count}).</li>}
             </ul>
 
             {current && (
-              <article className={`card flex-col gap-5 lg:flex lg:overflow-auto ${narrowDetail ? "flex" : "hidden"}`}>
+              <article className={`card flex-col gap-6 lg:flex lg:overflow-auto ${narrowDetail ? "flex" : "hidden"}`}>
                 <button className="btn-ghost self-start lg:hidden" onClick={() => setNarrowDetail(false)}><ArrowLeft size={18} /> Listeye dön</button>
-                <header className="flex flex-wrap items-center gap-3">
+                <header className="flex flex-wrap items-center gap-2">
                   <Avatar r={current} big />
                   <div className="min-w-0 flex-1"><h2 className="truncate text-xl">{current.author}</h2>
                     <div className="flex flex-wrap items-center gap-2 text-sm"><Stars n={current.rating} /><span className="opacity-70">{timeOf(current) ? fmtDate(timeOf(current)) : ""}</span></div></div>
@@ -263,7 +263,7 @@ export function ReviewsPage() {
                   <div className="flex flex-wrap gap-2">{current.media.map((m, n) => (
                     <a key={n} href={m.video || m.thumb} target="_blank" rel="noreferrer" className="relative" aria-label={m.video ? "Videoyu aç" : "Fotoğrafı aç"}>
                       <img src={m.thumb} alt="" referrerPolicy="no-referrer" className="h-24 w-24 rounded-xl object-cover" />
-                      {m.video && <span className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white"><Play size={18} /></span>}
+                      {m.video && <span className="absolute inset-0 m-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white"><Play size={18} /></span>}
                     </a>))}</div>
                 )}
 
@@ -271,7 +271,7 @@ export function ReviewsPage() {
                   <section className="rounded-xl bg-caramel/15 p-4">
                     <div className="mb-1 flex flex-wrap items-baseline gap-2 text-sm"><b>Sizin cevabınız</b><span className="opacity-70">{relative(current.reply.time)}</span></div>
                     <p className="max-w-[70ch] whitespace-pre-line break-words">{current.reply.text}</p>
-                    {current.reply.state === "rejected" && <p className="mt-3 font-medium">Google bu cevabı yayınlamadı{VIOLATIONS[current.reply.violation ?? ""] ? `: ${VIOLATIONS[current.reply.violation ?? ""]}` : ""}. Metni düzenleyip yeniden gönderin.</p>}
+                    {current.reply.state === "rejected" && <p className="mt-4 font-medium">Google bu cevabı yayınlamadı{VIOLATIONS[current.reply.violation ?? ""] ? `: ${VIOLATIONS[current.reply.violation ?? ""]}` : ""}. Metni düzenleyip yeniden gönderin.</p>}
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button className="btn-ghost" onClick={() => startEdit(current)}><Pencil size={18} /> Düzenle</button>
                       <button className="btn-ghost" onClick={() => askFor("delete", current)}><Trash2 size={18} /> Cevabı sil</button>
@@ -280,17 +280,17 @@ export function ReviewsPage() {
                 )}
 
                 {composing && (
-                  <section className="space-y-3">
+                  <section className="space-y-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium opacity-80">Hazır cevap:</span>
                       {[...TEMPLATES].sort((a, b) => Number(b.good === current.rating > 3) - Number(a.good === current.rating > 3)).map((t) => (
-                        <button key={t.label} className="min-h-[36px] rounded-full border border-espresso/20 px-3 text-sm hover:bg-caramel/20 dark:border-cream/25" onClick={() => useTemplate(current, t.text)}>{t.label}</button>
+                        <button key={t.label} className="min-h-[48px] rounded-full border border-espresso/20 px-4 text-sm hover:bg-caramel/20 dark:border-cream/25" onClick={() => useTemplate(current, t.text)}>{t.label}</button>
                       ))}
                     </div>
                     <textarea ref={box} className="field block" rows={3} maxLength={MAX_REPLY} aria-label="Cevabınız" placeholder="Cevabınızı yazın…" value={draft}
                       onChange={(e) => setDraft(current.id, e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && draft.trim()) { e.preventDefault(); askFor("send", current); } }} />
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button className="btn-primary" disabled={!draft.trim() || (editing && draft.trim() === current.reply?.text)} onClick={() => askFor("send", current)}><Send size={18} /> {editing ? "Cevabı güncelle" : "Google'a gönder"}</button>
                       {editing && <button className="btn-ghost" onClick={() => { setDraft(current.id, ""); setEditing(false); }}>Vazgeç</button>}
                       <span className="ml-auto text-sm tabular-nums opacity-70">{draft.length > 3000 ? `${draft.length} / ${MAX_REPLY}` : "Ctrl+Enter ile gönder"}</span>
@@ -299,9 +299,9 @@ export function ReviewsPage() {
                 )}
 
                 <footer className="mt-auto space-y-2 border-t border-espresso/10 pt-4 text-sm dark:border-cream/15">
-                  <div className="flex flex-wrap gap-x-5 gap-y-2">
-                    {current.url && <a className="inline-flex items-center gap-1.5 underline underline-offset-4" href={current.url} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Google'da aç</a>}
-                    <a className="inline-flex items-center gap-1.5 underline underline-offset-4" href={REPORT_URL} target="_blank" rel="noreferrer"><Flag size={16} /> Yorumu Google'a bildir</a>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    {current.url && <a className="inline-flex items-center gap-2 underline underline-offset-4" href={current.url} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Google'da aç</a>}
+                    <a className="inline-flex items-center gap-2 underline underline-offset-4" href={REPORT_URL} target="_blank" rel="noreferrer"><Flag size={16} /> Yorumu Google'a bildir</a>
                   </div>
                   <p className="opacity-70">Müşteri yorumlarını işletmeler silemez. Kurallara aykırı bir yorumu bildirirseniz kaldırma kararını Google verir.</p>
                 </footer>
@@ -315,8 +315,8 @@ export function ReviewsPage() {
         <Modal title={ask.kind === "delete" ? "Cevap silinsin mi?" : ask.review.reply ? "Cevap güncellensin mi?" : "Cevap gönderilsin mi?"} onClose={() => { if (!busy) setAsk(null); }}>
           <p>{ask.kind === "delete" ? `${ask.review.author} için yazdığınız cevap Google'dan kaldırılacak. Müşterinin yorumu kalır.` : `${ask.review.author} için yazdığınız bu cevabı Google'da herkes görecek:`}</p>
           <blockquote className="my-4 max-h-60 overflow-auto whitespace-pre-line break-words rounded-xl bg-caramel/15 p-4">{ask.kind === "delete" ? ask.review.reply?.text : (drafts[ask.review.id] || "").trim()}</blockquote>
-          {dialogErr && <p role="alert" className="mb-4 rounded-xl bg-red-700 px-4 py-3 font-medium text-white">{dialogErr}</p>}
-          <div className="flex justify-end gap-3">
+          {dialogErr && <p role="alert" className="mb-4 rounded-xl bg-red-700 px-4 py-4 font-medium text-white">{dialogErr}</p>}
+          <div className="flex justify-end gap-4">
             <button className="btn-ghost" disabled={busy} onClick={() => setAsk(null)}>Vazgeç</button>
             <button autoFocus={ask.kind === "send"} className={ask.kind === "delete" ? "btn-danger" : "btn-primary"} disabled={busy} onClick={confirm}>
               {busy && <Loader2 size={18} className="animate-spin" />}{ask.kind === "delete" ? "Cevabı sil" : ask.review.reply ? "Güncelle" : "Gönder"}</button>

@@ -47,8 +47,8 @@ function Screens() {
   const { user, loading, waiting } = useAuth();
   const code = useLocation().pathname.match(/^\/kod\/(.+)$/)?.[1]; // karekodla ya da bağlantıyla gelen şifre kodu
   if (code) return <Login key={code} given={code} />;
-  if (waiting) return <div role="status" className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center"><Loader2 size={36} className="animate-spin text-caramel" aria-hidden="true" /><p className="text-2xl font-semibold">Sunucuya bağlanılıyor…</p><p className="opacity-80">İnternet gelince uygulama kendiliğinden açılır, yeniden giriş gerekmez.</p></div>;
-  if (loading) return <div className="p-10">Yükleniyor…</div>;
+  if (waiting) return <div role="status" className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center"><Loader2 size={36} className="animate-spin text-caramel" aria-hidden="true" /><p className="text-2xl font-semibold">Sunucuya bağlanılıyor…</p><p className="opacity-80">İnternet gelince uygulama kendiliğinden açılır, yeniden giriş gerekmez.</p></div>;
+  if (loading) return <div className="p-8">Yükleniyor…</div>;
   if (!user) return <Login />;
   const admin = user.role === "admin";
   if (user.role === "waiter" || user.role === "kitchen") return (

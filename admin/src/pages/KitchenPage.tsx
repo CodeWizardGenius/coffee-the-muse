@@ -72,19 +72,19 @@ export function KitchenPage() {
   const totals = new Map<string, number>();
   for (const t of tickets) if (t.status !== "ready") for (const i of t.items) if (i.qty > i.cut) totals.set(i.name, (totals.get(i.name) ?? 0) + i.qty - i.cut);
   return (
-    <div className="space-y-5 pt-6">
+    <div className="space-y-4 pt-6">
       <PageHead title="Mutfak">
         {admin && <button className="btn-ghost" onClick={() => setSettings(true)}><Settings2 size={18} /> Mutfağa düşenler</button>}
       </PageHead>
       {(err || offline) && <Notice error>{err || offline}</Notice>}
-      {gone && <div className="card flex flex-wrap items-center gap-3 !py-3"><span className="mr-auto"><b>{gone.ticket.tableName}</b> ekrandan kalktı.</span><button className="btn-ghost" disabled={!!busy} onClick={() => move(gone.ticket, gone.was)}><Undo2 size={18} /> Geri al</button></div>}
-      {totals.size > 0 && <section aria-label="Yapılacakların toplamı" className="flex flex-wrap gap-x-5 gap-y-1 rounded-xl bg-caramel/20 px-4 py-2">
+      {gone && <div className="card flex flex-wrap items-center gap-2 !py-2"><span className="mr-auto"><b>{gone.ticket.tableName}</b> ekrandan kalktı.</span><button className="btn-ghost" disabled={!!busy} onClick={() => move(gone.ticket, gone.was)}><Undo2 size={18} /> Geri al</button></div>}
+      {totals.size > 0 && <section aria-label="Yapılacakların toplamı" className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl bg-caramel/20 px-4 py-2">
         <span className="opacity-80">Toplam</span>
         {[...totals].sort((a, b) => b[1] - a[1]).map(([name, n]) => <span key={name}><b className="tabular-nums">{n}×</b> {name}</span>)}
       </section>}
       {!tickets.length ? <Empty icon={ChefHat} title="Şu an sipariş yok" text="Masalardan ve hızlı satıştan girilen yemekler burada kendiliğinden görünür." />
-        : <div className="grid items-start gap-5 lg:grid-cols-3">{STAGES.map((s) => { const list = tickets.filter((t) => t.status === s.key); return (
-          <section key={s.key} className="space-y-3"><h2 className="text-xl opacity-80">{s.title} <span className="tabular-nums">{list.length}</span></h2>
+        : <div className="grid items-start gap-4 lg:grid-cols-3">{STAGES.map((s) => { const list = tickets.filter((t) => t.status === s.key); return (
+          <section key={s.key} className="space-y-2"><h2 className="text-xl opacity-80">{s.title} <span className="tabular-nums">{list.length}</span></h2>
             {!list.length && <p className="opacity-60 max-lg:hidden">{s.empty}</p>}
             {list.map((t) => <Card key={t.id} ticket={t} stage={s} now={now} busy={busy === t.id} onMove={(to) => move(t, to)} />)}
           </section>); })}</div>}
@@ -98,8 +98,8 @@ function Card({ ticket: t, stage, now, busy, onMove }: { ticket: Ticket; stage: 
   const minutes = Math.max(0, Math.floor((now - (ready ? t.readyAt : t.createdAt)) / 60000));
   const look = cancelled ? "border-red-700 dark:border-red-500" : ready || minutes < LATE ? "border-espresso/15 dark:border-cream/15" : minutes < VERY_LATE ? "border-amber-500 bg-amber-200 text-amber-950 dark:border-amber-500" : "border-red-700 bg-red-700 text-white dark:border-red-500";
   const late = !cancelled && !ready && minutes >= LATE;
-  return <article className={`space-y-3 rounded-2xl border-2 p-4 ${late ? "" : "bg-white/60 dark:bg-white/5"} ${look}`}>
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="mr-auto text-lg">{t.tableName}</h3>
+  return <article className={`space-y-2 rounded-2xl border-2 p-4 ${late ? "" : "bg-white/60 dark:bg-white/5"} ${look}`}>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="mr-auto text-lg">{t.tableName}</h3>
       <span className="flex items-center gap-1 text-xl font-bold tabular-nums"><Clock size={20} aria-hidden="true" /> {minutes} dk</span></div>
     {t.moved && <p className="font-semibold">Masa değişti, önce {t.moved} idi.</p>}
     {cancelled && <Pill tone="bad">İptal edildi</Pill>}
@@ -109,7 +109,7 @@ function Card({ ticket: t, stage, now, busy, onMove }: { ticket: Ticket; stage: 
         {i.note && left > 0 && <span className="block text-lg font-semibold">→ {i.note}</span>}</li>); })}</ul>
     <p className="text-sm opacity-80">{new Date(t.createdAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · {t.createdBy}</p>
     <div className="flex gap-2">
-      {stage.back && !cancelled && <button className={`btn shrink-0 border !px-3 ${late ? "border-current" : "border-espresso/20 dark:border-cream/25"}`} disabled={busy} onClick={() => onMove(stage.back!)} aria-label={`${t.tableName}: önceki aşamaya al`} title="Önceki aşamaya al"><Undo2 size={20} /></button>}
+      {stage.back && !cancelled && <button className={`btn shrink-0 border btn-icon ${late ? "border-current" : "border-espresso/20 dark:border-cream/25"}`} disabled={busy} onClick={() => onMove(stage.back!)} aria-label={`${t.tableName}: önceki aşamaya al`} title="Önceki aşamaya al"><Undo2 size={20} /></button>}
       <button className={`flex-1 text-lg ${late ? "btn bg-espresso text-cream" : "btn-primary"}`} disabled={busy} onClick={() => onMove(cancelled ? "done" : stage.next[1])}>{cancelled ? "Kaldır" : stage.next[0]}</button>
     </div>
   </article>;
@@ -125,8 +125,8 @@ function CategoriesModal({ state, onClose, onSaved }: { state: KitchenState; onC
     try { await api.pos("kitchen_cats", { off }); onSaved(); } catch (e) { setErr(errorText(e)); setBusy(false); }
   };
   return <Modal title="Mutfağa hangi kategoriler düşsün?" onClose={onClose} footer={<button className="btn-primary ml-auto" disabled={busy} onClick={save}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>}>
-    <p className="mb-3">Yeni girilen siparişlerde geçerlidir. Sonradan eklediğiniz kategori kendiliğinden açık gelir.</p>
-    <div className="grid gap-x-6 md:grid-cols-2">{state.categories.map((c) => <div key={c} className="flex items-center gap-3"><CategoryIcon category={c} size={22} /><Toggle label={c} checked={!off.includes(c)} onChange={(on) => setOff(on ? off.filter((x) => x !== c) : [...off, c])} /></div>)}</div>
-    {err && <div className="mt-3"><Notice error>{err}</Notice></div>}
+    <p className="mb-2">Yeni girilen siparişlerde geçerlidir. Sonradan eklediğiniz kategori kendiliğinden açık gelir.</p>
+    <div className="grid gap-x-6 md:grid-cols-2">{state.categories.map((c) => <div key={c} className="flex items-center gap-2"><CategoryIcon category={c} size={22} /><Toggle label={c} checked={!off.includes(c)} onChange={(on) => setOff(on ? off.filter((x) => x !== c) : [...off, c])} /></div>)}</div>
+    {err && <div className="mt-4"><Notice error>{err}</Notice></div>}
   </Modal>;
 }

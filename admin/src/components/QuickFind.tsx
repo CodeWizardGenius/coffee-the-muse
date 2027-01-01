@@ -43,8 +43,8 @@ export function QuickFind({ pages, go }: { pages: Page[]; go: (to: string) => vo
 
   return (
     <div ref={root} className="relative mr-auto min-w-0 max-w-md flex-1" onBlur={(e) => { if (!root.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
-      <Search className="pointer-events-none absolute left-3 top-3.5 opacity-50" size={20} />
-      <input ref={input} className="field !pl-10" role="combobox" aria-expanded={open} aria-controls="quick-find" aria-activedescendant={open && hits[at] ? `qf-${at}` : undefined} aria-label="Sayfa ya da ürün ara" placeholder="Sayfa ya da ürün ara… (Ctrl+K)" value={q}
+      <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 opacity-50" size={20} />
+      <input ref={input} className="field !pl-12" role="combobox" aria-expanded={open} aria-controls="quick-find" aria-activedescendant={open && hits[at] ? `qf-${at}` : undefined} aria-label="Sayfa ya da ürün ara" placeholder="Sayfa ya da ürün ara… (Ctrl+K)" value={q}
         onFocus={start} onChange={(e) => { setQ(e.target.value); setAt(0); setOpen(true); }}
         onKeyDown={(e) => {
           if (e.key === "Escape") { setOpen(false); setQ(""); input.current?.blur(); }
@@ -58,9 +58,9 @@ export function QuickFind({ pages, go }: { pages: Page[]; go: (to: string) => vo
         <div id="quick-find" role="listbox" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-[min(28rem,70vh)] overflow-auto rounded-2xl border border-espresso/15 bg-cream p-2 shadow-xl dark:border-cream/20 dark:bg-[#2A1E18]">
           {hits.map((h, i) => (
             <button key={h.key} id={`qf-${i}`} role="option" aria-selected={i === at} tabIndex={-1} onMouseEnter={() => setAt(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)}
-              className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left ${i === at ? "bg-caramel/25" : ""}`}><h.icon size={20} className="shrink-0" /><span className="min-w-0 flex-1 truncate font-medium">{h.label}</span><span className="text-sm opacity-60">{h.sub}</span></button>
+              className={`flex min-h-[48px] w-full items-center gap-4 rounded-xl px-4 text-left ${i === at ? "bg-caramel/25" : ""}`}><h.icon size={20} className="shrink-0" /><span className="min-w-0 flex-1 truncate font-medium">{h.label}</span><span className="text-sm opacity-60">{h.sub}</span></button>
           ))}
-          {!hits.length && <p className="p-3 opacity-70">"{q}" bulunamadı.</p>}
+          {!hits.length && <p className="p-4 opacity-70">"{q}" bulunamadı.</p>}
         </div>
       )}
     </div>

@@ -31,7 +31,7 @@ export function RestoreBackup({ item, job, wait, onClose }: { item: BackupItem; 
     <div className="space-y-4">
       {done ? <Notice>Geri yüklendi. Açık kasa ekranları kendiliğinden yenilendi.</Notice> : <>
         <fieldset disabled={busy} className="space-y-1"><legend className="mb-1 opacity-80">Hangi bölümler geri yüklensin?</legend>
-          {allParts.map((p) => <label key={p} className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl p-2 hover:bg-espresso/5 dark:hover:bg-cream/5"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#C08552]" checked={parts.includes(p)} onChange={() => toggle(p)} />
+          {allParts.map((p) => <label key={p} className="flex min-h-[48px] cursor-pointer items-start gap-4 rounded-xl p-2 hover:bg-espresso/5 dark:hover:bg-cream/5"><input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[#C08552]" checked={parts.includes(p)} onChange={() => toggle(p)} />
             <span><b>{PARTS[p].title}</b><span className="block text-sm opacity-80">{PARTS[p].text}</span></span></label>)}</fieldset>
         {result && !rows.length && <Notice>Bugünkü veriler bu yedekle aynı. Geri yüklenecek bir şey yok.</Notice>}
         {rows.length > 0 && <>
@@ -41,13 +41,13 @@ export function RestoreBackup({ item, job, wait, onClose }: { item: BackupItem; 
           <Choice icon={History} title="Tamamen bu yedeğe dön" text={`${[sum.missing && `${count(sum.missing)} eklenir`, sum.changed && `${count(sum.changed)} eski hâline döner`, sum.extra && `yedekten sonra eklenen ${count(sum.extra)} silinir`].filter(Boolean).join(", ")}. Kim ne yaptı kayıtları silinmez.`} disabled={busy} onClick={() => restore(true)} />
         </>}
       </>}
-      {busy && <p role="status" className="flex items-center gap-3 font-medium"><Loader2 className="animate-spin" /> {job?.running ? stageText(job) : "Başlıyor…"}</p>}
+      {busy && <p role="status" className="flex items-center gap-4 font-medium"><Loader2 className="animate-spin" /> {job?.running ? stageText(job) : "Başlıyor…"}</p>}
       {err && <Notice error>{err}</Notice>}
     </div>
   </Modal>;
 }
 
 const Choice = ({ icon: Icon, title, text, disabled, onClick }: { icon: LucideIcon; title: string; text: string; disabled: boolean; onClick: () => void }) => (
-  <button className="flex w-full items-start gap-3 rounded-xl border border-espresso/20 p-4 text-left hover:border-caramel disabled:pointer-events-none disabled:opacity-50 dark:border-cream/25" disabled={disabled} onClick={onClick}>
-    <Icon size={24} className="mt-0.5 shrink-0 text-caramel" aria-hidden="true" /><span><b className="block">{title}</b><span className="block text-sm opacity-80">{text}</span></span></button>
+  <button className="flex w-full items-start gap-4 rounded-xl border border-espresso/20 p-4 text-left hover:border-caramel disabled:pointer-events-none disabled:opacity-50 dark:border-cream/25" disabled={disabled} onClick={onClick}>
+    <Icon size={24} className="shrink-0 text-caramel" aria-hidden="true" /><span><b className="block">{title}</b><span className="block text-sm opacity-80">{text}</span></span></button>
 );

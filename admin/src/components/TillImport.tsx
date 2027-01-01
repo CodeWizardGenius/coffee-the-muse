@@ -29,17 +29,17 @@ export function TillImport({ menu, products, onClose, onApply }: { menu: MenuDoc
           {groups.map((g) => {
             const on = g.rows.filter((r) => r.on).length, shown = open.includes(g.name);
             return <section key={g.name} aria-label={g.name} className="border-b border-espresso/10 last:border-0 dark:border-cream/10">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-                <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={on === g.rows.length} ref={(e) => { if (e) e.indeterminate = on > 0 && on < g.rows.length; }} aria-label={`${g.name}: hepsini seç`}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+                <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={on === g.rows.length} ref={(e) => { if (e) e.indeterminate = on > 0 && on < g.rows.length; }} aria-label={`${g.name}: hepsini seç`}
                   onChange={() => patch(g.name, (x) => ({ ...x, rows: x.rows.map((r) => ({ ...r, on: on < g.rows.length })) }))} />
-                <button className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left font-semibold" aria-expanded={shown} onClick={() => setOpen(shown ? open.filter((n) => n !== g.name) : [...open, g.name])}>
+                <button className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 text-left font-semibold" aria-expanded={shown} onClick={() => setOpen(shown ? open.filter((n) => n !== g.name) : [...open, g.name])}>
                   {shown ? <ChevronDown size={18} className="shrink-0" /> : <ChevronRight size={18} className="shrink-0" />}<span className="truncate">{g.name}</span><span className="shrink-0 text-sm font-normal tabular-nums opacity-70">{on} / {g.rows.length}</span></button>
-                <select className="field !min-h-[44px] !w-56 !py-2 max-sm:!w-full" aria-label={`${g.name}: sitedeki kategori`} value={g.target} onChange={(e) => { const target = e.target.value; patch(g.name, (x) => ({ ...x, target })); }}>
+                <select className="field !w-56 max-sm:!w-full" aria-label={`${g.name}: sitedeki kategori`} value={g.target} onChange={(e) => { const target = e.target.value; patch(g.name, (x) => ({ ...x, target })); }}>
                   <option value="">Yeni: {g.name}</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               </div>
               {shown && <div className="pb-2">{g.rows.map((r) => (
-                <label key={r.product.id} className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 hover:bg-caramel/10">
-                  <input type="checkbox" className="h-5 w-5 accent-[#C08552]" checked={r.on} onChange={(e) => { const v = e.target.checked; patch(g.name, (x) => ({ ...x, rows: x.rows.map((y) => (y === r ? { ...y, on: v } : y)) })); }} />
+                <label key={r.product.id} className="flex min-h-[48px] cursor-pointer items-center gap-4 px-4 hover:bg-caramel/10">
+                  <input type="checkbox" className="h-6 w-6 accent-[#C08552]" checked={r.on} onChange={(e) => { const v = e.target.checked; patch(g.name, (x) => ({ ...x, rows: x.rows.map((y) => (y === r ? { ...y, on: v } : y)) })); }} />
                   <span className="min-w-0 flex-1">{r.product.name} {r.item && <Pill tone="ok">Sitede: {r.item.name}</Pill>}</span><span className="shrink-0 font-semibold tabular-nums">{tl(r.product.price)}</span>
                 </label>))}</div>}
             </section>;

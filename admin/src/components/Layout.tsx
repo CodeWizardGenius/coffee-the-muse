@@ -35,6 +35,7 @@ export function Layout() {
     return GROUPS.map((g, i) => ({ ...g, pages: [...g.pages.filter((p) => mayOpen(p, user)), ...(i === GROUPS.length - 1 ? last : [])] })).filter((g) => g.pages.length);
   }, [user, office, settings]);
   const allPages = useMemo(() => [...GROUPS.flatMap((g) => g.pages), ...SETTINGS].filter((p) => mayOpen(p, user)), [user]);
+  const longMenu = groups.reduce((n, g) => n + g.pages.length, 0) > 17; // alçak ekranda grup adlarıyla sığmaz (index.css > .side-long)
   const inSettings = settings.some((p) => p.to === pathname);
   const badge: Record<string, number | null> = { "/yorumlar": waiting, "/mesajlar": messages, "/facebook-mesajlari": pageMessages };
   /** Kaydedilmemiş değişiklik varsa sorar; aynı sayfada kalınıyorsa sormaz. */
@@ -69,16 +70,16 @@ export function Layout() {
   }, []);
 
   const site = <a className="btn-ghost !px-4" href={SITE_URL} target="_blank" rel="noreferrer" title="Siteyi tarayıcıda aç"><ExternalLink size={18} /> Siteyi aç</a>;
-  const theme = <button className="btn-ghost !px-3" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>;
+  const theme = <button className="btn-ghost btn-icon" onClick={() => { localStorage.setItem("muse-theme", dark ? "light" : "dark"); setDark(!dark); }} aria-label={dark ? "Açık görünüme geç" : "Koyu görünüme geç"} title={dark ? "Açık görünüm" : "Koyu görünüm"}>{dark ? <Sun /> : <Moon />}</button>;
   const me = <div className="text-right text-sm"><div className="font-semibold">{user?.name || user?.email}</div>{seesRoles(user) && <div className="opacity-60">{roleName(user)}</div>}</div>;
-  const leave = <button className="btn-ghost !px-3" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>;
+  const leave = <button className="btn-ghost btn-icon" onClick={async () => { if (await confirmLeave()) logout(); }} aria-label="Oturumu kapat" title="Oturumu kapat"><LogOut /></button>;
   const waitingAll = allPages.reduce((n, p) => n + (badge[p.to] || 0), 0);
 
   return (
     <div className="flex h-full">
       {small && open && <button className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} aria-label="Menüyü kapat" />}
-      <aside hidden={small && !open} className={`${small ? "fixed inset-y-0 left-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xl" : ""} ${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-3 text-cream transition-all dark:border-r dark:border-cream/10`}>
-        <div className={`mb-4 flex items-center gap-3 ${open ? "pl-2" : "flex-col"}`}>
+      <aside hidden={small && !open} className={`${small ? "fixed inset-y-0 left-0 z-40 pt-[max(0.5rem,env(safe-area-inset-top))] shadow-2xl" : ""} ${longMenu ? "side-long" : ""} ${open ? "w-64" : "w-20"} shrink-0 overflow-y-auto overflow-x-hidden bg-espresso p-2 text-cream transition-all dark:border-r dark:border-cream/10`}>
+        <div className={`side-head mb-4 flex items-center gap-2 ${open ? "pl-4" : "flex-col"}`}>
           <img src="./logo-mark.webp" alt="" className="h-12 w-auto shrink-0" />
           {open && <span className="flex-1 whitespace-nowrap font-serif text-xl">The Muse</span>}
           <button className="flex h-12 w-12 items-center justify-center rounded-xl hover:bg-white/10" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Menüyü daralt" : "Menüyü genişlet"}><MenuIcon /></button>
@@ -86,21 +87,21 @@ export function Layout() {
         <nav aria-label="Sayfalar">
           {groups.map((g) => (
             <div key={g.title}>
-              {g.title && (open ? <div className="nav-title">{g.title}</div> : <hr className="mx-3 my-2 border-cream/15" />)}
+              {g.title && (open ? <div className="nav-title">{g.title}</div> : <hr className="mx-2 my-2 border-cream/15" />)}
               {g.pages.map(({ to, label, icon: Icon }) => {
                 const on = to === pathname || (inSettings && label === "Ayarlar"), n = badge[to];
                 return (
                   <NavLink key={to} to={to} onClick={(e) => { e.preventDefault(); go(to); }} title={open ? undefined : label} aria-label={`${label}${n ? `, ${n} bekliyor` : ""}`} aria-current={on ? "page" : undefined}
                     className={`nav-item relative ${open ? "" : "justify-center"} ${on ? "nav-item-on" : ""}`}>
                     <Icon size={21} className="shrink-0" /> {open && <span className="min-w-0 flex-1 truncate">{label}</span>}
-                    {!!n && <span className={`flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-xs font-bold ${on ? "bg-espresso text-cream" : "bg-caramel text-espresso"} ${open ? "" : "absolute right-1 top-0"}`}>{n > 99 ? "99+" : n}</span>}
+                    {!!n && <span className={`flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-2 text-xs font-bold ${on ? "bg-espresso text-cream" : "bg-caramel text-espresso"} ${open ? "" : "absolute right-1 top-0"}`}>{n > 99 ? "99+" : n}</span>}
                   </NavLink>
                 );
               })}
             </div>
           ))}
         </nav>
-        {small && <div className="mt-4 space-y-3 border-t border-cream/15 pb-4 pt-4 [&_.btn-ghost]:border-cream/25">
+        {small && <div className="mt-4 space-y-4 border-t border-cream/15 pb-4 pt-4 [&_.btn-ghost]:border-cream/25">
           <div className="flex items-center gap-2 px-1 [&>:first-child]:mr-auto [&>:first-child]:text-left">{me}{theme}{leave}</div>{office && <div className="grid">{site}</div>}
         </div>}
       </aside>
@@ -110,9 +111,9 @@ export function Layout() {
             <WifiOff size={18} /> Çevrimdışı – değişiklikler bağlantı gelince kaydedilecek{queueSize() ? ` (${queueSize()} bekliyor)` : ""}
           </div>
         )}
-        <header className="app-header shrink-0 border-b border-espresso/10 py-2 pl-4 dark:border-cream/15 md:py-3 md:pl-6"><div className="page flex items-center gap-4">
+        <header className="app-header shrink-0 border-b border-espresso/10 py-2 pl-4 dark:border-cream/15 md:py-2 md:pl-6"><div className="page flex items-center gap-4">
           {small ? <>
-            <button className="btn-ghost relative !px-3" onClick={() => setOpen(true)} aria-expanded={open} aria-label={`Menüyü aç${waitingAll ? `, ${waitingAll} bekliyor` : ""}`}><MenuIcon />{waitingAll > 0 && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-caramel" />}</button>
+            <button className="btn-ghost relative btn-icon" onClick={() => setOpen(true)} aria-expanded={open} aria-label={`Menüyü aç${waitingAll ? `, ${waitingAll} bekliyor` : ""}`}><MenuIcon />{waitingAll > 0 && <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-caramel" />}</button>
             <span className="mr-auto font-serif text-xl">The Muse</span><NotificationBell />
           </> : <>
             {office ? <QuickFind pages={allPages} go={go} /> : <span className="mr-auto" />}
@@ -120,7 +121,7 @@ export function Layout() {
           </>}
         </div></header>
         <div className="relative min-h-0 flex-1">
-          <main ref={main} className="h-full overflow-auto px-4 pb-10 md:px-6"><div className="page">
+          <main ref={main} className="h-full overflow-auto px-4 pb-12 md:px-6"><div className="page">
             {inSettings && settings.length > 1 && <nav aria-label="Ayarlar" className="flex gap-x-6 border-b border-espresso/15 pt-2 dark:border-cream/15 max-md:overflow-x-auto max-md:overflow-y-hidden md:flex-wrap">
               {settings.map(({ to, label, icon: Icon }) => <button key={to} aria-current={to === pathname ? "page" : undefined} className={`tab shrink-0 !text-base ${to === pathname ? "tab-on" : ""}`} onClick={() => go(to)}><Icon size={18} /> {label}</button>)}
             </nav>}

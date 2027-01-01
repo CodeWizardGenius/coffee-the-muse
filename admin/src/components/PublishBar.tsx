@@ -36,7 +36,7 @@ export function ContentPage({ title, sub, c, onPublish = c.publish, children }: 
 
   return (
     <div>
-      <div className="sticky top-0 z-20 -mx-4 mb-5 border-b border-espresso/10 bg-cream/95 px-4 py-3 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
+      <div className="sticky top-0 z-20 -mx-4 mb-6 border-b border-espresso/10 bg-cream/95 px-4 py-2 md:-mx-6 md:px-6 backdrop-blur dark:border-cream/15 dark:bg-espresso/95">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-3xl">{title}</h1>
           {ready && (dirty ? <Pill tone="wait"><Clock size={14} /> Kaydedilmedi</Pill>
@@ -45,17 +45,17 @@ export function ContentPage({ title, sub, c, onPublish = c.publish, children }: 
             : <Pill tone="wait"><Clock size={14} /> Taslak kayıtlı, sitede değil</Pill>)}
           {c.stale && <span className="flex items-center gap-1 text-sm"><WifiOff size={16} /> Son kaydedilen bilgi gösteriliyor</span>}
           <span role="status" className="text-sm font-semibold text-green-700 dark:text-green-300">{c.message}</span>
-          <div className="ml-auto flex gap-3">
+          <div className="ml-auto flex gap-2">
             <button className="btn-ghost" disabled={!ready || busy || !dirty} onClick={save} title="Siteye çıkmaz, sonra devam edersiniz (Ctrl+S)"><Save size={18} /> Taslak kaydet</button>
             <button className="btn-primary" disabled={!ready || busy || (!dirty && c.status === "published")} onClick={onPublish}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />} Yayınla</button>
           </div>
         </div>
-        {c.error && !c.failed && <div className="mt-3"><Notice error>{c.error}</Notice></div>}
+        {c.error && !c.failed && <div className="mt-4"><Notice error>{c.error}</Notice></div>}
       </div>
       {c.loading ? <Loading /> : c.failed ? (
         <div className="card space-y-4"><p className="text-lg"><b>Bilgiler okunamadı.</b> {c.error}</p><p className="opacity-80">Sitedeki içerik yanlışlıkla silinmesin diye düzenleme kapalı.</p>
           <button className="btn-primary" onClick={c.reload}><RefreshCw size={18} /> Yeniden dene</button></div>
-      ) : <>{sub && <p className="mb-5 opacity-80">{sub}</p>}{children}</>}
+      ) : <>{sub && <p className="mb-6 opacity-80">{sub}</p>}{children}</>}
     </div>
   );
 }

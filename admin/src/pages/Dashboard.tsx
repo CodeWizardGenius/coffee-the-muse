@@ -76,12 +76,12 @@ export function Dashboard() {
   return (
     <div className="space-y-6 pt-6">
       <PageHead title={`Merhaba${user?.name ? ` ${user.name}` : ""} ☕`} sub={new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}>
-        {state && <div className="flex items-center gap-3"><Pill tone={state.open ? "ok" : "bad"}>{state.open ? "Şu an açık" : "Şu an kapalı"}</Pill><span className="font-semibold">{state.label}</span></div>}
+        {state && <div className="flex items-center gap-4"><Pill tone={state.open ? "ok" : "bad"}>{state.open ? "Şu an açık" : "Şu an kapalı"}</Pill><span className="font-semibold">{state.label}</span></div>}
       </PageHead>
       {err && <Notice error>{err}</Notice>}
       {noBackup && <Notice error>Yedek alınamıyor: 36 saattir yeni yedek yok. <Link to="/yedekler" className="font-bold underline underline-offset-4">Yedekleri aç</Link></Notice>}
 
-      {calls.length > 0 && <section aria-label="Masa çağrıları" className="grid gap-3 md:grid-cols-2">
+      {calls.length > 0 && <section aria-label="Masa çağrıları" className="grid gap-4 md:grid-cols-2">
         {calls.map((c) => <div key={c.id} className="flex items-center gap-4 rounded-2xl bg-caramel p-4 text-espresso">
           {c.type === "bill" ? <ReceiptText size={28} className="shrink-0" /> : <HandPlatter size={28} className="shrink-0" />}
           <div className="min-w-0 flex-1"><b className="text-xl">Masa {c.masa}</b><div>{callText(c)}</div></div>
@@ -96,8 +96,8 @@ export function Dashboard() {
         <div className="card flex flex-col justify-center divide-y divide-espresso/10 !py-1 dark:divide-cream/10">{rest.map((s) => <Stat key={s.to} {...s} />)}</div>
       </div>
 
-      <section><h2 className="mb-3 text-xl">Hızlı işlemler</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-3">
+      <section><h2 className="mb-4 text-xl">Hızlı işlemler</h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
           <Action to="/masalar" icon={Armchair} title="Sipariş al" text="Masalar ve hızlı satış" />
           <Action to="/stok" icon={CheckCircle2} title="Ürün tükendi" text="Sitede Tükendi yap" />
           <Action to="/menu" icon={Coffee} title="Site menüsünü düzenle" text="Ürünler ve kategoriler" />
@@ -107,10 +107,10 @@ export function Dashboard() {
         </div></section>
 
       {admin && <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card"><h2 className="mb-3 text-xl">Son 7 günün satışı</h2>
+        <section className="card"><h2 className="mb-4 text-xl">Son 7 günün satışı</h2>
           {week ? <Bars rows={Array.from({ length: 7 }, (_, i) => shift(week.to, i - 6)).map((d) => [dayName(d), week.days[d] ?? 0])} /> : <p className="opacity-70">Yükleniyor…</p>}</section>
-        <section className="card"><div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl">Son işlemler</h2><Link className="text-sm font-semibold underline underline-offset-4" to="/gecmis">Tümü</Link></div>
-          {log.map((r) => <div key={r.key} className="flex gap-3 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div className="min-w-0 flex-1"><b>{r.who}</b> · {r.text}{r.detail && <div className="truncate text-sm opacity-70">{r.detail}</div>}</div><span className="shrink-0 text-sm opacity-60">{fmtDate(r.ts)}</span></div>)}
+        <section className="card"><div className="mb-1 flex items-baseline justify-between gap-4"><h2 className="text-xl">Son işlemler</h2><Link className="text-sm font-semibold underline underline-offset-4" to="/gecmis">Tümü</Link></div>
+          {log.map((r) => <div key={r.key} className="flex gap-4 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10"><div className="min-w-0 flex-1"><b>{r.who}</b> · {r.text}{r.detail && <div className="truncate text-sm opacity-70">{r.detail}</div>}</div><span className="shrink-0 text-sm opacity-60">{fmtDate(r.ts)}</span></div>)}
           {!log.length && <p className="opacity-70">Henüz kayıt yok.</p>}</section>
       </div>}
     </div>
@@ -119,13 +119,13 @@ export function Dashboard() {
 
 interface StatProps { to: string; value: string; label: string; sub: string }
 const Stat = ({ to, value, label, sub }: StatProps) => (
-  <Link to={to} className="flex min-h-[48px] items-center gap-3 py-1.5 underline-offset-4 hover:underline">
+  <Link to={to} className="flex min-h-[48px] items-center gap-4 py-1 underline-offset-4 hover:underline">
     <span className="min-w-0 flex-1"><span className="block opacity-80">{label}</span>{sub && <span className="block truncate text-sm opacity-70">{sub}</span>}</span>
     <span className="text-xl font-semibold tabular-nums">{value}</span><ChevronRight size={18} className="shrink-0 opacity-50" />
   </Link>
 );
 const Action = ({ to, icon: Icon, title, text }: { to: string; icon: LucideIcon; title: string; text: string }) => (
-  <Link to={to} className="card flex items-center gap-3 !p-3 transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
+  <Link to={to} className="card flex items-center gap-4 !p-4 transition hover:border-caramel hover:bg-white dark:hover:bg-white/10">
     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-caramel/25"><Icon size={24} /></span>
     <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block truncate text-sm opacity-70">{text}</span></span><ChevronRight size={18} className="opacity-50" />
   </Link>

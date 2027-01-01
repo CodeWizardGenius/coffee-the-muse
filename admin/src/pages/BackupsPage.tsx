@@ -49,8 +49,8 @@ export function BackupsPage() {
   const upload = (f?: File) => f && run("upload", async () => { const { item } = await api.uploadBackup(f); await load(); return `${fmtDate(item.ts)} yedeği listeye eklendi. Henüz hiçbir şey değişmedi; geri yüklemek için yanındaki düğmeye basın.`; });
 
   const items = state?.items ?? [], job = state?.job ?? null, last = items.find((i) => i.kind !== "upload"), failed = !job?.running && job?.error && job.type !== "compare";
-  return <div className="space-y-5 pt-6">
-    <PageHead title="Yedekler" sub={`Her gece ${String(state?.hour ?? 5).padStart(2, "0")}:00'te kendiliğinden alınır. Son 30 gece ve her ayın ilk yedeği bir yıl saklanır.`}><div className="flex flex-wrap gap-3">
+  return <div className="space-y-6 pt-6">
+    <PageHead title="Yedekler" sub={`Her gece ${String(state?.hour ?? 5).padStart(2, "0")}:00'te kendiliğinden alınır. Son 30 gece ve her ayın ilk yedeği bir yıl saklanır.`}><div className="flex flex-wrap gap-2">
       {full && <><input ref={file} type="file" accept=".zip" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn-ghost" disabled={!state || !!busy || !!job?.running} onClick={() => file.current?.click()}><FileUp size={18} /> {busy === "upload" ? "Yükleniyor…" : "Dosyadan yükle"}</button></>}
       <button className="btn-primary" disabled={!state || !!busy || !!job?.running} onClick={take}><DatabaseBackup size={18} /> Şimdi yedek al</button>
@@ -65,13 +65,13 @@ export function BackupsPage() {
           {!job?.running && failed && <p className="mt-2 font-medium">{job!.error === "backup_too_big" ? "Kayıtlar gecelik okuma sınırını aştı, yedek alınamıyor. Yazılımcınıza haber verin." : `${job!.type === "restore" ? "Geri yükleme" : "Son yedekleme"} yarıda kaldı (${fmtDate(job!.ts)}). Yeniden deneyin.`}</p>}
           {!job?.running && !failed && state.late && last && <p className="mt-2 font-medium">36 saattir yeni yedek alınamadı. "Şimdi yedek al" düğmesiyle deneyin.</p>}</div>
       </section>
-      {items.length > 0 && <ul aria-label="Yedekler" className="card !py-1">{items.map((b) => <li key={b.id} className="flex flex-wrap items-center gap-3 border-b border-espresso/10 py-3 last:border-0 dark:border-cream/10">
+      {items.length > 0 && <ul aria-label="Yedekler" className="card !py-1">{items.map((b) => <li key={b.id} className="flex flex-wrap items-center gap-2 border-b border-espresso/10 py-2 last:border-0 dark:border-cream/10">
         <div className="min-w-0 flex-1 basis-64"><div className="flex flex-wrap items-center gap-2"><b className="text-lg">{fmtDate(b.ts)}</b><Pill tone={b.kind === "auto" ? "plain" : "role"}>{KINDS[b.kind]}</Pill></div>
           <div className="text-sm opacity-80">{contentText(b)}{b.by && ` · ${b.by}`}</div></div>
         <button className="btn-ghost" disabled={!!busy} onClick={() => save(b)} aria-label={`${fmtDate(b.ts)} yedeğini indir`}><Download size={18} /> {busy === b.id ? "Hazırlanıyor…" : "İndir"}</button>
         {full && <button className="btn-ghost" disabled={!!busy || !!job?.running} onClick={() => { setMsg(""); setErr(""); setOpen(b); }} aria-label={`${fmtDate(b.ts)} yedeğini geri yükle`}><History size={18} /> Geri yükle</button>}</li>)}</ul>}
       {!items.length && <Empty icon={DatabaseBackup} title="Liste boş" text="Alınan yedekler burada görünür." />}
-      <section className="card grid gap-5 md:grid-cols-2" aria-label="Yedeğin içeriği">
+      <section className="card grid gap-6 md:grid-cols-2" aria-label="Yedeğin içeriği">
         <Things title="Yedekte olanlar" items={INSIDE} /><Things title="Yedekte olmayanlar" items={OUTSIDE} out />
         <p className="opacity-80 md:col-span-2">Ayda bir kez bir yedeği indirip USB belleğe koyun. İnternetteki hesaba hiç ulaşılamazsa elinizde bir kopya olur.{!full && " İndirdiğiniz dosyada kullanıcı hesapları ve işlem geçmişi bulunmaz; geri yüklemeyi süper yönetici yapar."}</p>
       </section>
@@ -81,4 +81,4 @@ export function BackupsPage() {
 }
 
 const Things = ({ title, items, out }: { title: string; items: string[]; out?: boolean }) => <div><h2 className="mb-2 text-lg">{title}</h2>
-  <ul className="space-y-1.5">{items.map((t) => <li key={t} className="flex gap-2">{out ? <XCircle size={20} className="mt-0.5 shrink-0 opacity-50" aria-hidden="true" /> : <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />}{t}</li>)}</ul></div>;
+  <ul className="space-y-2">{items.map((t) => <li key={t} className="flex gap-2">{out ? <XCircle size={24} className="shrink-0 opacity-50" aria-hidden="true" /> : <CheckCircle2 size={24} className="shrink-0 text-green-700 dark:text-green-400" aria-hidden="true" />}{t}</li>)}</ul></div>;

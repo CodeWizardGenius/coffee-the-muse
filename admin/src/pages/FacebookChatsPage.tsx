@@ -36,9 +36,9 @@ export function FacebookChatsPage() {
   const inbox = <a className="btn-ghost" href={state.inbox} target="_blank" rel="noreferrer"><ExternalLink size={18} /> Facebook'ta aç</a>;
   return (
     <div className="space-y-4 pt-6">
-      <div className="flex flex-wrap items-start gap-3"><div className="mr-auto"><PageHead title="Facebook Mesajları" sub={unread ? `${unread} okunmamış mesaj var.` : "Okunmamış mesaj yok."} /></div>{inbox}{again}</div>
+      <div className="flex flex-wrap items-start gap-2"><div className="mr-auto"><PageHead title="Facebook Mesajları" sub={unread ? `${unread} okunmamış mesaj var.` : "Okunmamış mesaj yok."} /></div>{inbox}{again}</div>
       {err && <Notice error>{err}</Notice>}
-      {state.limited && <p className="flex gap-3 rounded-xl bg-caramel/20 px-4 py-3"><Clock size={20} className="mt-0.5 shrink-0" /><span><b>Bu liste eksik olabilir.</b> Meta, uygulamayı onaylamadan müşterilerin mesajlarını buraya vermeyebilir. Hepsini görmek için Facebook'ta aç'a basın.</span></p>}
+      {state.limited && <p className="flex gap-4 rounded-xl bg-caramel/20 px-4 py-4"><Clock size={24} className="shrink-0" /><span><b>Bu liste eksik olabilir.</b> Meta, uygulamayı onaylamadan müşterilerin mesajlarını buraya vermeyebilir. Hepsini görmek için Facebook'ta aç'a basın.</span></p>}
       {!chats.length ? <Empty icon={MessageCircle} title="Henüz mesaj yok" text="Biri Sayfanıza Facebook'tan yazınca burada görünür." /> : (
         <div className={`grid min-h-[22rem] gap-4 ${state.limited ? "h-[calc(100vh-40px-max(48px,3rem)-15.5rem)]" : "h-[calc(100vh-40px-max(48px,3rem)-10.5rem)]"} lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]`}>
           <section className={`card min-h-0 flex-col gap-2 !p-2 lg:flex ${current ? "hidden" : "flex"}`} aria-label="Kişiler">
@@ -46,7 +46,7 @@ export function FacebookChatsPage() {
             <ul className="min-h-0 flex-1 overflow-auto">
               {list.map((c) => <li key={c.id}><Row c={c} on={c.id === open} pick={() => setOpen(c.id)} /></li>)}
               {!list.length && <li className="p-4 text-center opacity-80">Uyan yazışma yok.</li>}
-              {state.next && <li className="p-2 text-center"><button className="btn-ghost !min-h-[40px] !py-2 text-sm" disabled={busy} onClick={() => refreshChats(true)}>Daha eski yazışmalar</button></li>}
+              {state.next && <li className="p-2 text-center"><button className="btn-ghost text-sm" disabled={busy} onClick={() => refreshChats(true)}>Daha eski yazışmalar</button></li>}
             </ul>
           </section>
           {current ? <Chat key={current.id} chat={current} windowMs={state.windowMs} close={() => setOpen("")} />
@@ -60,12 +60,12 @@ export function FacebookChatsPage() {
 function Row({ c, on, pick }: { c: FacebookChat; on: boolean; pick: () => void }) {
   const last = c.messages[c.messages.length - 1];
   return (
-    <button onClick={pick} aria-current={on} aria-label={`${personName(c)}${c.unread ? `, ${c.unread} okunmamış` : ""}`} className={`flex w-full gap-3 rounded-xl p-3 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
+    <button onClick={pick} aria-current={on} aria-label={`${personName(c)}${c.unread ? `, ${c.unread} okunmamış` : ""}`} className={`flex w-full gap-4 rounded-xl p-2 text-left ${on ? "bg-caramel/25" : "hover:bg-espresso/5 dark:hover:bg-cream/10"}`}>
       <Initial name={personName(c)} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2"><span className={`truncate ${c.unread ? "font-bold" : "font-semibold"}`}>{personName(c)}</span><span className="ml-auto shrink-0 text-xs opacity-70">{shortTime(c.ts)}</span></span>
         <span className="flex items-center gap-2"><span className={`min-w-0 flex-1 truncate text-sm ${c.unread ? "font-medium" : "opacity-80"}`}>{last.dir === "out" && "Siz: "}{messageText(last)}</span>
-          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-1.5 text-xs font-bold text-espresso">{c.unread}</span>}</span>
+          {c.unread > 0 && <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-caramel px-2 text-xs font-bold text-espresso">{c.unread}</span>}</span>
       </span>
     </button>
   );
@@ -107,21 +107,21 @@ function Chat({ chat, windowMs, close }: { chat: FacebookChat; windowMs: number;
 
   return (
     <article className="card flex min-h-0 flex-col !p-0" aria-label={`${personName(chat)} ile yazışma`}>
-      <header className="flex shrink-0 items-center gap-3 border-b border-espresso/10 px-4 py-3 dark:border-cream/15">
-        <button className="btn-ghost !px-3 lg:hidden" onClick={close} aria-label="Kişilere dön"><ArrowLeft /></button>
+      <header className="flex shrink-0 items-center gap-4 border-b border-espresso/10 px-4 py-2 dark:border-cream/15">
+        <button className="btn-ghost btn-icon lg:hidden" onClick={close} aria-label="Kişilere dön"><ArrowLeft /></button>
         <Initial name={personName(chat)} />
         <h2 className="min-w-0 flex-1 truncate text-xl">{personName(chat)}</h2>
-        {user?.role === "admin" && <button className="btn-ghost !px-3" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
+        {user?.role === "admin" && <button className="btn-ghost btn-icon" onClick={remove} aria-label="Yazışmayı sil" title="Yazışmayı sil"><Trash2 size={20} /></button>}
       </header>
-      <div ref={scroll} className="min-h-0 flex-1 overflow-auto px-4 py-3" onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
-        {rows.length >= 20 && <p className="mb-3 text-center text-sm opacity-70">Meta yalnızca son 20 mesajı veriyor; daha eskileri Facebook'ta.</p>}
-        <ol className="space-y-1.5" aria-label="Mesajlar">
-          {rows.map((m, n) => <li key={m.id}>{(!n || dayKey(rows[n - 1].ts) !== dayKey(m.ts)) && <p className="my-3 text-center text-sm font-medium opacity-70">{dayTitle(m.ts)}</p>}<Bubble m={m} /></li>)}
+      <div ref={scroll} className="min-h-0 flex-1 overflow-auto px-4 py-4" onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+        {rows.length >= 20 && <p className="mb-4 text-center text-sm opacity-70">Meta yalnızca son 20 mesajı veriyor; daha eskileri Facebook'ta.</p>}
+        <ol className="space-y-2" aria-label="Mesajlar">
+          {rows.map((m, n) => <li key={m.id}>{(!n || dayKey(rows[n - 1].ts) !== dayKey(m.ts)) && <p className="my-4 text-center text-sm font-medium opacity-70">{dayTitle(m.ts)}</p>}<Bubble m={m} /></li>)}
         </ol>
       </div>
-      <footer className="shrink-0 space-y-2 border-t border-espresso/10 p-3 dark:border-cream/15">
+      <footer className="shrink-0 space-y-2 border-t border-espresso/10 p-4 dark:border-cream/15">
         {err && <Notice error>{err}</Notice>}
-        {left <= 0 ? <p className="flex gap-3 px-1"><Clock size={20} className="mt-0.5 shrink-0" /><span>Kişinin son mesajının üzerinden 24 saat geçti. Meta bu süreden sonra buradan yazmaya izin vermiyor. Kişi yeniden yazınca yanıt kutusu açılır.</span></p> : <>
+        {left <= 0 ? <p className="flex gap-4 px-1"><Clock size={24} className="shrink-0" /><span>Kişinin son mesajının üzerinden 24 saat geçti. Meta bu süreden sonra buradan yazmaya izin vermiyor. Kişi yeniden yazınca yanıt kutusu açılır.</span></p> : <>
           <div className="flex items-end gap-2">
             <textarea ref={box} className="field block max-h-40 resize-none" rows={Math.min(5, text.split("\n").length)} maxLength={MAX_TEXT} aria-label="Yanıtınız" placeholder="Yanıtınızı yazın…" value={text} readOnly={sending} autoFocus onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
@@ -138,7 +138,7 @@ function Bubble({ m }: { m: FacebookMessage }) {
   const mine = m.dir === "out";
   return (
     <div className={`flex ${mine ? "justify-end" : ""}`}>
-      <div className={`max-w-[min(80%,38rem)] space-y-1.5 rounded-2xl px-3.5 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"}`}>
+      <div className={`max-w-[min(80%,38rem)] space-y-2 rounded-2xl px-4 py-2 ${mine ? "rounded-br-md bg-caramel/30" : "rounded-bl-md bg-espresso/[0.07] dark:bg-cream/10"}`}>
         {m.files.map((f) => <File key={f.id} f={f} />)}
         {(m.text || !m.files.length) && <p className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${m.text ? "" : "italic opacity-80"}`}>{messageText(m)}</p>}
         <time className="block text-right text-xs opacity-80" dateTime={new Date(m.ts).toISOString()} title={fmtDate(m.ts)}>{clock(m.ts)}</time>
@@ -152,5 +152,5 @@ function File({ f }: { f: FacebookFile }) {
   const Icon = f.type === "video" ? Video : FileText;
   if (!f.url) return <p className="italic opacity-80">Bu dosya yalnızca Facebook'ta açılıyor.</p>;
   if (f.type === "image" && !broken) return <a href={f.url} target="_blank" rel="noreferrer" aria-label="Fotoğrafı büyük aç"><img src={src} alt="Gönderilen fotoğraf" referrerPolicy="no-referrer" className="h-56 w-64 max-w-full rounded-xl object-cover" onError={() => (src === f.url ? setBroken(true) : setSrc(f.url))} /></a>;
-  return <a className="btn-ghost max-w-full !min-h-[44px] !px-3 !py-2" href={f.url} target="_blank" rel="noreferrer"><Icon size={18} className="shrink-0" /><span className="min-w-0 truncate">{f.type === "video" ? "Videoyu aç" : f.type === "image" ? "Fotoğrafı aç" : f.name || "Dosyayı aç"}</span></a>;
+  return <a className="btn-ghost max-w-full !px-4" href={f.url} target="_blank" rel="noreferrer"><Icon size={18} className="shrink-0" /><span className="min-w-0 truncate">{f.type === "video" ? "Videoyu aç" : f.type === "image" ? "Fotoğrafı aç" : f.name || "Dosyayı aç"}</span></a>;
 }

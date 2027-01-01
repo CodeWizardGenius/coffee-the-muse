@@ -27,7 +27,7 @@ export function PosCustomersPage() {
   return (
     <div className="space-y-6 pt-6">
       <div><h1 className="text-3xl">Müşteri Devamlılığı</h1><p className="mt-2 opacity-80">Kasada Muse Kart'ı eklenen müşteriler. Ad ve telefon tutulmaz.</p></div>
-      <section><h2 className="mb-3 text-xl">Son 30 gün</h2>
+      <section><h2 className="mb-4 text-xl">Son 30 gün</h2>
         <div className="grid gap-4 md:grid-cols-4">{stats.map(([v, label]) => <div key={label} className="card"><div className="font-serif text-3xl">{v}</div>{label}</div>)}</div></section>
       <div className="flex flex-wrap gap-2">{([["all", "Tümü"], ["regular", "Müdavimler"], ["lost", "Uzun süredir gelmeyenler"]] as [View, string][]).map(([k, label]) =>
         <button key={k} aria-pressed={view === k} className={view === k ? "btn-primary" : "btn-ghost"} onClick={() => setView(k)}>{label} ({d.customers.filter(test[k]).length})</button>)}</div>
