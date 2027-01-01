@@ -1,7 +1,7 @@
 // Otomatik güncelleme: GitHub Releases'teki sürüm daha yeniyse arka planda indirir ve kurulum ekranı göstermeden kurar.
 // Kurulum kendiliğinden yapılır: bilgisayar ya da pencere 1 dakikadır kullanılmıyorsa ve yarım iş yoksa.
 // YouTube çalıyorsa durması beklenir, ama en çok 12 saat; kurulunca kaldığı yerden devam eder.
-// Beklemek istemeyen "Şimdi güncelle"ye basar; tepsi > Çıkış da kurar.
+// Beklemek istemeyen "Şimdi güncelle"ye basar; süper yönetici tepsi > Çıkış ile kapatınca da kurulur.
 const { app, dialog, ipcMain, powerMonitor, safeStorage } = require("electron");
 const fs = require("fs");
 const path = require("path");

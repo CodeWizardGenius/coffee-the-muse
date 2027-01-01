@@ -29,6 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { stop = true; clearTimeout(timer); window.removeEventListener("muse-logout", out); };
   }, []);
 
+  // Masaüstü uygulamasını yalnızca süper yönetici kapatabilir (electron/main.cjs > before-quit); henüz atanmadıysa yöneticiler
+  const mayQuit = !!user?.devices;
+  useEffect(() => { (window as any).muse?.mayQuit?.(mayQuit); }, [mayQuit]);
+
   const login = async (email: string, password: string, remember: boolean) => {
     const r = await api.login(email.trim().toLowerCase(), password, remember);
     tokenStore.set(r.token, remember);

@@ -1,5 +1,5 @@
 // Windows 7 uyumlu masaüstü kabuğu (Electron 22 = Windows 7'yi destekleyen son sürüm).
-const { app, BrowserWindow, Tray, Menu, protocol, shell, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, Tray, Menu, powerMonitor, protocol, shell, ipcMain, dialog } = require("electron");
 const path = require("path");
 const os = require("os");
 const updates = require("./updater.cjs");
@@ -31,7 +31,9 @@ const CUSTOM_BAR = process.platform === "win32";
 const BAR_HEIGHT = 36; // src/index.css > .title-bar ile aynı
 
 let win, tray;
-if (!app.requestSingleInstanceLock()) app.quit();
+let mayQuit = false; // oturumdaki kişi uygulamayı kapatabilir mi (src/lib/auth.tsx bildirir)
+const second = !app.requestSingleInstanceLock(); // uygulama zaten açık: bu kopya kapanır
+if (second) app.quit();
 
 function createWindow() {
   const view = updates.startView();
@@ -45,7 +47,7 @@ function createWindow() {
   youtube.guard(win);
   device.watch(win);
   if (view === "minimized") win.minimize();
-  // Çarpıya basınca tepsiye iner; masa çağrıları duyulmaya devam eder. Kapatmak için tepsi > Çıkış.
+  // Çarpıya basınca tepsiye iner; masa çağrıları duyulmaya devam eder. Kapatmak için tepsi > Çıkış (yalnızca süper yönetici).
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
   // Kaydedilmemiş değişiklik varken Çıkış sessizce iptal olmasın, sorulsun
   win.webContents.on("will-prevent-unload", (e) => {
@@ -72,7 +74,17 @@ ipcMain.on("show-window", showWindow);
 /** Chromium localStorage'ı diske bir dakikaya kadar geç yazabiliyor; elektrik kesilirse kaybolmasın (src/lib/cartLog.ts). Bekleme: yazılan değer ana sürece ulaşsın. */
 ipcMain.on("flush-storage", (e) => { const { session } = e.sender; setTimeout(() => session.flushStorageData(), 300); });
 ipcMain.on("attention", () => { if (win && !win.isFocused()) { if (!win.isVisible()) win.showInactive(); win.flashFrame(true); } });
-app.on("before-quit", () => { app.isQuitting = true; });
+// Uygulamayı yalnızca süper yönetici kapatabilir; her çıkış yolu buradan geçer. Güncelleme kurulurken yeniden açılacağı için serbesttir.
+// Windows kapanırken bu olay gelmez, bilgisayarın kapanması engellenmez. macOS'ta gelir; orada önce powerMonitor > shutdown izin verir.
+app.on("before-quit", (e) => {
+  if (!mayQuit && !second && !updates.isInstalling()) { e.preventDefault(); return; }
+  app.isQuitting = true;
+});
+ipcMain.on("may-quit", (e, on) => {
+  if (e.sender !== win?.webContents) return; // gömülü YouTube sayfası kullanamaz
+  mayQuit = on === true;
+  setTrayMenu();
+});
 
 // Windows kapanırken önce yardımcı süreçleri (ses, çizim, sayfa) bu kodla kapatır, ana sürece en son haber verir. Ana süreç o arada
 // çizim sürecini yeniden açmaya çalışıp çöküyor, hata penceresi de Windows 7'nin kapanmasını bekletiyordu. Bu yüzden ilk işarette çıkılır.
@@ -82,18 +94,21 @@ const leaveWithWindows = ({ exitCode }) => { if (process.platform === "win32" &&
 app.on("child-process-gone", (_e, d) => leaveWithWindows(d));
 app.on("render-process-gone", (_e, _wc, d) => leaveWithWindows(d));
 
-function createTray() {
-  tray = new Tray(ICON);
-  tray.setToolTip("The Muse Yönetim");
-  tray.setContextMenu(Menu.buildFromTemplate([
+function setTrayMenu() {
+  tray?.setContextMenu(Menu.buildFromTemplate([
     { label: "Siteyi aç", click: () => shell.openExternal(SITE) },
     { label: "Uygulamayı aç", click: showWindow },
     { label: "Bakım modunu aç/kapat", click: () => { showWindow(); win.webContents.send("toggle-maintenance"); } },
     { label: `Güncellemeleri denetle (sürüm ${app.getVersion()})`, click: updates.checkNow },
     { label: "YouTube hata kaydı", click: youtube.showLog },
-    { type: "separator" },
-    { label: "Çıkış", click: () => { app.isQuitting = true; app.quit(); } }
+    ...(mayQuit ? [{ type: "separator" }, { label: "Çıkış", click: () => app.quit() }] : [])
   ]));
+}
+
+function createTray() {
+  tray = new Tray(ICON);
+  tray.setToolTip("The Muse Yönetim");
+  setTrayMenu();
   tray.on("double-click", showWindow);
 }
 
@@ -105,6 +120,7 @@ app.whenReady().then(() => {
     const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
     callback(file.startsWith(DIST) ? { path: file } : { error: -6 }); // dist dışına çıkışı engelle
   });
+  powerMonitor.on("shutdown", () => { mayQuit = true; }); // yalnızca macOS ve Linux
   youtube.setup(() => win);
   autostart.start(() => win);
   device.start(() => win);

@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld("muse", {
   deviceSent: (errors) => ipcRenderer.send("device-sent", errors),
   deviceError: (message) => ipcRenderer.send("device-error", String(message)),
   flushStorage: () => ipcRenderer.send("flush-storage"),
+  /** Oturumdaki kişi uygulamayı kapatabilir mi (main.cjs > before-quit) */
+  mayQuit: (on) => ipcRenderer.send("may-quit", on),
   showWindow: () => ipcRenderer.send("show-window"),
   attention: () => ipcRenderer.send("attention"),
   onUpdateReady: (cb) => {

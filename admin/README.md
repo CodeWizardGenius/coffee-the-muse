@@ -19,7 +19,7 @@ npm run dist               # release\muse-admin-setup-x.y.z.exe (NSIS, 32 ve 64 
 İkonlar ve logolar tek dosyadan, `assets/brand/logo.*`, üretilir (kök klasörde `npm run update-logo`; `npm run build` ve `npm run phone` da logo değiştiyse çalıştırır): `electron/icon.ico` (pencere, görev çubuğu, tepsi, exe, kısayol, installer), `electron/tray.png` ve `build/icon.icns` (macOS), `public/logo-print.webp` (adisyon çıktısı). `electron/set-icon.cjs` ikonu exe'ye paketleme sırasında yazar.
 
 ## Bildirimler
-Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir, WhatsApp mesajları anında gelir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış).
+Uygulama açıkken masa çağrıları 10 saniyede, Google yorumları 5 dakikada bir kontrol edilir, WhatsApp mesajları anında gelir; ses ve Windows bildirimi verilir. Pencere kapatılınca uygulama tepside çalışmaya devam eder (tamamen kapatmak için tepsi > Çıkış; yalnızca süper yöneticide, bkz. Uygulamayı kapatma).
 
 ### WhatsApp bildirimi
 **Ayarlar > Site ve Bildirimler > WhatsApp bildirimi** (yalnızca yönetici): alıcı numaralar, her numaranın hangi bildirimi aldığı, deneme mesajı ve son 90 günün gönderim geçmişi. Kurulum ve sunucu tarafı: `worker/README.md` > WhatsApp bildirimi.
@@ -84,6 +84,13 @@ Kaydedilen siparişteki yemekler **Mutfak** sayfasına fiş olarak düşer: Gele
 ### Süper yönetici
 `SUPER_ADMIN_EMAIL` gizli değişkenindeki hesaptır. Rolü `admin`'dir, ayrıca `users.super = 1` olur (`worker/src/admin.js` > `seedSuper`, `guard`): eski uygulama sürümleri de çalışmaya devam eder. Sunucu her başladığında eşleşme yeniden kurulur. Başka yöneticilerin bu hesaba ad, rol, PIN, şifre kodu ve oturum kapatma istekleri 403 `super_protected` ile reddedilir; bu e-postayla yeni hesap da açamazlar. Kendi rolünü o da düşüremez (`super_fixed`). Rolleri yalnızca o görür: `GET /admin/users` ve `GET /admin/audit` başkasına rol göndermez (`publicUser`, `op_auditList`), rol değiştirme ve garsondan başka rolle kişi ekleme 403 `super_only` ile reddedilir. Uygulamada kişinin kendi rolü de görünmez (`src/components/nav.ts` > `seesRoles`). Süper yönetici rolleri Kullanıcılar'da (etiket ve role göre süzme), İşlem Geçmişi'nde (kişi listesi, verilen ve değişen rol) ve Cihazlar'da görür; rol gelmediyse `RolePill` ve `nameWithRole` boş kalır. Kendi yaptıklarını da yalnızca o görür: `GET /admin/audit` ve kasanın `events` ucu başkasına süper yöneticinin kayıtlarını göndermez (`op_auditList`, `op_superIds`, `worker/src/pos-log.js` > `list`), PIN'iyle yaptıkları da buna dahildir. Süper yönetici henüz atanmadıysa yöneticiler görür. Kurulum ve şifre unutma: kökteki `KULLANIM.md`.
 
+### Uygulamayı kapatma
+Masaüstü uygulamasını yalnızca süper yönetici kapatabilir; henüz atanmadıysa yöneticiler. Onun oturumu açıkken tepsi menüsünde **Çıkış** görünür, başkasında ve giriş ekranında yoktur. Çarpı ve Alt+F4 herkeste pencereyi tepsiye indirir. Kararı `src/lib/auth.tsx` bildirir, bütün çıkış yollarını `electron/main.cjs` > `before-quit` denetler.
+- Engellenmeyenler: bilgisayarın kapatılması ya da Windows oturumunun kapatılması, Görev Yöneticisi'nden sonlandırma, uygulamayı kaldırma. Güncelleme de uygulamayı kapatıp yeniden açar.
+- Kararı bilgisayarda açık olan hesap belirler, kasadaki PIN değil. Ortak bilgisayarda süper yönetici hesabı açık kalırsa herkes kapatabilir.
+- Uygulama takılırsa başkası **Çıkış** ile kapatamaz; bilgisayar yeniden başlatılır ya da Görev Yöneticisi kullanılır.
+- Kurulum dosyası elle çalıştırılacaksa uygulama önce kapatılmalıdır (Windows 7 denemesinde kurulum açık uygulamayı kapatamadı, 0.1.38'de de böyleydi). Kendiliğinden güncelleme bundan etkilenmez.
+
 ### Garsonlar ve PIN
 Yetkiler: **Yönetici** (her şey), **Editör** (kasa, yorumlar, menü), **Garson** (yalnızca Masalar ve Kasa), **Mutfak** (yalnızca Mutfak ekranı). Asıl denetim sunucudadır (`worker/src/admin.js` > `mayUse`); menüde gizlemek yalnızca görünüştür.
 - Ortak bilgisayarda **Ayarlar > Kullanıcılar > Kasada PIN sor** açılır (o bilgisayarın ayarıdır, kapalı gelir). Masalar ve Kasa PIN'le açılır, 15 saniye dokunulmazsa kilitlenir; sepette kaydedilmemiş ürün ya da açık pencere varsa 1 dakika bekler ve sepet yerinde kalır.
@@ -140,7 +147,7 @@ Kurulu uygulama açılışta, uykudan uyanınca ve 30 dakikada bir GitHub Releas
 - Kaydedilmemiş iş, açık iletişim kutusu ya da son 10 dakikada yazılmış bir şey varsa beklenir.
 - "Beni hatırla" seçilmemiş oturum da güncellemeden sonra açık kalır (Windows hesabına bağlı şifreyle bir kereliğine saklanır).
 - YouTube çalıyorsa durması (1 dakika sessizlik) beklenir. Hiç durmazsa en çok 12 saat sonra kurulur ve video kaldığı yerden devam eder.
-- Beklemeden kurmak için üstteki şeritte **Şimdi güncelle**'ye basılır; tepsi > Çıkış da kurar.
+- Beklemeden kurmak için üstteki şeritte **Şimdi güncelle**'ye basılır; süper yönetici tepsi > Çıkış ile kapatınca da kurulur.
 - Kurulamayan sürüm 24 saat sonra yeniden denenir.
 
 Elle bakmak için: tepsi > Güncellemeleri denetle.
