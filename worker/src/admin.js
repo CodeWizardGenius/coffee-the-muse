@@ -401,14 +401,18 @@ export class AdminDO {
   }
 
   /* ---- İşlem geçmişi ---- */
+  /** Süper yöneticinin yaptıklarını yalnızca süper yönetici görür. Kasa hareketleri için: op_superIds ve pos-log.js > list. */
   op_auditList({ from, to, userId, limit, actor }) {
     const rows = this.sql.exec(
-      `SELECT * FROM audit WHERE ts >= ? AND ts <= ? AND (? = '' OR user_id = ?) AND (? = 1 OR action <> 'kullanıcı.süper') ORDER BY id DESC LIMIT ?`,
+      `SELECT * FROM audit WHERE ts >= ? AND ts <= ? AND (? = '' OR user_id = ?)
+        AND (? = 1 OR (action <> 'kullanıcı.süper' AND user_id NOT IN (SELECT id FROM users WHERE super = 1))) ORDER BY id DESC LIMIT ?`,
       Number(from) || 0, Number(to) || 8.64e15, userId || "", userId || "", actor?.devices ? 1 : 0,
       Math.min(Math.max(Number(limit) || 100, 1), 500)).toArray();
     // Kullanıcı kayıtlarının ayrıntısında rol yazar
     return { ok: true, items: actor?.devices ? rows : rows.map((r) => (r.action.startsWith("kullanıcı.") ? { ...r, detail: "" } : r)) };
   }
+
+  op_superIds() { return { ok: true, ids: this.sql.exec("SELECT id FROM users WHERE super = 1").toArray().map((r) => r.id) }; }
 
   op_auditAdd({ actor, action, target, detail }) {
     this.log(actor, action, target, detail);
@@ -707,6 +711,11 @@ export async function handleAdmin(request, env, url, respond, headers) {
       if (POS_OPS[op]) { const denied = requireAdmin(); if (denied) return denied; }
       if (!env.POS) return bad("pos_not_configured", 503);
       const { pin, device, ...body } = await readBody(request, op === "image" ? 300 * 1024 : 65536);
+      if (op === "events" && !actor.devices) {
+        const { data } = await callAdmin(env, "superIds");
+        if (!data.ok) return bad("internal_error", 500); // süzülemeyen kayıt gösterilmez
+        body.hide = data.ids;
+      }
       const res = await callPos(env, op, { body, ...(await tillActor(env, op, actor, pin, device)) });
       const data = await res.json();
       if ((op === "state" || op === "kitchen") && res.ok) data.live = await signToken(env.SESSION_SECRET, {

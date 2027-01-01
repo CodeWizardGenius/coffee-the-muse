@@ -480,7 +480,7 @@ npx wrangler r2 bucket create muse-yedek
 
 | Uç (hepsi `/admin/backups` altında) | Kim |
 |---|---|
-| `GET /`, `POST /` (şimdi al), `GET /file/<kimlik>` (ZIP) | yönetici; indirdiği dosyada `yonetim.jsonl` (hesaplar, işlem geçmişi) yoktur |
+| `GET /`, `POST /` (şimdi al), `GET /file/<kimlik>` (ZIP) | yönetici; süper yönetici değilse indirdiği dosyada `yonetim.jsonl` (hesaplar, işlem geçmişi) ve `kasa-hareket-*.jsonl` (kasa hareketleri) yoktur |
 | `POST /upload`, `POST /compare`, `POST /restore` | yalnızca süper yönetici |
 
 **Geri yükleme:** önce `compare` (30 dakika geçerli), sonra `restore`. Her geri yüklemeden önce bugünün yedeği alınır. `exact` değilse yalnızca eksik kayıtlar eklenir. `exact` ise seçilen bölümler yedekteki hâline döner; kullanıcılar, işlem geçmişi ve kasa hareketleri yine silinmez ve değiştirilmez.

@@ -16,7 +16,8 @@ const LIMIT = 500;
 export function AuditPage() {
   const [tab, setTab] = useState<"till" | "office">("till");
   const [users, setUsers] = useState<Person[]>([]);
-  useEffect(() => { api.users().then((r) => setUsers(r.users)).catch(() => {}); }, []);
+  // Süper yöneticinin kayıtları başkasına gelmez (worker/src/admin.js > op_auditList): listede adı da olmasın
+  useEffect(() => { api.users().then((r) => setUsers(r.users.filter((u) => !u.locked))).catch(() => {}); }, []);
   return <div className="space-y-5 pt-6">
     <PageHead title="İşlem Geçmişi" sub="Kim, ne zaman, ne yaptı? Kasa hareketleri 12 ay saklanır." />
     <Tabs value={tab} onChange={setTab} items={[["till", "Kasa hareketleri"], ["office", "Site ve kullanıcılar"]]} />

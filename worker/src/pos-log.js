@@ -44,13 +44,14 @@ export class PosLog {
     this.sql.exec("DELETE FROM events WHERE ts < ?", now - KEEP_MS);
   }
 
-  /** En yeniden eskiye. next: devamı varsa kaldığı yer (ts, id); aranan kayıt bulunmasa da dolu olabilir. */
-  list({ from, to, userId, tableId, productId, types, before }) {
+  /** En yeniden eskiye. next: devamı varsa kaldığı yer (ts, id); aranan kayıt bulunmasa da dolu olabilir.
+      hide: kayıtları gösterilmeyecek kişiler (admin.js ekler). Yedekten dönüş kimliksiz yazılır ama onu yalnızca süper yönetici yapar: o da gizlenir. */
+  list({ from, to, userId, tableId, productId, types, before, hide }) {
     const start = Number(from) || 0;
     const last = before && Number.isFinite(before.ts) && Number.isFinite(before.id) ? before : null;
     const end = Math.min(Number(to) || Number.MAX_SAFE_INTEGER, last ? last.ts : Number.MAX_SAFE_INTEGER);
     const kinds = Array.isArray(types) && types.length ? new Set(types) : null;
-    const wanted = (r) => (!userId || r.user_id === userId) && (!productId || r.product_id === productId) && (!kinds || kinds.has(r.type))
+    const wanted = (r) => !(hide && (hide.includes(r.user_id) || r.type === "restore")) && (!userId || r.user_id === userId) && (!productId || r.product_id === productId) && (!kinds || kinds.has(r.type))
       && (!tableId || (tableId === "quick" ? !r.table_id && r.table_name === QUICK : r.table_id === tableId || r.table_to === tableId));
 
     const items = []; let seen = 0; let next = null; let at = null;

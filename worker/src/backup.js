@@ -314,7 +314,7 @@ export class BackupDO {
   }
 
   /* ---- Bilgisayara indirme ve dosyadan yükleme ---- */
-  /** all: kullanıcı hesaplarının ve işlem geçmişinin dosyası da girer (yalnızca süper yönetici). */
+  /** all: kullanıcı hesapları, işlem geçmişi ve kasa hareketleri de girer (yalnızca süper yönetici; onun kayıtlarını başkası göremez). */
   async zip(id, all) {
     const info = await this.info(id), when = this.clock(info.ts), enc = new TextEncoder();
     const own = (name, text) => { const bytes = enc.encode(text); return { name, method: 0, crc: crc32(bytes), size: bytes.length, raw: bytes.length, open: () => bytes }; };
@@ -322,7 +322,7 @@ export class BackupDO {
     const { length, write } = zip([
       own("OKU.txt", `\uFEFFThe Muse Coffee yedeği\r\n${new Date(info.ts).toLocaleString("tr-TR", { timeZone: this.timeZone })}\r\n\r\nBu dosyayı açmadan, olduğu gibi saklayın.\r\nGeri yüklemek için: The Muse Yönetim > Ayarlar > Yedekler > Dosyadan yükle.\r\nİçinde satışlar ve müşteri kartları var; kimseyle paylaşmayın.\r\n`),
       own("bilgi.json", JSON.stringify({ ts: info.ts, orders: info.orders, products: info.products, cards: info.cards, users: all ? info.users : 0 })),
-      ...info.files.filter((f) => all || f.name !== "yonetim").map((f) => ({ ...f, name: `${f.name}.jsonl`, method: 8, open: () => body(`${id}/${f.name}.jsonl`) })),
+      ...info.files.filter((f) => all || !/^(yonetim|kasa-hareket-)/.test(f.name)).map((f) => ({ ...f, name: `${f.name}.jsonl`, method: 8, open: () => body(`${id}/${f.name}.jsonl`) })),
       ...info.photos.map(([photo, size, crc]) => ({ name: `foto/${photo}.webp`, method: 0, crc, size, raw: size, open: () => body(`foto/${photo}.webp`) }))
     ], when.parts);
     const { readable, writable } = new FixedLengthStream(length);

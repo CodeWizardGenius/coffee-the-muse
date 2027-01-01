@@ -45,7 +45,7 @@ Ana logo: **`assets/brand/logo.*`** (SVG, PNG, WebP ya da JPG). Klasörde tek bi
 
 ## Süper yönetici
 
-Tek hesaptır ve her bölüme girer. Diğer yöneticiler bu hesabın yetkisini, adını, PIN'ini ve şifresini değiştiremez, oturumlarını kapatamaz. **Cihazlar ve Sistem Bilgileri** sayfasını ve kullanıcıların rollerini yalnızca o görür. Diğer yöneticiler kişi ekleyebilir, PIN ve şifre kodu verebilir; ekledikleri kişi yalnızca kasayı kullanır, başka yetkiyi süper yönetici verir.
+Tek hesaptır ve her bölüme girer. Diğer yöneticiler bu hesabın yetkisini, adını, PIN'ini ve şifresini değiştiremez, oturumlarını kapatamaz. **Cihazlar ve Sistem Bilgileri** sayfasını, kullanıcıların rollerini ve İşlem Geçmişi'nde kendi yaptıklarını yalnızca o görür. Diğer yöneticiler kişi ekleyebilir, PIN ve şifre kodu verebilir; ekledikleri kişi yalnızca kasayı kullanır, başka yetkiyi süper yönetici verir.
 
 Hesap, sunucudaki `SUPER_ADMIN_EMAIL` gizli değişkeniyle belirlenir (depo herkese açık olduğu için e-posta kodda yazmaz):
 
