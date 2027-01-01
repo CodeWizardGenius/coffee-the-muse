@@ -105,7 +105,7 @@ app.whenReady().then(() => {
     const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
     callback(file.startsWith(DIST) ? { path: file } : { error: -6 }); // dist dışına çıkışı engelle
   });
-  youtube.setup();
+  youtube.setup(() => win);
   autostart.start(() => win);
   device.start(() => win);
   updates.start(() => win, youtube.playing); // preload.cjs bunun kanallarını kullanır, pencereden önce başlar

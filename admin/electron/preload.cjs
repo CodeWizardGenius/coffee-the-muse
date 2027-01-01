@@ -5,6 +5,15 @@ if (session) sessionStorage.setItem("muse-admin-token", session);
 
 contextBridge.exposeInMainWorld("muse", {
   youtube: ipcRenderer.sendSync("update-youtube"),
+  /** YouTube geçmişi (youtube.cjs): şimdiki listeyi ve her değişikliği verir. */
+  onYoutubeHistory: (cb) => {
+    const h = (_e, list) => cb(list);
+    ipcRenderer.on("youtube-history", h);
+    ipcRenderer.invoke("youtube-history").then(cb);
+    return () => ipcRenderer.removeListener("youtube-history", h);
+  },
+  /** Kimlik verilmezse bütün geçmiş silinir. */
+  youtubeForget: (id) => ipcRenderer.invoke("youtube-forget", id),
   titleBar: process.argv.includes("--muse-title-bar"),
   /** Bilgisayarın adı; kasa kayıtlarında hangi bilgisayardan yapıldığı görünsün */
   device: decodeURIComponent((process.argv.find((a) => a.startsWith("--muse-device=")) || "").slice(14)),
