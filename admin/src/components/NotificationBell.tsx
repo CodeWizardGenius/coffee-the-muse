@@ -44,7 +44,7 @@ export function NotificationBell() {
 
           <h3 className="mb-2 mt-4 text-base">Masa çağrıları</h3>
           {calls.map((c) => (
-            <div key={c.id} className="mb-2 flex items-center gap-4 rounded-xl bg-caramel/25 p-2">
+            <div key={c.id} className="mb-2 flex items-center gap-4 rounded-xl bg-caramel/25 p-2 ring-2 ring-caramel">
               {c.type === "bill" ? <ReceiptText className="shrink-0" /> : <HandPlatter className="shrink-0" />}
               <div className="min-w-0 flex-1"><b>Masa {c.masa}</b><div className="text-sm">{callText(c)} · {ago(c.createdAt)}</div></div>
               <button className="btn-primary !px-4 text-sm" disabled={busy === c.id} onClick={() => done(c.id)}><Check size={16} /> Tamam</button>

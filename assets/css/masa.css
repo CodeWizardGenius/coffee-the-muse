@@ -10,9 +10,7 @@
 .masa-page {
   min-height: 100svh;
   padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.14), transparent 28rem),
-    var(--cream);
+  background: var(--cream);
   color: var(--ink);
 }
 
@@ -257,6 +255,7 @@
 }
 
 .masa-hero .masa-eyebrow,
+.masa-after .masa-eyebrow,
 .masa-hero .masa-title__dot {
   color: var(--copper-light);
 }
@@ -676,9 +675,7 @@
   margin-top: var(--space-4);
   padding: var(--space-2-3);
   color: var(--cream);
-  background:
-    radial-gradient(circle at 90% 0%, rgba(192, 133, 82, 0.2), transparent 55%),
-    var(--espresso);
+  background: var(--espresso);
   border-radius: 14px;
 }
 
@@ -817,9 +814,7 @@
 .loyalty-soon {
   padding: var(--space-2-4);
   color: var(--cream);
-  background:
-    radial-gradient(circle at 90% 10%, rgba(192, 133, 82, 0.22), transparent 45%),
-    var(--espresso);
+  background: var(--espresso);
   border: 1px solid rgba(243, 235, 221, 0.14);
   border-radius: 16px;
 }
@@ -850,9 +845,7 @@
   overflow: hidden;
   padding: var(--space-2);
   color: var(--cream);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.3), transparent 46%),
-    linear-gradient(145deg, var(--espresso-soft), var(--espresso-deep));
+  background: linear-gradient(145deg, var(--espresso-soft), var(--espresso-deep));
   border: 1px solid rgba(243, 235, 221, 0.14);
   border-radius: 16px;
   box-shadow: 0 20px 50px rgba(20, 13, 10, 0.22);
@@ -887,7 +880,7 @@
 }
 
 .loyalty-card__number {
-  color: rgba(243, 235, 221, 0.48);
+  color: rgba(243, 235, 221, 0.56);
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -916,7 +909,7 @@
   aspect-ratio: 1;
   border: 1px dashed rgba(243, 235, 221, 0.26);
   border-radius: 50%;
-  color: rgba(243, 235, 221, 0.3);
+  color: rgba(243, 235, 221, 0.54);
   font-size: var(--text-label);
   font-weight: 700;
 }
@@ -934,7 +927,6 @@
   color: var(--espresso);
   background: var(--copper-light);
   border: 1px solid var(--copper-light);
-  box-shadow: 0 0 0 4px rgba(192, 133, 82, 0.12);
 }
 
 .stamp.is-filled::after {
@@ -955,22 +947,11 @@
   color: var(--espresso);
   background: var(--copper-light);
   border-color: var(--copper-light);
-  animation: rewardPulse 1.8s ease-in-out infinite;
 }
 
 .stamp__icon {
   width: 42%;
   height: 42%;
-}
-
-@keyframes rewardPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(192, 133, 82, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(192, 133, 82, 0);
-  }
 }
 
 .loyalty-card__foot {
@@ -1325,7 +1306,7 @@
   gap: var(--space-half);
   min-height: 56px;
   padding: var(--space-half);
-  color: rgba(243, 235, 221, 0.48);
+  color: rgba(243, 235, 221, 0.56);
   background: transparent;
   border: 0;
   border-radius: 10px;
@@ -1339,9 +1320,11 @@
   height: 24px;
 }
 
+/* Bu sayfada ışık yalnızca ana görselde ve burada; kremin üstüne taşmasın diye sekmenin içine düşer */
 .masa-tab.is-active {
   color: var(--copper-light);
   background: rgba(192, 133, 82, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(214, 161, 112, 0.26), inset 0 0 18px rgba(192, 133, 82, 0.26);
 }
 
 .masa-tab:focus-visible {
@@ -1541,9 +1524,7 @@
   margin-top: var(--space-3);
   padding: var(--space-2);
   color: var(--cream);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(192, 133, 82, 0.2), transparent 45%),
-    var(--espresso);
+  background: var(--espresso);
   border-radius: 14px;
 }
 

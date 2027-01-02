@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-const VERSION = "muse-v49";
+const VERSION = "muse-v50";
 const CORE_CACHE = `${VERSION}-core`;
 const DATA_CACHE = `${VERSION}-data`;
 const IMAGE_CACHE = `${VERSION}-img`;
@@ -27,9 +27,9 @@ const CORE_ASSETS = [
   "./robots.txt",
   "./sitemap.xml",
   "./assets/css/style.css",
-  "./assets/css/style.css?v=49",
+  "./assets/css/style.css?v=50",
   "./assets/css/menu.css",
-  "./assets/css/masa.css?v=49",
+  "./assets/css/masa.css?v=50",
   "./assets/css/loyalty.css",
   "./assets/css/panel.css",
   "./assets/js/config.js",
@@ -37,7 +37,7 @@ const CORE_ASSETS = [
   "./assets/js/site-data.js",
   "./assets/js/menu-data.js",
   "./assets/js/menu-page.js",
-  "./assets/js/masa.js?v=49",
+  "./assets/js/masa.js?v=50",
   "./assets/js/loyalty.js",
   "./assets/js/panel.js",
   "./assets/js/analytics.js",

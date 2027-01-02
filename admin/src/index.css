@@ -53,6 +53,8 @@ main { scrollbar-gutter: stable; }
   .chip-on { @apply border-caramel bg-caramel text-espresso hover:bg-caramel dark:border-caramel dark:hover:bg-caramel; }
   .tab { @apply -mb-px flex min-h-[48px] items-center gap-2 border-b-4 border-transparent px-1 text-base font-semibold opacity-70 hover:opacity-100; }
   .tab-on { @apply border-caramel opacity-100; }
+  /* Yeni masa çağrısı ve yemeği hazır masa; başka yerde kullanma */
+  .call-ring { @apply ring-2 ring-caramel ring-offset-1 ring-offset-cream dark:ring-offset-espresso; }
   .switch { @apply relative h-8 w-14 shrink-0 rounded-full bg-espresso/30 transition dark:bg-cream/30; }
   .switch::after { content: ""; @apply absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform; }
   .peer:checked + .switch { @apply bg-green-700 dark:bg-green-600; }

@@ -82,7 +82,7 @@ export function Dashboard() {
       {noBackup && <Notice error>Yedek alınamıyor: 36 saattir yeni yedek yok. <Link to="/yedekler" className="font-bold underline underline-offset-4">Yedekleri aç</Link></Notice>}
 
       {calls.length > 0 && <section aria-label="Masa çağrıları" className="grid gap-4 md:grid-cols-2">
-        {calls.map((c) => <div key={c.id} className="flex items-center gap-4 rounded-2xl bg-caramel p-4 text-espresso">
+        {calls.map((c) => <div key={c.id} className="call-ring flex items-center gap-4 rounded-2xl bg-caramel p-4 text-espresso">
           {c.type === "bill" ? <ReceiptText size={28} className="shrink-0" /> : <HandPlatter size={28} className="shrink-0" />}
           <div className="min-w-0 flex-1"><b className="text-2xl">Masa {c.masa}</b><div>{callText(c)}</div></div>
           <button className="btn bg-espresso text-cream hover:brightness-125" disabled={busy === c.id} onClick={() => done(c.id)}>Tamam</button>

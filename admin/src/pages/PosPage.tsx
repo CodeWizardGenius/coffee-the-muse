@@ -69,12 +69,12 @@ function Till() {
             <h2 className="mb-2 text-2xl">{area}</h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2 max-md:grid-cols-2">
               {tables.map((t) => {
-                const o = busy.find((x) => x.tableId === t.id);
+                const o = busy.find((x) => x.tableId === t.id), food = !!o && o.readyAt > Date.now() - READY_MS;
                 return (
-                  <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 hover:bg-white/60 dark:border-cream/15 dark:hover:bg-white/10"}`}>
+                  <button key={t.id} onClick={() => setPlace(t)} className={`flex min-h-[7.5rem] flex-col justify-between rounded-2xl p-4 text-left transition ${food ? "call-ring" : ""} ${o ? "bg-caramel text-espresso hover:brightness-110" : "border border-espresso/15 hover:bg-white/60 dark:border-cream/15 dark:hover:bg-white/10"}`}>
                     {o ? <>
                       <span className="flex flex-wrap items-center gap-x-2"><span className="mr-auto font-bold">{t.name}</span>
-                        {o.readyAt > Date.now() - READY_MS && <span className="flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
+                        {food && <span className="flex items-center gap-1 text-sm font-bold"><ChefHat size={16} /> Yemek hazır</span>}</span>
                       <span><b className={`block whitespace-nowrap tabular-nums ${fit(tl(o.due), [6, "text-4xl max-[359px]:text-2xl"], [9, "text-2xl max-[359px]:text-base"], [99, "text-base"])}`}>{tl(o.due)}</b><span className="flex items-center gap-1 text-sm"><Clock size={14} /> {since(o.openedAt)} <Users size={14} className="ml-2" /> {o.guests}</span></span>
                     </> : <><span className="opacity-70">{t.name}</span><span className="text-sm opacity-70">Boş</span></>}
                   </button>

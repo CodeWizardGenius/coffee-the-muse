@@ -44,6 +44,7 @@
 .menu-page-hero__shade {
   --text-band: none;
   background:
+    radial-gradient(ellipse 80% 90% at 100% 0%, var(--glow-corner)),
     var(--text-band),
     linear-gradient(180deg, rgba(20, 13, 10, 0.62) 0%, rgba(20, 13, 10, 0.18) 42%, rgba(20, 13, 10, 0.86) 100%),
     linear-gradient(90deg, rgba(20, 13, 10, 0.7) 0%, rgba(20, 13, 10, 0.3) 40%, transparent 65%);
@@ -466,7 +467,7 @@ body:has(.site-closed:not([hidden])) .menu-item {
   padding-block: var(--space-12);
   color: var(--cream);
   background:
-    radial-gradient(circle at 88% 8%, rgba(192, 133, 82, 0.14), transparent 32%),
+    radial-gradient(ellipse 90% 70% at 100% 0%, var(--glow-corner)),
     var(--espresso);
 }
 
